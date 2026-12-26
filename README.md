@@ -3,6 +3,8 @@
 A voice-based finder for Indian government schemes. Ask in English, Hindi or Telugu, answer a
 question or two, and see which schemes you likely qualify for, which papers to keep ready and how to apply.
 
+**Live site: <https://scheme-sathi-ashen-tau.vercel.app>** (use Chrome to speak to it)
+
 It is an independent guide, not a government service. It never asks for Aadhaar or bank numbers.
 
 ## Run it on your computer
@@ -74,7 +76,8 @@ refused or is too slow, the patterns answer.
 
 ## Deploy
 
-The project runs on Vercel as it is: import the repository and deploy, with no settings to change.
+The live site runs on Vercel and is connected to this repository, so every push to `main` updates it.
+To deploy a copy, import the repository in Vercel and press Deploy, with no settings to change.
 `vercel.json` serves `frontend/` as the website and sends `/api/...` to `api/index.py`.
 
 ## Voice support
