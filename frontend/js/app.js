@@ -1,0 +1,970 @@
+/* Screen state and rendering. The backend is reached through SS.api. */
+(function () {
+  'use strict';
+  const SS = window.SS;
+  const $ = selector => document.querySelector(selector);
+  const $$ = selector => [...document.querySelectorAll(selector)];
+  const narrowScreen = window.matchMedia('(max-width: 899px)');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const FIELDS = ['occupation', 'state', 'land_acres', 'age', 'pays_tax', 'bpl'];
+  const MIC_ERRORS = {
+    'no-speech': 'err_nospeech',
+    network: 'err_network',
+    'audio-capture': 'err_nomic'
+  };
+  // What to do about a voice problem. `address` also shows where to open the app.
+  const VOICE_HELP = {
+    voice_inapp: { help: 'help_open', address: true },
+    voice_file: { help: 'help_open', address: true },
+    mic_unsupported: { help: 'help_open', address: true },
+    err_denied: { help: 'help_denied' },
+    err_dismissed: { help: 'help_dismissed' },
+    err_service: { help: 'help_service' }
+  };
+  // Voice needs a web address, so a page opened as a file points at the local server.
+  const APP_URL = location.protocol === 'file:' ? 'http://localhost:8765' : location.origin;
+  const PERSONAS = [
+    { say: 'ex_farmer', title: 'persona_farmer', cat: 'crop' },
+    { say: 'ex_farmer_detail', title: 'persona_farmer_ts', cat: 'cash' },
+    { say: 'ex_senior', title: 'persona_senior', cat: 'pension' },
+    { say: 'ex_vendor', title: 'persona_vendor', cat: 'vendor' }
+  ];
+
+  // Everything that "Start over" clears.
+  const blank = () => ({
+    profile: {},
+    skipped: [],
+    results: null,
+    question: null,
+    thread: [],          // the conversation, kept as data so it can be re-translated
+    busy: false,
+    spokenInput: false,  // read answers aloud only after the user has spoken
+    editing: null,       // field being changed in the "About you" bar
+    showNot: false,
+    ready: new Set(),    // papers the user has ticked, shared by every scheme
+    total: 0             // yearly amount on screen, so it can count up from there
+  });
+
+  const app = {
+    lang: 'en',
+    speak: true,
+    openId: null,        // scheme shown in the side sheet
+    request: 0,
+    listening: null,
+    listenToken: 0,
+    reading: null,       // 'reply' or 'detail' while reading aloud
+    readToken: 0,
+    noVoice: null,
+    ...blank()
+  };
+
+  const t = (key, vars) => SS.t(app.lang, key, vars);
+  const pick = text => text[app.lang] || text.en;
+  const schemeById = id => SS.schemes.find(s => s.id === id);
+  const stateById = id => SS.states.find(s => s.id === id);
+  const eligibleResults = () => (app.results || []).filter(r => r.status === 'eligible');
+  const scrollBehavior = () => (reducedMotion.matches ? 'auto' : 'smooth');
+
+  function h(tag, attrs, ...children) {
+    const el = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs || {})) {
+      if (value === null || value === undefined || value === false || key === 'value') continue;
+      if (key.startsWith('on')) el.addEventListener(key.slice(2), value);
+      else if (key === 'class') el.className = value;
+      else if (key === 'checked') el.checked = true;
+      else el.setAttribute(key, value === true ? '' : value);
+    }
+    el.append(...children.flat().filter(c => c !== null && c !== undefined && c !== false && c !== ''));
+    if (attrs && 'value' in attrs) el.value = attrs.value;
+    return el;
+  }
+
+  const show = (box, ...nodes) => box.replaceChildren(...nodes.flat().filter(Boolean));
+
+  const ICONS = {
+    pass: '<path d="M20 6 9 17l-5-5"/>',
+    unknown: '<path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4"/><path d="M12 18h.01"/>',
+    fail: '<path d="M18 6 6 18M6 6l12 12"/>',
+    close: '<path d="M18 6 6 18M6 6l12 12"/>',
+    speaker: '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+    muted: '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 5 6M21 9l-5 6"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
+    print: '<path d="M7 9V3h10v6M7 17H4V9h16v8h-3M7 14h10v7H7z"/>',
+    share: '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',
+    cash: '<path d="M6 4h12M6 9h12M9 4c4 0 6 2.2 6 5s-2 5-6 5H6l8 7"/>',
+    crop: '<path d="M12 22V9M12 9c0-3 2-6 0-7-2 1 0 4 0 7ZM12 14c0-3 2-5 6-5 0 3-2 5-6 5Zm0 0c0-3-2-5-6-5 0 3 2 5 6 5Zm0 6c0-3 2-5 6-5 0 3-2 5-6 5Zm0 0c0-3-2-5-6-5 0 3 2 5 6 5Z"/>',
+    loan: '<path d="M3 6h18v12H3zM3 10h18M7 15h4"/>',
+    pension: '<circle cx="10" cy="4.5" r="2"/><path d="M10 8.5 8 15l3.5 2.5L12 22M9 15l-3 7M10.5 10l4 3M17 22V13a2 2 0 0 0-4 0"/>',
+    health: '<path d="M12 21s-8.5-5.2-8.5-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.8C20.500 15.800 12 21 12 21Z"/><path d="M12 10v6M9 13h6"/>',
+    accident: '<path d="M12 3l8 3v5.5c0 5-3.4 8.2-8 9.500-4.600-1.300-8-4.500-8-9.500V6z"/><path d="m8.5 12 2.5 2.5 4.500-5"/>',
+    vendor: '<path d="M3 9l1.800-5h14.400L21 9M3 9h18a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 12.500V21h14v-8.500M10 21v-5h4v5"/>',
+    craft: '<path d="M14.700 6.300a1 1 0 0 0 0 1.400l1.600 1.600a1 1 0 0 0 1.400 0l3.800-3.800a6 6 0 0 1-7.900 7.900l-6.900 6.900a2.100 2.100 0 0 1-3-3l6.900-6.900a6 6 0 0 1 7.900-7.900z"/>'
+  };
+
+  function icon(name) {
+    const span = h('span', { class: 'icon', 'aria-hidden': 'true' });
+    span.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[name] + '</svg>';
+    return span;
+  }
+
+  const stamp = status => h('span', { class: 'stamp stamp-' + status }, t('stamp_' + status));
+
+  function money(amount) {
+    if (amount >= 100000 && amount % 100000 === 0) return t('lakh', { n: amount / 100000 });
+    return '₹' + amount.toLocaleString('en-IN');
+  }
+
+  function valueLabel(field, value) {
+    if (field === 'occupation') return t('occ_' + value);
+    if (field === 'state') return pick(stateById(value));
+    if (field === 'age') return t('years_n', { n: value });
+    if (field === 'land_acres') {
+      if (value === 0) return t('no_land');
+      return value === 1 ? t('acres_one') : t('acres_n', { n: value });
+    }
+    return value ? t('yes') : t('no');
+  }
+
+  // A bare "Yes" means nothing on its own, so those get their field name.
+  const detailLabel = (field, value) =>
+    typeof value === 'boolean' ? `${t('f_' + field)}: ${valueLabel(field, value)}` : valueLabel(field, value);
+
+  /* ---------- switching between the opening screen and the results ---------- */
+
+  function withTransition(change) {
+    if (!document.startViewTransition || reducedMotion.matches || document.hidden) {
+      change();
+      return Promise.resolve();
+    }
+    return document.startViewTransition(change).updateCallbackDone;
+  }
+
+  /* ---------- the conversation ---------- */
+
+  async function turn(said, request, retrying = false) {
+    const id = ++app.request;
+    const focused = document.activeElement;
+    const fromBar = focused && focused.closest('#profile') ? app.editing : null;
+    const fromHere = focused && focused.closest('.start, .ask-block');
+    const before = { profile: app.profile, eligible: app.results && eligibleResults().map(r => r.id) };
+    const pending = app.question;
+
+    if (!retrying) app.thread.push(said);
+    app.busy = true;
+    app.editing = null;
+    if (document.body.dataset.view === 'start') {
+      await withTransition(() => {
+        document.body.dataset.view = 'results';
+        render();
+      });
+      window.scrollTo(0, 0);
+    } else {
+      renderProfile();
+      renderThread();
+    }
+
+    let response;
+    try {
+      await SS.api.catalog(); // the screens need the schemes before they can show an answer
+      response = await request();
+    } catch {
+      if (id !== app.request) return;
+      app.busy = false;
+      app.thread.push({ who: 'sathi', failed: true, said, request });
+      render();
+      $('#announcer').textContent = t('err_server');
+      return;
+    }
+    if (id !== app.request) return; // a newer message replaced this one
+
+    Object.assign(app, {
+      profile: response.profile,
+      results: response.results,
+      question: response.question,
+      busy: false
+    });
+    const noted = FIELDS
+      .filter(f => app.profile[f] !== undefined && app.profile[f] !== before.profile[f])
+      .map(f => [f, app.profile[f]]);
+    const eligible = eligibleResults().map(r => r.id);
+    app.thread.push({
+      who: 'sathi',
+      noted: said.text ? noted : [],
+      missed: Boolean(said.text) && noted.length === 0 && app.question === pending,
+      count: eligible.length,
+      added: before.eligible ? eligible.filter(e => !before.eligible.includes(e)) : [],
+      question: app.question
+    });
+
+    render();
+    $('#announcer').textContent = [leadText(app.thread.at(-1)), app.question ? t('q_' + app.question) : ''].join(' ');
+    moveOn(fromBar, fromHere);
+    if (app.spokenInput && app.speak) read('reply');
+  }
+
+  function retry(failure) {
+    app.thread.splice(app.thread.indexOf(failure), 1);
+    turn(failure.said, failure.request, true);
+  }
+
+  // Re-rendering removed the control that was used, so put focus somewhere
+  // sensible, and on a phone scroll to what changed.
+  function moveOn(fromBar, fromHere) {
+    if (fromBar) $(`[data-change="${fromBar}"]`)?.focus({ preventScroll: true });
+    else if (fromHere) ($('#question-text') || $('#results')).focus({ preventScroll: true });
+    if (!narrowScreen.matches) return;
+    const target = app.question ? $('.ask-block') : $('#statement');
+    target?.scrollIntoView({ behavior: scrollBehavior(), block: app.question ? 'center' : 'start' });
+  }
+
+  function submitText(text, spoken) {
+    const clean = text.trim();
+    if (!clean) return;
+    stopReading();
+    app.spokenInput = spoken;
+    const pending = app.question;
+    turn({ who: 'you', text: clean }, () => SS.api.ask({ text: clean, profile: app.profile, pending, skipped: app.skipped }));
+  }
+
+  function setField(field, value) {
+    stopReading();
+    app.skipped = app.skipped.filter(f => f !== field);
+    turn({ who: 'you', field, value }, () => SS.api.match({ profile: { ...app.profile, [field]: value }, skipped: app.skipped }));
+  }
+
+  function skip(field) {
+    stopReading();
+    app.skipped.push(field);
+    turn({ who: 'you', skip: true }, () => SS.api.match({ profile: app.profile, skipped: app.skipped }));
+  }
+
+  async function reset() {
+    app.request++;
+    stopReading();
+    cancelListening();
+    Object.assign(app, blank(), { noVoice: null });
+    await withTransition(() => {
+      document.body.dataset.view = 'start';
+      render();
+    });
+    window.scrollTo(0, 0);
+    $('#hero-mic').focus({ preventScroll: true });
+  }
+
+  /* ---------- the listening screen ---------- */
+
+  // Why voice cannot work in this window, or null if it is worth trying.
+  async function voiceBlocker() {
+    if (location.protocol === 'file:') return 'voice_file';
+    if (!SS.voice.canListen) return 'mic_unsupported';
+    if ((await SS.voice.permission()) !== 'denied') return null;
+    return SS.voice.inApp ? 'voice_inapp' : 'err_denied';
+  }
+
+  // The browser only says "not allowed", so work out what would actually help.
+  async function refusalReason() {
+    const state = await SS.voice.permission();
+    if (SS.voice.inApp) return 'voice_inapp';
+    if (state === 'denied') return 'err_denied';
+    return state === 'prompt' ? 'err_dismissed' : 'err_service';
+  }
+
+  // Said under the sun before anyone taps it, so a blocked window is no surprise.
+  async function showVoiceStatus() {
+    const blocked = await voiceBlocker();
+    $('#mic-status').textContent = t(blocked ? 'mic_off_here' : 'mic_idle');
+  }
+
+  async function openListening() {
+    const dialog = $('#listen');
+    stopReading();
+    cancelListening();
+    dialog.classList.remove('is-error', 'hearing');
+    $('#listen-lang').textContent = t('listen_in');
+    $('#listen-status').textContent = '';
+    $('#listen-text').textContent = '';
+    $('#listen-hint').textContent = '';
+    $('#listen-address').hidden = true;
+    $('#listen-copy').hidden = true;
+    $('#listen-retry').hidden = true;
+    if (!dialog.open) dialog.showModal();
+    $('#listen-mic').focus();
+
+    const token = app.listenToken;
+    const blocker = await voiceBlocker();
+    const allowed = !blocker && (await SS.voice.permission()) === 'granted';
+    if (token !== app.listenToken) return; // closed or restarted meanwhile
+    if (blocker) {
+      listenError(blocker);
+      return;
+    }
+    // Until the mic is open the browser may be showing its own permission box.
+    const ready = () => {
+      $('#listen-status').textContent = t('listen_now');
+      $('#listen-hint').textContent = t('listen_hint', { example: t('ex_farmer_detail') });
+    };
+    if (allowed) ready();
+    else $('#listen-status').textContent = t('listen_allow');
+
+    let quiet;
+    try {
+      app.listening = SS.voice.listen({
+        lang: SS.LANGS[app.lang].speech,
+        onStart: () => { if (token === app.listenToken) ready(); },
+        onText: text => {
+          if (token !== app.listenToken) return;
+          $('#listen-text').textContent = text;
+          // The bars move more while words are coming in.
+          dialog.classList.add('hearing');
+          clearTimeout(quiet);
+          quiet = setTimeout(() => dialog.classList.remove('hearing'), 700);
+        },
+        onEnd: async ({ error, text }) => {
+          if (token !== app.listenToken) return;
+          app.listening = null;
+          dialog.classList.remove('hearing');
+          if (text) {
+            dialog.close();
+            submitText(text, true);
+            return;
+          }
+          const refused = error === 'not-allowed' || error === 'service-not-allowed';
+          const reason = refused ? await refusalReason() : MIC_ERRORS[error] || (error ? 'err_other' : 'err_nospeech');
+          if (token === app.listenToken) listenError(reason);
+        }
+      });
+    } catch {
+      listenError('err_other');
+    }
+  }
+
+  function listenError(key) {
+    const { help, address } = VOICE_HELP[key] || {};
+    $('#listen').classList.add('is-error');
+    $('#listen-status').textContent = t(key);
+    $('#listen-hint').textContent = help ? t(help) : '';
+    $('#listen-address').textContent = APP_URL;
+    $('#listen-address').hidden = !address;
+    $('#listen-copy').textContent = t('copy_link');
+    $('#listen-copy').hidden = !address;
+    // Trying again cannot help where the window itself rules voice out.
+    $('#listen-retry').hidden = Boolean(address);
+  }
+
+  async function copyAddress() {
+    try {
+      await navigator.clipboard.writeText(APP_URL);
+      $('#listen-copy').textContent = t('copied');
+    } catch {
+      getSelection().selectAllChildren($('#listen-address')); // ready for Ctrl+C
+    }
+  }
+
+  function cancelListening() {
+    app.listenToken++;
+    app.listening?.cancel();
+    app.listening = null;
+  }
+
+  /* ---------- reading aloud ---------- */
+
+  function leadText(message) {
+    if (message.count === 1) return t('reply_one');
+    if (message.count > 1) return t('reply_many', { n: message.count });
+    return t(message.question ? 'reply_more' : 'reply_none');
+  }
+
+  const sentence = part => (/[.?!।:]$/.test(part) ? part : part + '.');
+
+  function replySpeech() {
+    const last = app.thread.findLast(m => m.who === 'sathi');
+    const names = eligibleResults().map(r => sentence(pick(schemeById(r.id).name)));
+    return [leadText(last), ...names, app.question ? t('q_' + app.question) : ''].filter(Boolean).join(' ');
+  }
+
+  function detailSpeech(scheme) {
+    return [
+      pick(scheme.name), pick(scheme.line), ...pick(scheme.benefit), pick(scheme.note),
+      t('d_docs'), ...scheme.docs.map(id => pick(SS.documents[id])),
+      t('d_steps'), ...pick(scheme.steps)
+    ].map(sentence).join(' ');
+  }
+
+  function read(which) {
+    const text = which === 'reply' ? replySpeech() : detailSpeech(schemeById(app.openId));
+    const token = ++app.readToken;
+    const started = SS.voice.speak(text, SS.LANGS[app.lang].speech, () => {
+      if (token !== app.readToken) return;
+      app.reading = null;
+      renderListenButtons();
+    });
+    app.reading = started ? which : null;
+    app.noVoice = started ? null : which;
+    renderListenButtons();
+  }
+
+  function stopReading() {
+    app.readToken++;
+    SS.voice.stopSpeaking();
+    if (!app.reading) return;
+    app.reading = null;
+    renderListenButtons();
+  }
+
+  function listenButton(which) {
+    const playing = app.reading === which;
+    return h('button', {
+      type: 'button',
+      class: 'secondary small',
+      'data-listen': which,
+      onclick: () => (playing ? stopReading() : read(which))
+    }, icon(playing ? 'stop' : 'speaker'), t(playing ? 'stop_listening_aloud' : 'listen'));
+  }
+
+  const voiceNote = which =>
+    h('p', { class: 'voice-note', 'data-voice-note': which, hidden: app.noVoice !== which }, t('no_voice'));
+
+  function renderListenButtons() {
+    $$('[data-listen]').forEach(button => {
+      const focused = document.activeElement === button;
+      const fresh = listenButton(button.dataset.listen);
+      button.replaceWith(fresh);
+      if (focused) fresh.focus();
+    });
+    $$('[data-voice-note]').forEach(note => {
+      note.hidden = app.noVoice !== note.dataset.voiceNote;
+    });
+  }
+
+  /* ---------- rendering: fixed text and the opening screen ---------- */
+
+  function renderStatic() {
+    document.documentElement.lang = SS.LANGS[app.lang].html;
+    document.title = 'SchemeSathi: ' + t('doc_title');
+    $$('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    $$('[data-query]').forEach(input => { input.placeholder = t('type_placeholder'); });
+    $$('[data-mic]').forEach(button => button.setAttribute('aria-label', t('mic_start')));
+    $('#listen-mic').setAttribute('aria-label', t('mic_stop'));
+    $('.lang-switch').setAttribute('aria-label', t('language'));
+    $$('.lang-switch button').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.lang === app.lang));
+    });
+    showVoiceStatus();
+
+    const toggle = $('#speak-toggle');
+    toggle.replaceChildren(icon(app.speak ? 'speaker' : 'muted'));
+    toggle.setAttribute('aria-pressed', String(app.speak));
+    toggle.setAttribute('aria-label', t('speak_toggle'));
+    toggle.title = t('speak_toggle');
+  }
+
+  function renderPersonas() {
+    show($('#personas'), PERSONAS.map(persona => h('li', {}, h('button', {
+      type: 'button',
+      class: 'persona cat-' + persona.cat,
+      onclick: () => submitText(t(persona.say), false)
+    },
+      h('span', { class: 'badge' }, icon(persona.cat)),
+      h('strong', {}, t(persona.title)),
+      h('q', {}, t(persona.say))))));
+  }
+
+  /* ---------- rendering: the conversation ---------- */
+
+  // The answer control for one detail: used by the follow-up question and by the "About you" bar.
+  function fieldControl(field, onPick, prefix) {
+    const chips = items => h('div', { class: 'chips' }, items.map(([label, value]) =>
+      h('button', { type: 'button', class: 'chip', onclick: () => onPick(value) }, label)));
+    const id = `${prefix}-${field}`;
+    const form = (label, control, value, hideLabel) => h('form', {
+      class: 'field-form',
+      onsubmit: event => { event.preventDefault(); onPick(value()); }
+    },
+      h('label', { for: id, class: hideLabel ? 'visually-hidden' : null }, label),
+      control,
+      h('button', { type: 'submit', class: 'primary' }, t('save')));
+
+    if (field === 'occupation') return chips(['farmer', 'vendor', 'artisan', 'other'].map(v => [t('occ_' + v), v]));
+    if (field === 'pays_tax' || field === 'bpl') return chips([[t('yes'), true], [t('no'), false]]);
+
+    if (field === 'state') {
+      const locale = SS.LANGS[app.lang].html;
+      const sorted = [...SS.states].sort((a, b) => pick(a).localeCompare(pick(b), locale));
+      const select = h('select', { id, required: true },
+        h('option', { value: '' }, t('choose_state')),
+        sorted.map(s => h('option', { value: s.id }, pick(s))));
+      return h('div', {},
+        chips(['TS', 'AP'].map(code => [pick(stateById(code)), code])),
+        form(t('f_state'), select, () => select.value, true));
+    }
+
+    const isAge = field === 'age';
+    const input = h('input', {
+      id, type: 'number', required: true,
+      inputmode: isAge ? 'numeric' : 'decimal',
+      min: isAge ? 1 : 0, max: isAge ? 120 : 1000, step: isAge ? 1 : 'any'
+    });
+    const numberForm = form(t(isAge ? 'age_label' : 'acres_label'), input, () => Number(input.value));
+    if (isAge) return numberForm;
+    return h('div', {},
+      chips([[t('no_land'), 0], [t('acres_one'), 1], [t('acres_n', { n: 2 }), 2], [t('acres_n', { n: 5 }), 5]]),
+      numberForm);
+  }
+
+  function renderProfile() {
+    const box = $('#profile');
+    const told = FIELDS.filter(f => app.profile[f] !== undefined);
+    const skipped = app.skipped.filter(f => app.profile[f] === undefined);
+    box.hidden = told.length + skipped.length === 0;
+
+    const tag = (field, label, extra) => h('button', {
+      type: 'button',
+      class: extra ? 'tag ' + extra : 'tag',
+      'data-change': field,
+      'aria-expanded': String(app.editing === field),
+      'aria-label': `${t('change')}: ${label}`,
+      onclick: () => {
+        app.editing = app.editing === field ? null : field;
+        renderProfile();
+        $(`[data-change="${field}"]`).focus();
+      }
+    }, label);
+
+    const editing = app.editing;
+    show(box,
+      h('span', { class: 'profile-label' }, t('about_you')),
+      told.map(f => tag(f, detailLabel(f, app.profile[f]))),
+      skipped.map(f => tag(f, t('add_detail', { what: t('f_' + f) }), 'add')),
+      editing && h('div', { class: 'editor' },
+        h('p', {}, t('q_' + editing)),
+        fieldControl(editing, value => setField(editing, value), 'p')));
+  }
+
+  function askBlock(field) {
+    return h('div', { class: 'ask-block' },
+      h('h3', { id: 'question-text', tabindex: '-1' }, t('q_' + field)),
+      fieldControl(field, value => setField(field, value), 'q'),
+      h('button', { type: 'button', class: 'link-button', onclick: () => skip(field) }, t('skip')),
+      h('p', { class: 'hint' }, t('answer_hint')));
+  }
+
+  function yourBubble(message) {
+    const text = message.text ?? (message.skip ? t('skip') : detailLabel(message.field, message.value));
+    return h('div', { class: 'bubble you' }, h('p', {}, text));
+  }
+
+  function failedBubble(message, newest) {
+    return h('div', { class: 'bubble sathi' },
+      h('span', { class: 'avatar', 'aria-hidden': 'true' }),
+      h('div', { class: 'sathi-body' },
+        h('p', { class: 'lead' }, t('err_server')),
+        newest && h('div', { class: 'bubble-actions' },
+          h('button', { type: 'button', class: 'secondary small', onclick: () => retry(message) }, t('try_again')))));
+  }
+
+  // Only the newest reply has the question controls and the buttons.
+  function sathiBubble(message, newest) {
+    if (message.failed) return failedBubble(message, newest);
+    const noted = message.noted.map(([field, value]) => detailLabel(field, value)).join(', ');
+    return h('div', { class: 'bubble sathi' },
+      h('span', { class: 'avatar', 'aria-hidden': 'true' }),
+      h('div', { class: 'sathi-body' },
+        noted && h('p', { class: 'noted' }, t('noted', { what: noted })),
+        message.missed && h('p', { class: 'noted' }, t('not_caught')),
+        h('p', { class: 'lead' }, leadText(message)),
+        message.added.length > 0 && h('ul', { class: 'added' },
+          message.added.map(id => h('li', {}, icon('pass'), pick(schemeById(id).name)))),
+        message.question && (newest ? askBlock(message.question) : h('p', { class: 'asked' }, t('q_' + message.question))),
+        newest && h('div', { class: 'bubble-actions' },
+          listenButton('reply'),
+          message.count > 0 && h('button', {
+            type: 'button',
+            class: 'secondary small see-schemes',
+            onclick: () => $('#statement').scrollIntoView({ behavior: scrollBehavior() })
+          }, t('see_schemes'))),
+        newest && voiceNote('reply')));
+  }
+
+  function renderThread() {
+    const thread = $('#thread');
+    const lastYou = app.thread.findLastIndex(m => m.who === 'you');
+    const nodes = app.thread.map((message, index) => {
+      const newest = index === app.thread.length - 1 && !app.busy;
+      const node = message.who === 'you' ? yourBubble(message) : sathiBubble(message, newest);
+      if (index < lastYou) node.classList.add('past');
+      if (!message.seen) node.classList.add('new');
+      message.seen = true;
+      return node;
+    });
+    if (app.busy) {
+      nodes.push(h('div', { class: 'bubble sathi new' },
+        h('span', { class: 'avatar', 'aria-hidden': 'true' }),
+        h('div', { class: 'sathi-body typing' }, h('i'), h('i'), h('i'), h('span', { class: 'visually-hidden' }, t('checking')))));
+    }
+    show(thread, nodes);
+    thread.scrollTop = thread.scrollHeight;
+  }
+
+  /* ---------- rendering: passbook, tickets and papers ---------- */
+
+  function worth({ money: terms }, result) {
+    const amount = result.value.amount && money(result.value.amount);
+    if (terms.from) return t('amt_pension_range', { from: money(terms.from), amount });
+    const keys = { cash: 'amt_year', loan: 'amt_loan', bizloan: 'amt_bizloan', firstloan: 'amt_first_loan', pension: 'amt_pension', health: 'amt_health', accident: 'amt_accident', life: 'amt_life' };
+    return keys[terms.kind] ? t(keys[terms.kind], { amount }) : t('amt_crop');
+  }
+
+  // The one big figure: cash that comes every year if there is any, else the biggest cover or loan.
+  function headline(eligible) {
+    const amounts = kind => eligible.filter(r => r.value.kind === kind && r.value.amount).map(r => r.value.amount);
+    const yearly = amounts('cash').reduce((sum, n) => sum + n, 0);
+    if (yearly) return { amount: yearly, label: 'pass_year', yearly: true };
+    for (const kind of ['health', 'loan', 'firstloan', 'accident', 'life', 'bizloan']) {
+      if (amounts(kind).length) return { amount: Math.max(...amounts(kind)), label: 'pass_' + kind };
+    }
+    return null;
+  }
+
+  function countUp(el, from, to) {
+    el.textContent = money(to);
+    if (from === to || reducedMotion.matches || document.hidden) return;
+    const start = performance.now();
+    const step = now => {
+      const done = Math.min(1, Math.max(0, (now - start) / 900));
+      const eased = 1 - (1 - done) ** 3;
+      el.textContent = money(done === 1 ? to : Math.round((from + (to - from) * eased) / 100) * 100);
+      if (done < 1 && el.isConnected) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    // Frames pause in a background tab, and the figure must never be left short.
+    setTimeout(() => { el.textContent = money(to); }, 1100);
+  }
+
+  function renderStatement() {
+    const box = $('#statement');
+    box.hidden = !app.results;
+    if (!app.results) {
+      show(box);
+      return;
+    }
+    const eligible = eligibleResults();
+    const head = headline(eligible);
+    const figure = head && h('strong', {}, money(head.amount));
+    show(box,
+      h('div', { class: 'statement-head' },
+        h('h2', { id: 'statement-title' }, t('pass_title')),
+        head
+          ? h('p', { class: 'total' }, figure, h('span', {}, t(head.label)))
+          : h('p', { class: 'sub' }, t('pass_none'))),
+      eligible.length > 0 && h('dl', { class: 'ledger' }, eligible.map(result => {
+        const scheme = schemeById(result.id);
+        return h('div', {},
+          h('dt', {}, pick(scheme.name)),
+          h('dd', {}, worth(scheme, result),
+            scheme.money.centreOnly && h('small', {}, t('centre_share')),
+            !scheme.official && h('small', {}, t('to_confirm'))));
+      })),
+      eligible.length > 0 && h('p', { class: 'fine' }, t('pass_fine')));
+
+    if (head?.yearly) countUp(figure, app.total, head.amount);
+    app.total = head?.yearly ? head.amount : 0;
+  }
+
+  // A per-acre scheme shows this person's own figure once their land is known.
+  function stubText(scheme, result) {
+    if (result.status === 'eligible' && scheme.money.per && result.value.amount) {
+      return [money(result.value.amount), t('for_your_land', { land: valueLabel('land_acres', app.profile.land_acres) })];
+    }
+    return scheme.stub.map(pick);
+  }
+
+  const rulesIn = (result, state) => result.checks.filter(c => c.state === state).map(c => t('rule_' + c.id)).join(', ');
+
+  function ticket(result) {
+    const scheme = schemeById(result.id);
+    const [big, small] = stubText(scheme, result);
+    let why = null;
+    if (result.status === 'check') why = t('still_need', { what: rulesIn(result, 'unknown') });
+    if (result.status === 'not') why = t('needs_this', { what: rulesIn(result, 'fail') });
+    return h('li', {}, h('button', {
+      type: 'button',
+      class: 'ticket cat-' + scheme.cat,
+      'data-scheme': scheme.id,
+      'aria-haspopup': 'dialog',
+      onclick: () => openDetail(scheme.id)
+    },
+      h('span', { class: 'stub' },
+        icon(scheme.cat),
+        h('strong', { class: big.startsWith('₹') ? null : 'wordy' }, big),
+        h('small', {}, small)),
+      h('span', { class: 'ticket-body' },
+        h('span', { class: 'ticket-name' }, pick(scheme.name)),
+        h('span', { class: 'ticket-line' }, pick(scheme.line)),
+        why && h('span', { class: 'ticket-why' }, why),
+        h('span', { class: 'ticket-foot' },
+          h('span', { class: 'ticket-meta' }, t('meta', { docs: scheme.docs.length, steps: pick(scheme.steps).length })),
+          stamp(result.status)))));
+  }
+
+  function renderSchemes() {
+    const nodes = [];
+    for (const status of ['eligible', 'check', 'not']) {
+      const items = (app.results || []).filter(r => r.status === status);
+      if (items.length === 0) continue;
+      if (status === 'not') {
+        nodes.push(h('button', {
+          type: 'button',
+          class: 'link-button show-not',
+          'aria-expanded': String(app.showNot),
+          onclick: () => {
+            app.showNot = !app.showNot;
+            renderSchemes();
+            $('.show-not').focus();
+          }
+        }, t(app.showNot ? 'hide_not' : 'show_not', { n: items.length })));
+        if (!app.showNot) continue;
+      }
+      nodes.push(h('section', { class: 'group group-' + status },
+        h('h2', {}, t('group_' + status), h('span', { class: 'count' }, items.length)),
+        h('ul', { class: 'tickets' }, items.map(ticket))));
+    }
+    show($('#schemes'), nodes);
+  }
+
+  // Every paper the likely schemes need, with the number of schemes that ask for it.
+  function neededPapers() {
+    const counts = new Map();
+    for (const result of eligibleResults()) {
+      for (const id of schemeById(result.id).docs) counts.set(id, (counts.get(id) || 0) + 1);
+    }
+    return [...counts].sort((a, b) => b[1] - a[1]);
+  }
+
+  // Scheme names and papers only: nothing about the person is put in the link.
+  function shareLink() {
+    const lines = [
+      t('print_title'),
+      ...eligibleResults().map((result, i) => `${i + 1}. ${pick(schemeById(result.id).name)}`),
+      `${t('papers_title')}: ${neededPapers().map(([id]) => pick(SS.documents[id])).join(', ')}`
+    ];
+    return 'https://wa.me/?text=' + encodeURIComponent(lines.join('\n'));
+  }
+
+  function tick(id, on) {
+    if (on) app.ready.add(id);
+    else app.ready.delete(id);
+    renderPapers();
+  }
+
+  function renderPapers() {
+    const box = $('#papers');
+    const papers = neededPapers();
+    box.hidden = papers.length === 0;
+    if (box.hidden) {
+      show(box);
+      return;
+    }
+    const done = papers.filter(([id]) => app.ready.has(id)).length;
+    show(box,
+      h('div', { class: 'papers-head' },
+        h('div', { class: 'ring', style: `--p:${Math.round((done / papers.length) * 100)}`, 'aria-hidden': 'true' },
+          h('span', {}, `${done}/${papers.length}`)),
+        h('div', {},
+          h('h2', { id: 'papers-title' }, t('papers_title')),
+          h('p', {}, t('papers_sub', { done, total: papers.length })))),
+      h('ul', { class: 'papers-list' }, papers.map(([id, n]) => h('li', {}, h('label', { class: 'paper' },
+        h('input', {
+          type: 'checkbox',
+          'data-paper': id,
+          checked: app.ready.has(id),
+          onchange: event => {
+            tick(id, event.target.checked);
+            $(`[data-paper="${id}"]`).focus();
+          }
+        }),
+        h('span', {}, pick(SS.documents[id]), h('small', {}, n === 1 ? t('for_one') : t('for_n', { n }))))))),
+      h('div', { class: 'actions' },
+        h('button', { type: 'button', class: 'primary', onclick: () => window.print() }, icon('print'), t('print_list')),
+        h('a', { class: 'secondary', href: shareLink(), target: '_blank', rel: 'noopener' }, icon('share'), t('share_whatsapp'))));
+  }
+
+  const today = date => new Intl.DateTimeFormat(SS.LANGS[app.lang].html, { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+
+  function fillPrintSheet() {
+    const sheet = $('#print-sheet');
+    if (!app.results) {
+      show(sheet);
+      return;
+    }
+    show(sheet,
+      h('h1', {}, t('print_title')),
+      h('p', {}, `${today(new Date())}. ${t('pass_fine')}`),
+      eligibleResults().map(result => {
+        const scheme = schemeById(result.id);
+        return h('section', {},
+          h('h2', {}, `${pick(scheme.name)}: ${worth(scheme, result)}`),
+          h('p', {}, `${t('d_docs')}: ${scheme.docs.map(id => pick(SS.documents[id])).join(', ')}`),
+          h('ol', {}, pick(scheme.steps).map(step => h('li', {}, step))));
+      }),
+      h('h2', {}, t('papers_title')),
+      h('ul', {}, neededPapers().map(([id]) => h('li', {}, `${app.ready.has(id) ? '☑' : '☐'} ${pick(SS.documents[id])}`))));
+  }
+
+  /* ---------- scheme details ---------- */
+
+  function renderDetail() {
+    const scheme = schemeById(app.openId);
+    const result = app.results.find(r => r.id === scheme.id);
+    const [big, small] = stubText(scheme, result);
+
+    const progress = h('p', { class: 'docs-progress', role: 'status' });
+    const showProgress = () => {
+      progress.textContent = t('d_docs_progress', { done: scheme.docs.filter(id => app.ready.has(id)).length, total: scheme.docs.length });
+    };
+    showProgress();
+    const stateWord = { pass: 'met', unknown: 'unknown', fail: 'unmet' };
+
+    show($('#detail'),
+      h('div', { class: 'detail-head cat-' + scheme.cat },
+        icon(scheme.cat),
+        h('h2', { id: 'detail-title' }, pick(scheme.name)),
+        h('div', { class: 'detail-amount' },
+          h('p', {}, h('strong', {}, big), ' ', small),
+          stamp(result.status))),
+      h('button', { type: 'button', class: 'icon-button', 'aria-label': t('close'), onclick: () => $('#detail').close() }, icon('close')),
+      h('div', { class: 'detail-body' },
+        h('section', {}, h('p', {}, pick(scheme.line)), listenButton('detail'), voiceNote('detail')),
+        h('section', {},
+          h('h3', {}, t('d_benefit')),
+          h('ul', {}, pick(scheme.benefit).map(item => h('li', {}, item))),
+          h('p', { class: 'note' }, pick(scheme.note))),
+        h('section', {},
+          h('h3', {}, t('d_why')),
+          h('ul', { class: 'checks' }, result.checks.map(check =>
+            h('li', { class: 'check-' + check.state },
+              icon(check.state),
+              h('span', {}, t('rule_' + check.id),
+                h('span', { class: 'visually-hidden' }, ` (${t(stateWord[check.state])})`)))))),
+        h('section', {},
+          h('h3', {}, t('d_docs')),
+          h('ul', { class: 'docs' }, scheme.docs.map(id => h('li', {}, h('label', {},
+            h('input', {
+              type: 'checkbox',
+              checked: app.ready.has(id),
+              onchange: event => {
+                tick(id, event.target.checked);
+                showProgress();
+              }
+            }),
+            h('span', {}, pick(SS.documents[id])))))),
+          progress),
+        h('section', {},
+          h('h3', {}, t('d_steps')),
+          h('ol', { class: 'steps' }, pick(scheme.steps).map(step => h('li', {}, step)))),
+        h('div', { class: 'actions' },
+          scheme.url && h('a', { class: 'primary', href: scheme.url, target: '_blank', rel: 'noopener' }, t('d_official')),
+          scheme.helpline && h('a', { class: 'secondary', href: 'tel:' + scheme.helpline }, t('d_helpline', { n: scheme.helpline }))),
+        h('p', { class: 'checked' },
+          t('d_checked', { date: today(new Date(SS.CHECKED_ON + 'T00:00:00')) }), ' ',
+          h('a', { href: scheme.source, target: '_blank', rel: 'noopener' }, t('d_source')),
+          !scheme.official && h('strong', {}, ' ' + t('d_unofficial')))));
+  }
+
+  function openDetail(id) {
+    stopReading();
+    app.openId = id;
+    app.noVoice = null;
+    renderDetail();
+    $('#detail').showModal();
+    $('#detail').scrollTop = 0;
+  }
+
+  /* ---------- start ---------- */
+
+  function render() {
+    renderStatic();
+    renderPersonas();
+    renderProfile();
+    renderThread();
+    renderStatement();
+    renderSchemes();
+    renderPapers();
+  }
+
+  function setLanguage(lang) {
+    app.lang = lang;
+    try { localStorage.setItem('schemesathi-lang', lang); } catch { /* storage may be blocked */ }
+    stopReading();
+    cancelListening();
+    app.noVoice = null;
+    render();
+  }
+
+  // The furrows of the two fields, all running to the point where the sun rises.
+  function drawFields() {
+    const furrows = (first, gap, width) => Array.from({ length: 20 }, (_, i) => {
+      const x = first + i * gap;
+      return `M720 248L${x} 420H${x + width}Z`;
+    }).join('');
+    $('#furrows-green').setAttribute('d', furrows(850, 92, 46));
+    $('#furrows-gold').setAttribute('d', furrows(530, -118, 60));
+  }
+
+  function start() {
+    const fromUrl = new URLSearchParams(location.search).get('lang');
+    let saved = null;
+    try { saved = localStorage.getItem('schemesathi-lang'); } catch { /* storage may be blocked */ }
+    app.lang = [fromUrl, saved].find(l => l && Object.hasOwn(SS.LANGS, l)) || 'en';
+
+    drawFields();
+    $('#listen-mic').innerHTML = $('#hero-mic').innerHTML;
+
+    $$('[data-mic]').forEach(button => button.addEventListener('click', openListening));
+    $$('form[data-ask]').forEach(form => form.addEventListener('submit', event => {
+      event.preventDefault();
+      const input = form.querySelector('[data-query]');
+      const text = input.value;
+      input.value = '';
+      if (text.trim()) submitText(text, false);
+      else input.focus();
+    }));
+    $('#home').addEventListener('click', reset);
+    $('#reset').addEventListener('click', reset);
+    $('#speak-toggle').addEventListener('click', () => {
+      app.speak = !app.speak;
+      if (!app.speak) stopReading();
+      renderStatic();
+    });
+    $$('.lang-switch button').forEach(button => {
+      button.addEventListener('click', () => setLanguage(button.dataset.lang));
+    });
+
+    const listen = $('#listen');
+    listen.addEventListener('close', cancelListening);
+    $('#listen-mic').addEventListener('click', () => (app.listening ? app.listening.stop() : openListening()));
+    $('#listen-retry').addEventListener('click', openListening);
+    $('#listen-copy').addEventListener('click', copyAddress);
+    $('#listen-close').addEventListener('click', () => listen.close());
+    $('#listen-type').addEventListener('click', () => {
+      listen.close();
+      $(document.body.dataset.view === 'start' ? '#hero-query' : '#dock-query').focus();
+    });
+
+    const dialog = $('#detail');
+    dialog.addEventListener('close', () => {
+      app.openId = null;
+      stopReading();
+    });
+    // A click on the dimmed area beside the sheet closes it.
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog && event.clientX < dialog.getBoundingClientRect().left) dialog.close();
+    });
+
+    window.addEventListener('beforeprint', fillPrintSheet);
+    render();
+    SS.api.catalog().catch(() => {}); // loaded early; the first question tries again if this failed
+  }
+
+  start();
+})();

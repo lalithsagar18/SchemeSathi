@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11163f">
+  <title>SchemeSathi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..125,300..800&family=Anek+Latin:wdth,wght@75..125,300..800&family=Anek+Telugu:wdth,wght@75..125,300..800&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-view="start">
+  <a class="skip-link" href="#results" data-i18n="skip_to_content">Skip to your schemes</a>
+
+  <header class="topbar">
+    <button type="button" id="home" class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M12 12C12 8 9 5 4 5c0 5 3 7 8 7Z"/><path d="M12 10c0-3.5 2.5-6 8-6 0 4.5-3 6-8 6Z"/></svg>
+      </span>
+      <span>SchemeSathi</span>
+    </button>
+    <span class="preview-flag" data-i18n="not_official">Not a government site</span>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button>
+      <button type="button" data-lang="te" lang="te" aria-pressed="false">తెలుగు</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Opening screen: the sun over the fields is the microphone -->
+    <div class="start">
+      <section class="hero" aria-labelledby="hero-title">
+        <!-- Drawn much wider than most screens, so it can scale to the height without cutting off the hills. -->
+        <svg class="scene" viewBox="-480 0 2400 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+          <defs>
+            <radialGradient id="glow">
+              <stop offset="0" stop-color="#ffc04d" stop-opacity="0.9"/>
+              <stop offset="1" stop-color="#ffc04d" stop-opacity="0"/>
+            </radialGradient>
+            <g id="palm">
+              <path d="M0 0C7 -44 -5 -92 3 -132" fill="none" stroke-width="9"/>
+              <path fill="none" stroke-width="6" stroke-linecap="round" d="M3 -132C-13 -162 -43 -164 -63 -143M3 -132C-20 -144 -47 -134 -58 -111M3 -132C-5 -162 -16 -176 -35 -181M3 -132C7 -164 5 -178 -1 -192M3 -132C19 -163 36 -173 49 -175M3 -132C25 -154 53 -154 68 -135M3 -132C26 -138 50 -126 58 -105M3 -132C-10 -125 -22 -114 -26 -98M3 -132C15 -123 25 -112 28 -96"/>
+              <circle cx="3" cy="-129" r="10" stroke="none"/>
+            </g>
+          </defs>
+          <ellipse cx="720" cy="224" rx="560" ry="160" fill="url(#glow)"/>
+          <path fill="none" stroke="#dfe2ff" stroke-width="2.5" stroke-linecap="round" d="M372 104q9 -9 18 0q9 -9 18 0M426 76q7 -7 14 0q7 -7 14 0M1020 92q9 -9 18 0q9 -9 18 0"/>
+          <path fill="#4a2f7c" d="M-480 178C-360 132 -220 140 -130 182C-70 208 -40 218 0 196C110 140 250 134 372 184C468 222 556 206 640 196C700 189 756 189 826 200C930 216 1020 150 1150 144C1270 138 1362 182 1440 166C1530 148 1650 130 1760 178C1830 208 1880 188 1920 180V420H-480Z"/>
+          <path fill="#2b2467" d="M-480 228C-340 204 -170 252 0 232C160 196 300 212 424 230C542 244 622 226 720 228C828 230 908 246 1040 228C1180 209 1302 200 1440 222C1560 242 1720 200 1920 226V420H-480Z"/>
+          <g fill="#10123d" stroke="#10123d">
+            <use href="#palm" transform="translate(92 254) scale(1)"/>
+            <use href="#palm" transform="translate(136 258) scale(0.7)"/>
+            <use href="#palm" transform="translate(452 250) scale(0.45)"/>
+            <!-- the far village, the part a phone sees -->
+            <use href="#palm" transform="translate(548 250) scale(0.42)"/>
+            <use href="#palm" transform="translate(884 250) scale(0.52)"/>
+            <path stroke="none" d="M580 250v-18l16 -12 16 12v18zM616 250v-13l12 -9 12 9v13zM826 250v-17l15 -11 15 11v17z"/>
+            <use href="#palm" transform="translate(1300 254) scale(0.9)"/>
+            <use href="#palm" transform="translate(1356 262) scale(1.15)"/>
+            <use href="#palm" transform="translate(-300 260) scale(1)"/>
+            <use href="#palm" transform="translate(-252 266) scale(0.7)"/>
+            <use href="#palm" transform="translate(1648 262) scale(0.65)"/>
+            <use href="#palm" transform="translate(1702 256) scale(0.95)"/>
+            <path stroke="none" d="M170 252v-36l28 -22 28 22v36zM234 252v-28l22 -17 22 17v28zM286 252v-42l34 -25 34 25v42zM1086 252v-36l30 -23 30 23v36zM1154 252v-30l24 -18 24 18v30zM1212 252v-24l20 -15 20 15v24zM368 172h42v30h-42z"/>
+            <path stroke="none" d="M-156 252v-30l26 -20 26 20v30zM-96 252v-22l20 -15 20 15v22zM1500 252v-34l28 -22 28 22v34zM1564 252v-26l22 -17 22 17v26z"/>
+            <path fill="none" stroke-width="4" d="M374 202l-7 52M404 202l7 52M371 227h37"/>
+          </g>
+          <path fill="#ffc93c" d="M190 226h9v11h-9zM250 232h8v9h-8zM310 228h10v11h-10zM330 228h10v11h-10zM1108 226h9v11h-9zM1174 231h8v9h-8zM-136 229h9v10h-9zM1522 227h9v11h-9zM592 237h7v8h-7zM838 237h6v7h-6z"/>
+          <rect x="-480" y="248" width="2400" height="172" fill="#0d5233"/>
+          <path id="furrows-green" fill="#1c8049"/>
+          <path id="furrows-gold" fill="#d9a514"/>
+          <path fill="#92502a" d="M713 248h14L826 420H614Z"/>
+        </svg>
+
+        <div class="hero-content">
+          <h1 id="hero-title" data-i18n="hero_title">Just speak. Find the schemes meant for you.</h1>
+          <p class="hero-hint" data-i18n="hero_hint">Say what work you do, where you live and your age, in Telugu, Hindi or English.</p>
+
+          <div class="sun-wrap">
+            <span class="rays" aria-hidden="true"></span>
+            <button type="button" id="hero-mic" class="sun" data-mic>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/></svg>
+            </button>
+          </div>
+          <p id="mic-status" class="mic-status" role="status"></p>
+
+          <form class="ask-bar" data-ask>
+            <label class="visually-hidden" for="hero-query" data-i18n="type_label">Type your question</label>
+            <input id="hero-query" type="text" autocomplete="off" maxlength="1000" data-query>
+            <button type="submit" data-i18n="ask_button">Ask</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="try" aria-labelledby="try-title">
+        <h2 id="try-title" data-i18n="try_title">Try one of these</h2>
+        <ul id="personas" class="personas"></ul>
+      </section>
+
+      <section class="how" aria-labelledby="how-title">
+        <h2 id="how-title" data-i18n="how_title">How it works</h2>
+        <ol>
+          <li data-i18n="how_1">Say or type two or three things about yourself.</li>
+          <li data-i18n="how_2">Answer a short question or two.</li>
+          <li data-i18n="how_3">See what you can get, which papers to carry and where to apply.</li>
+        </ol>
+      </section>
+    </div>
+
+    <!-- After the first question: conversation on the left, what you get on the right -->
+    <div class="workspace">
+      <section class="chat" aria-labelledby="chat-title">
+        <div class="chat-head">
+          <h2 id="chat-title" data-i18n="chat_title">Talk to Sathi</h2>
+          <button type="button" id="speak-toggle" class="tool" aria-pressed="true"></button>
+          <button type="button" id="reset" class="link-button" data-i18n="start_over">Start over</button>
+        </div>
+        <div id="profile" class="profile" hidden></div>
+        <div id="thread" class="thread"></div>
+        <div class="dock">
+          <form class="dock-form" data-ask>
+            <button type="button" id="dock-mic" class="sun small" data-mic>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/></svg>
+            </button>
+            <label class="visually-hidden" for="dock-query" data-i18n="type_label">Type your question</label>
+            <input id="dock-query" type="text" autocomplete="off" maxlength="1000" data-query>
+            <button type="submit" class="send" data-i18n="ask_button">Ask</button>
+          </form>
+        </div>
+      </section>
+
+      <div id="results" class="results" tabindex="-1">
+        <section id="statement" class="statement" aria-labelledby="statement-title" hidden></section>
+        <div id="schemes" class="schemes"></div>
+        <section id="papers" class="papers" aria-labelledby="papers-title" hidden></section>
+      </div>
+    </div>
+  </main>
+
+  <p id="announcer" class="visually-hidden" role="status"></p>
+
+  <footer class="footer">
+    <p data-i18n="disclaimer">SchemeSathi is an independent guide, not a government service. It never asks for your Aadhaar or bank numbers.</p>
+  </footer>
+
+  <dialog id="listen" class="listen" aria-labelledby="listen-status">
+    <p id="listen-lang" class="listen-lang"></p>
+    <div class="listen-sun">
+      <span class="ripple"></span><span class="ripple"></span><span class="ripple"></span>
+      <button type="button" id="listen-mic" class="sun"></button>
+    </div>
+    <div class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <p id="listen-status" class="listen-status" role="status"></p>
+    <p id="listen-text" class="listen-text" aria-live="polite"></p>
+    <p id="listen-hint" class="listen-hint"></p>
+    <p id="listen-address" class="listen-address" hidden></p>
+    <div class="listen-actions">
+      <button type="button" id="listen-copy" class="ghost solid" hidden></button>
+      <button type="button" id="listen-retry" class="ghost" data-i18n="try_again" hidden>Try again</button>
+      <button type="button" id="listen-type" class="ghost" data-i18n="type_instead">Type instead</button>
+      <button type="button" id="listen-close" class="ghost" data-i18n="close">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="detail" class="detail" aria-labelledby="detail-title"></dialog>
+  <div id="print-sheet" class="print-sheet"></div>
+
+  <script src="js/i18n.js" charset="utf-8"></script>
+  <script src="js/api.js" charset="utf-8"></script>
+  <script src="js/voice.js" charset="utf-8"></script>
+  <script src="js/app.js" charset="utf-8"></script>
+</body>
+</html>

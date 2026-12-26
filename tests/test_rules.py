@@ -1,0 +1,108 @@
+"""Who qualifies for what, and that the scheme data is complete."""
+
+import re
+import unittest
+from pathlib import Path
+
+from backend import catalog
+from backend.rules import RULES, clean, evaluate
+
+DATA = catalog.load()
+LANGUAGES = ("en", "hi", "te")
+I18N = (Path(__file__).resolve().parent.parent / "frontend" / "js" / "i18n.js").read_text(encoding="utf-8")
+
+
+def statuses(profile, skipped=()):
+    response = evaluate(DATA["schemes"], profile, skipped)
+    by_status = {"eligible": set(), "check": set(), "not": set()}
+    for result in response["results"]:
+        by_status[result["status"]].add(result["id"])
+    return by_status, response
+
+
+def value(response, scheme_id):
+    return next(r["value"]["amount"] for r in response["results"] if r["id"] == scheme_id)
+
+
+class Eligibility(unittest.TestCase):
+    def test_telangana_farmer(self):
+        profile = {"occupation": "farmer", "state": "TS", "land_acres": 2, "age": 35, "pays_tax": False}
+        found, response = statuses(profile)
+        self.assertLessEqual({"pm-kisan", "rythu-bharosa", "pmfby", "kcc", "pm-kmy", "apy"}, found["eligible"])
+        self.assertIn("annadata-sukhibhava", found["not"])
+        self.assertEqual(value(response, "rythu-bharosa"), 24000)
+        self.assertIsNone(response["question"])
+
+    def test_andhra_farmer(self):
+        profile = {"occupation": "farmer", "state": "AP", "land_acres": 3, "pays_tax": False}
+        found, response = statuses(profile)
+        self.assertIn("annadata-sukhibhava", found["eligible"])
+        self.assertIn("rythu-bharosa", found["not"])
+        self.assertEqual(value(response, "annadata-sukhibhava"), 14000)
+
+    def test_vendor(self):
+        found, response = statuses({"occupation": "vendor", "age": 30})
+        self.assertLessEqual({"pm-svanidhi", "mudra", "pmsby", "pmjjby"}, found["eligible"])
+        self.assertIn("apy", found["check"])
+        self.assertIn("pm-vishwakarma", found["not"])
+        self.assertEqual(response["question"], "pays_tax")
+
+    def test_artisan(self):
+        found, _ = statuses({"occupation": "artisan", "age": 25})
+        self.assertLessEqual({"pm-vishwakarma", "mudra"}, found["eligible"])
+        self.assertIn("pm-svanidhi", found["not"])
+
+    def test_senior_is_asked_about_the_ration_card_first(self):
+        _, response = statuses({"age": 65})
+        self.assertEqual(response["question"], "bpl")
+
+    def test_old_age_pension_grows_at_80(self):
+        self.assertEqual(value(statuses({"age": 65, "bpl": True})[1], "old-age-pension"), 2400)
+        self.assertEqual(value(statuses({"age": 85, "bpl": True})[1], "old-age-pension"), 6000)
+
+    def test_age_limits(self):
+        self.assertIn("pmjjby", statuses({"age": 50})[0]["eligible"])
+        self.assertIn("pmjjby", statuses({"age": 51})[0]["not"])
+        self.assertIn("apy", statuses({"age": 41})[0]["not"])
+        self.assertIn("pm-jay", statuses({"age": 70})[0]["eligible"])
+        self.assertIn("pm-jay", statuses({"age": 69})[0]["check"])
+
+    def test_skipped_questions_are_not_asked_again(self):
+        _, response = statuses({"occupation": "farmer"}, skipped=["state", "land_acres", "age", "pays_tax"])
+        self.assertIsNone(response["question"])
+
+    def test_values_that_cannot_be_used(self):
+        states = catalog.state_ids()
+        for field, bad in [("age", True), ("age", 0), ("age", 35.5), ("land_acres", -1),
+                           ("land_acres", float("nan")), ("state", "XX"), ("occupation", "king"),
+                           ("pays_tax", "no")]:
+            with self.subTest(field=field, value=bad), self.assertRaises(ValueError):
+                clean(field, bad, states)
+        self.assertEqual(clean("age", 35.0, states), 35)
+
+
+class SchemeData(unittest.TestCase):
+    def test_every_scheme_is_complete(self):
+        self.assertEqual(len({s["id"] for s in DATA["schemes"]}), len(DATA["schemes"]))
+        for scheme in DATA["schemes"]:
+            with self.subTest(scheme=scheme["id"]):
+                for key in ("name", "line", "note"):
+                    self.assertTrue(all(scheme[key][lang] for lang in LANGUAGES))
+                for key in ("benefit", "steps"):
+                    self.assertEqual(len({len(scheme[key][lang]) for lang in LANGUAGES}), 1)
+                for part in scheme["stub"]:
+                    self.assertTrue(all(part[lang] for lang in LANGUAGES))
+                self.assertTrue(set(scheme["docs"]) <= set(DATA["documents"]))
+                self.assertTrue(all(r in RULES or r == "age_70_or_listed" for r in scheme["rules"]))
+                self.assertTrue(scheme["source"].startswith("https://"))
+                self.assertIsInstance(scheme["official"], bool)
+
+    def test_screens_have_words_for_every_rule_and_category(self):
+        rules = {r for s in DATA["schemes"] for r in s["rules"] if r != "age_70_or_listed"} | {"age_70", "secc"}
+        for rule_id in sorted(rules):
+            with self.subTest(rule=rule_id):
+                self.assertEqual(len(re.findall(rf"\brule_{rule_id}:", I18N)), 3)
+
+
+if __name__ == "__main__":
+    unittest.main()
