@@ -58,6 +58,9 @@ def problems(data):
             found.append(f"{where}: apply needs a url, or forms with an English one")
         links = [scheme.get("source"), scheme.get("url"), (apply or {}).get("url"), *forms.values()]
         found += [f"{where}: not an official address: {link}" for link in links if link and not is_official(link)]
+        states = {state["id"] for state in data.get("states") or []}
+        found += [f"{where}: apply names an unknown state {code}" for code in (apply or {}).get("not_in", [])
+                  if code not in states]
         found += [f"{where}: unknown paper {doc}" for doc in scheme.get("docs") or [] if doc not in documents]
         if not scheme.get("docs"):
             found.append(f"{where}: no papers listed")
@@ -87,6 +90,7 @@ class Catalog(unittest.TestCase):
             "unknown rule": lambda d: d["schemes"][0]["rules"].append("rich"),
             "not an official address": lambda d: d["schemes"][0].update(source="https://blog.example.com/gov.in"),
             "apply needs a url": lambda d: d["schemes"][0].update(apply={"forms": {"hi": "https://x.gov.in"}}),
+            "unknown state": lambda d: d["schemes"][0]["apply"].update(not_in=["ZZ"]),
         }
         for expected, break_it in breakages.items():
             with self.subTest(expected):

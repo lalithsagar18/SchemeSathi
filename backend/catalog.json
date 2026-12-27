@@ -818,6 +818,9 @@
         ]
       },
       "url": "https://pmkisan.gov.in",
+      "apply": {
+        "url": "https://pmkisan.gov.in/RegistrationFormupdated.aspx"
+      },
       "helpline": "155261",
       "source": "https://pmkisan.gov.in/Documents/RevisedPM-KISANOperationalGuidelines(English).pdf",
       "official": true,
@@ -1192,6 +1195,9 @@
         ]
       },
       "url": "https://pmfby.gov.in",
+      "apply": {
+        "url": "https://pmfby.gov.in/farmerRegistrationForm"
+      },
       "helpline": "14447",
       "source": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/aug/doc_9735_20260829_18493301.pdf",
       "official": true,
@@ -1318,6 +1324,9 @@
         ]
       },
       "url": "https://www.jansamarth.in/kisan-credit-card-scheme",
+      "apply": {
+        "url": "https://www.jansamarth.in/kisan-credit-card-scheme"
+      },
       "helpline": null,
       "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2238004&reg=3&lang=1",
       "official": true,
@@ -1448,6 +1457,9 @@
         ]
       },
       "url": "https://maandhan.in",
+      "apply": {
+        "url": "https://maandhan.in/maandhan/login"
+      },
       "helpline": null,
       "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2309204",
       "official": true,
@@ -1818,36 +1830,39 @@
       "steps": {
         "en": [
           "Write down what your business does, what the money is for and how much you need.",
-          "Go to a bank, small finance bank or microfinance office, or apply on udyamimitra.in.",
+          "Go to a bank, small finance bank or microfinance office, or apply on jansamarth.in.",
           "Give the form with your ID, address and business proof. The lender checks it and decides."
         ],
         "hi": [
           "लिखिए कि आपका कारोबार क्या है, पैसा किस काम के लिए और कितना चाहिए।",
-          "बैंक, स्मॉल फ़ाइनेंस बैंक या माइक्रोफ़ाइनेंस दफ़्तर जाइए, या udyamimitra.in पर आवेदन कीजिए।",
+          "बैंक, स्मॉल फ़ाइनेंस बैंक या माइक्रोफ़ाइनेंस दफ़्तर जाइए, या jansamarth.in पर आवेदन कीजिए।",
           "पहचान, पता और कारोबार के सबूत के साथ फ़ॉर्म दीजिए। बैंक जाँच करके फ़ैसला करता है।"
         ],
         "te": [
           "మీ వ్యాపారం ఏమిటి, డబ్బు దేనికి, ఎంత కావాలో రాసుకోండి.",
-          "బ్యాంక్, స్మాల్ ఫైనాన్స్ బ్యాంక్ లేదా మైక్రోఫైనాన్స్ కార్యాలయానికి వెళ్ళండి, లేదా udyamimitra.in లో దరఖాస్తు చేయండి.",
+          "బ్యాంక్, స్మాల్ ఫైనాన్స్ బ్యాంక్ లేదా మైక్రోఫైనాన్స్ కార్యాలయానికి వెళ్ళండి, లేదా jansamarth.in లో దరఖాస్తు చేయండి.",
           "గుర్తింపు, చిరునామా, వ్యాపార ధృవీకరణతో ఫారం ఇవ్వండి. బ్యాంక్ పరిశీలించి నిర్ణయిస్తుంది."
         ],
         "ta": [
           "உங்க தொழில் என்ன செய்யுது, பணம் எதுக்கு, எவ்வளவு வேணும்னு எழுதி வைங்க.",
-          "பேங்க், சிறு நிதி வங்கி அல்லது மைக்ரோஃபைனான்ஸ் அலுவலகத்துக்குப் போங்க, அல்லது udyamimitra.in-ல விண்ணப்பிங்க.",
+          "பேங்க், சிறு நிதி வங்கி அல்லது மைக்ரோஃபைனான்ஸ் அலுவலகத்துக்குப் போங்க, அல்லது jansamarth.in-ல விண்ணப்பிங்க.",
           "உங்க அடையாளச் சான்று, முகவரி, தொழில் சான்றுடன் ஃபாரத்தைக் கொடுங்க. கடன் தருபவர் அதைச் சரிபார்த்து முடிவு செய்வார்."
         ],
         "ml": [
           "നിങ്ങളുടെ ബിസിനസ് എന്താണ്, പണം എന്തിനാണ്, എത്ര വേണം എന്ന് എഴുതി വെക്കൂ.",
-          "ബാങ്കിലോ സ്മോൾ ഫിനാൻസ് ബാങ്കിലോ മൈക്രോഫിനാൻസ് ഓഫീസിലോ പോകൂ, അല്ലെങ്കിൽ udyamimitra.in-ൽ അപേക്ഷിക്കൂ.",
+          "ബാങ്കിലോ സ്മോൾ ഫിനാൻസ് ബാങ്കിലോ മൈക്രോഫിനാൻസ് ഓഫീസിലോ പോകൂ, അല്ലെങ്കിൽ jansamarth.in-ൽ അപേക്ഷിക്കൂ.",
           "തിരിച്ചറിയൽ രേഖ, വിലാസം, ബിസിനസിന്റെ തെളിവ് എന്നിവ സഹിതം ഫോം കൊടുക്കൂ. ലോൺ തരുന്നവർ പരിശോധിച്ച് തീരുമാനിക്കും."
         ],
         "kn": [
           "ನಿಮ್ಮ ವ್ಯಾಪಾರ ಏನು ಮಾಡುತ್ತೆ, ಹಣ ಯಾತಕ್ಕೆ ಬೇಕು, ಎಷ್ಟು ಬೇಕು ಅಂತ ಬರೆದುಕೊಳ್ಳಿ.",
-          "ಬ್ಯಾಂಕ್, ಸ್ಮಾಲ್ ಫೈನಾನ್ಸ್ ಬ್ಯಾಂಕ್ ಅಥವಾ ಮೈಕ್ರೋಫೈನಾನ್ಸ್ ಕಚೇರಿಗೆ ಹೋಗಿ, ಅಥವಾ udyamimitra.in ನಲ್ಲಿ ಅರ್ಜಿ ಹಾಕಿ.",
+          "ಬ್ಯಾಂಕ್, ಸ್ಮಾಲ್ ಫೈನಾನ್ಸ್ ಬ್ಯಾಂಕ್ ಅಥವಾ ಮೈಕ್ರೋಫೈನಾನ್ಸ್ ಕಚೇರಿಗೆ ಹೋಗಿ, ಅಥವಾ jansamarth.in ನಲ್ಲಿ ಅರ್ಜಿ ಹಾಕಿ.",
           "ನಿಮ್ಮ ಗುರುತಿನ ಚೀಟಿ, ವಿಳಾಸ ಮತ್ತು ವ್ಯಾಪಾರದ ದಾಖಲೆ ಜೊತೆ ಫಾರ್ಮ್ ಕೊಡಿ. ಸಾಲ ಕೊಡುವವರು ಪರಿಶೀಲಿಸಿ ನಿರ್ಧರಿಸ್ತಾರೆ."
         ]
       },
-      "url": "https://www.udyamimitra.in",
+      "url": "https://www.jansamarth.in",
+      "apply": {
+        "url": "https://www.jansamarth.in/business-loan-pradhan-mantri-mudra-yojana-scheme"
+      },
       "helpline": null,
       "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2069170",
       "official": true,
@@ -1968,6 +1983,9 @@
         ]
       },
       "url": "https://beneficiary.nha.gov.in",
+      "apply": {
+        "url": "https://beneficiary.nha.gov.in"
+      },
       "helpline": "14555",
       "source": "https://www.nha.gov.in/img/resources/English_FAQs_related_to_the_benefits_for_senior_citizens.pdf",
       "official": true,
@@ -2089,7 +2107,14 @@
           "ಒಪ್ಪಿಗೆ ಸಿಕ್ಕ ಮೇಲೆ ಪ್ರತಿ ತಿಂಗಳು ನಿಮ್ಮ ಖಾತೆಗೆ ಪೆನ್ಷನ್ ಬರುತ್ತೆ."
         ]
       },
-      "url": "https://nsap.nic.in",
+      "url": "https://nsap.dord.gov.in",
+      "apply": {
+        "url": "https://web.umang.gov.in/landing/scheme/detail/nsap-indira-gandhi-national-old-age-pension-scheme_nsap-ignoaps.html",
+        "not_in": [
+          "AP",
+          "TS"
+        ]
+      },
       "helpline": null,
       "source": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/nov/doc2025117686801.pdf",
       "official": true,
@@ -2353,6 +2378,14 @@
         ]
       },
       "url": "https://jansuraksha.gov.in",
+      "apply": {
+        "forms": {
+          "en": "https://jansuraksha.gov.in/Files/PMSBY/English/ApplicationForm.pdf",
+          "hi": "https://jansuraksha.gov.in/Files/PMSBY/Hindi/ApplicationForm.pdf",
+          "te": "https://jansuraksha.gov.in/Files/PMSBY/Telugu/ApplicationForm.pdf",
+          "kn": "https://jansuraksha.gov.in/Files/PMSBY/Kannada/ApplicationForm.pdf"
+        }
+      },
       "helpline": null,
       "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2259251",
       "official": true,
@@ -2478,6 +2511,14 @@
         ]
       },
       "url": "https://jansuraksha.gov.in",
+      "apply": {
+        "forms": {
+          "en": "https://jansuraksha.gov.in/Files/PMJJBY/English/ApplicationForm.pdf",
+          "hi": "https://jansuraksha.gov.in/Files/PMJJBY/Hindi/ApplicationForm.pdf",
+          "te": "https://jansuraksha.gov.in/Files/PMJJBY/Telugu/ApplicationForm.pdf",
+          "kn": "https://jansuraksha.gov.in/Files/PMJJBY/Kannada/ApplicationForm.pdf"
+        }
+      },
       "helpline": null,
       "source": "https://www.jansuraksha.gov.in/Files/PMJJBY/English/Rules.pdf",
       "official": true,

@@ -22,8 +22,8 @@ The GIF was recorded with a stand-in microphone that "hears" one fixed sentence.
 - Shows the schemes you likely qualify for, those that need one more check, and why.
 - Adds up yearly cash in a "benefit passbook". Loans and insurance cover are listed apart, never as cash.
 - Lists the papers to carry, to print or send on WhatsApp.
-- Each scheme you may qualify for has a How to apply button: the steps, and the official website or
-  helpline.
+- Where a scheme has an official online or printable form, an Apply button opens it on the government's
+  own website. Otherwise a How to apply button shows the steps.
 - Reads answers aloud if your device has a voice for the language.
 
 ## Run it on your computer
@@ -118,6 +118,10 @@ To deploy a copy, import the repository in Vercel and press Deploy, with no sett
 
 - Only Telangana and Andhra Pradesh have state-specific schemes. Elsewhere the app shows central schemes.
 - Scheme details were checked on 26 December 2026. Each scheme links its source.
+- Apply buttons were checked on 27 December 2026. Rythu Bharosa, Annadata Sukhibhava, PM Vishwakarma and
+  Atal Pension are applied for in person or through a bank, so they show steps. PM SVANidhi's portal has a
+  revoked security certificate, so it has no Apply button yet.
+- The bank insurance forms have no current Tamil or Malayalam version; the English form opens.
 - Annadata Sukhibhava's eligibility rules could not be confirmed on an official page, and the app says
   its amount is to be confirmed.
 - Each scheme's rules are simplified. Exclusions that are not asked about appear as notes.

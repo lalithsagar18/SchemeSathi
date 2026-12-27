@@ -725,11 +725,13 @@
   const rulesIn = (result, state) => result.checks.filter(c => c.state === state).map(c => t('rule_' + c.id)).join(', ');
 
   // Where to apply: the government's online form, or its printable form in this
-  // language (else English). Schemes applied for only in person have neither.
+  // language (else English). Schemes applied for only in person have neither,
+  // and neither does a form that is not used in this person's state.
   function applyTarget({ apply }) {
-    if (!apply) return null;
-    if (apply.forms) return { href: apply.forms[app.lang] || apply.forms.en, label: 'apply_form', note: 'apply_form_note' };
-    return { href: apply.url, label: 'apply_now', note: 'apply_note' };
+    if (!apply || apply.not_in?.includes(app.profile.state)) return null;
+    if (!apply.forms) return { href: apply.url, text: t('apply_now'), note: 'apply_note' };
+    const own = apply.forms[app.lang];
+    return { href: own || apply.forms.en, text: t('apply_form') + (own ? '' : ' (English)'), note: 'apply_form_note' };
   }
 
   // Straight to the official page. Nothing about the person is added to the link.
@@ -738,8 +740,8 @@
     href: target.href,
     target: '_blank',
     rel: 'noopener noreferrer',
-    'aria-label': `${t(target.label)}: ${pick(scheme.name)}`
-  }, t(target.label));
+    'aria-label': `${target.text}: ${pick(scheme.name)}`
+  }, target.text);
 
   function ticket(result) {
     const scheme = schemeById(result.id);
@@ -886,7 +888,7 @@
           h('h2', {}, `${pick(scheme.name)}: ${worth(scheme, result)}`),
           h('p', {}, `${t('d_docs')}: ${scheme.docs.map(id => pick(SS.documents[id])).join(', ')}`),
           h('ol', {}, pick(scheme.steps).map(step => h('li', {}, step))),
-          target && h('p', { class: 'print-link' }, `${t(target.label)}: ${target.href}`));
+          target && h('p', { class: 'print-link' }, `${target.text}: ${target.href}`));
       }),
       h('h2', {}, t('papers_title')),
       h('ul', {}, neededPapers().map(([id]) => h('li', {}, `${app.ready.has(id) ? '☑' : '☐'} ${pick(SS.documents[id])}`))));
