@@ -8,5 +8,5 @@
   // site's address, with the slash at the end, under "Authorized redirect URIs". The ID is
   // public; the client secret is not needed and must not be put here. While this is empty,
   // only the name and PIN sign-in shows.
-  SS.GOOGLE_CLIENT_ID = '';
+  SS.GOOGLE_CLIENT_ID = '932414171186-7q51nkfldirhl94geog19p59u18qhapq.apps.googleusercontent.com';
 })();
