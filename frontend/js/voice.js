@@ -73,7 +73,7 @@
   SS.voice = {
     canListen: Boolean(Recognition),
     // A window inside another app. It usually cannot be given the microphone at all.
-    inApp: /\b(Claude|Electron|Instagram|FBAN|FBAV|Line)\/|; wv\)/.test(navigator.userAgent),
+    inApp: /\b(Claude|Electron|FBAN|FBAV|Line)\/|\bInstagram[ \/]|; wv\)/.test(navigator.userAgent),
     permission,
     listen,
     speak,
