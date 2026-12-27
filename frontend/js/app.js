@@ -8,7 +8,7 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const ISSUES = 'https://github.com/lalithsagar18/SchemeSathi/issues/new';
 
-  const FIELDS = ['occupation', 'state', 'land_acres', 'age', 'pays_tax', 'bpl', 'gender', 'marital', 'disability', 'lpg', 'pregnant', 'girl_child', 'lost_earner'];
+  const FIELDS = ['occupation', 'state', 'land_owned', 'land_acres', 'age', 'pays_tax', 'bpl', 'gender', 'marital', 'disability', 'lpg', 'pregnant', 'girl_child', 'lost_earner'];
   // Questions answered by tapping one word. The rest are yes or no.
   const CHOICES = {
     occupation: { prefix: 'occ_', values: ['farmer', 'vendor', 'artisan', 'student', 'other'] },
@@ -118,6 +118,7 @@
     study: '<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2.500 9 2.500 12 0v-5M22 9v6"/>',
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9S14.6 18.4 12 21c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3Z"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+    person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
     craft: '<path d="M14.700 6.300a1 1 0 0 0 0 1.400l1.600 1.600a1 1 0 0 0 1.400 0l3.800-3.800a6 6 0 0 1-7.900 7.900l-6.900 6.900a2.100 2.100 0 0 1-3-3l6.900-6.900a6 6 0 0 1 7.900-7.900z"/>'
   };
 
@@ -169,7 +170,7 @@
     const before = { profile: app.profile, eligible: app.results && eligibleResults().map(r => r.id) };
     const pending = app.question;
 
-    if (!retrying) app.thread.push(said);
+    if (!retrying && said) app.thread.push(said);
     app.busy = true;
     app.editing = null;
     if (document.body.dataset.view === 'start') {
@@ -209,14 +210,15 @@
     const eligible = eligibleResults().map(r => r.id);
     app.thread.push({
       who: 'sathi',
-      noted: said.text ? noted : [],
-      missed: Boolean(said.text) && noted.length === 0 && app.question === pending,
+      noted: said?.text ? noted : [],
+      missed: Boolean(said?.text) && noted.length === 0 && app.question === pending,
       count: eligible.length,
       added: before.eligible ? eligible.filter(e => !before.eligible.includes(e)) : [],
       question: app.question
     });
 
     render();
+    keep();
     $('#announcer').textContent = [leadText(app.thread.at(-1)), app.question ? t('q_' + app.question) : ''].join(' ');
     moveOn(fromBar, fromHere);
     if (eligible.length && !app.celebrated) {
@@ -268,10 +270,18 @@
     turn({ who: 'you', text: clean }, () => SS.api.ask({ text: clean, profile: app.profile, pending, skipped: app.skipped }));
   }
 
+  // The acres are of the person's own land, so the two details are kept in step.
+  function withDetail(profile, field, value) {
+    const next = { ...profile, [field]: value };
+    if (field === 'land_acres') next.land_owned = value > 0;
+    if (field === 'land_owned' && value && next.land_acres === 0) delete next.land_acres;
+    return next;
+  }
+
   function setField(field, value) {
     stopReading();
     app.skipped = app.skipped.filter(f => f !== field);
-    turn({ who: 'you', field, value }, () => SS.api.match({ profile: { ...app.profile, [field]: value }, skipped: app.skipped }));
+    turn({ who: 'you', field, value }, () => SS.api.match({ profile: withDetail(app.profile, field, value), skipped: app.skipped }));
   }
 
   function skip(field) {
@@ -425,10 +435,18 @@
     return [leadText(last), ...names, app.question ? t('q_' + app.question) : ''].filter(Boolean);
   }
 
+  // Someone farming land that is not theirs carries proof of tenancy, not a land record
+  // (for the schemes that do not ask for ownership).
+  function docsFor(scheme) {
+    if (app.profile.land_owned !== false || !scheme.docs.includes('land') || scheme.rules.includes('owns_land')) return scheme.docs;
+    const docs = scheme.docs.filter(id => id !== 'land');
+    return docs.includes('tenancy') ? docs : [...docs, 'tenancy'];
+  }
+
   function detailLines(scheme) {
     return [
       pick(scheme.name), pick(scheme.line), ...pick(scheme.benefit), pick(scheme.note),
-      t('d_docs'), ...scheme.docs.map(id => pick(SS.documents[id])),
+      t('d_docs'), ...docsFor(scheme).map(id => pick(SS.documents[id])),
       t('d_steps'), ...pick(scheme.steps)
     ];
   }
@@ -499,6 +517,7 @@
       button.setAttribute('aria-pressed', String(button.dataset.lang === app.lang));
     });
     showVoiceStatus();
+    renderAccountButton();
 
     const toggle = $('#speak-toggle');
     toggle.replaceChildren(icon(app.speak ? 'speaker' : 'muted'));
@@ -549,6 +568,7 @@
     }
     const yesOrNo = ['pays_tax', 'bpl', 'disability', 'lpg', 'pregnant', 'girl_child', 'lost_earner'];
     if (yesOrNo.includes(field)) return chips([[t('yes'), true], [t('no'), false]]);
+    if (field === 'land_owned') return chips([[t('yes'), true], [t('land_rented'), false]]);
 
     if (field === 'state') {
       const locale = SS.LANGS[app.lang].html;
@@ -650,12 +670,19 @@
         newest && voiceNote('reply')));
   }
 
+  function welcomeBubble(message) {
+    return h('div', { class: 'bubble sathi' },
+      h('span', { class: 'avatar', 'aria-hidden': 'true' }),
+      h('div', { class: 'sathi-body' }, h('p', { class: 'lead' }, t('welcome_back', { name: message.name }))));
+  }
+
   function renderThread() {
     const thread = $('#thread');
     const lastYou = app.thread.findLastIndex(m => m.who === 'you');
     const nodes = app.thread.map((message, index) => {
       const newest = index === app.thread.length - 1 && !app.busy;
-      const node = message.who === 'you' ? yourBubble(message) : sathiBubble(message, newest);
+      const bubbles = { you: yourBubble, welcome: welcomeBubble };
+      const node = (bubbles[message.who] || (m => sathiBubble(m, newest)))(message);
       if (index < lastYou) node.classList.add('past');
       if (!message.seen) node.classList.add('new');
       message.seen = true;
@@ -693,6 +720,7 @@
 
   // Which part of the passbook lists a scheme. A pension paid now is apart from one
   // you pay into, and anything not named here is under "loans and cover".
+  const LOANS = ['loan', 'bizloan', 'firstloan'];
   const OWN_PART = { cash: 'cash', once: 'once', study: 'study', house: 'house', pension: 'pension', goods: 'free', savings: 'savings' };
   const passbookPart = result => (isPension(result) && result.value.kind !== 'pension' ? 'monthly' : OWN_PART[result.value.kind] || 'cover');
 
@@ -720,6 +748,14 @@
     setTimeout(() => { el.textContent = money(to); }, 1100);
   }
 
+  // Why PM-KISAN and the like are missing for someone who farms land that is not theirs.
+  function tenantNote() {
+    const { occupation, land_owned: owned, state } = app.profile;
+    if (owned !== false || occupation !== 'farmer') return null;
+    const key = { TS: 'tenant_note_ts', AP: 'tenant_note_ap' }[state] || 'tenant_note';
+    return h('p', { class: 'note tenant-note' }, `${t(key)} ${t('tenant_can')}`);
+  }
+
   function renderStatement() {
     const box = $('#statement');
     box.hidden = !app.results;
@@ -737,13 +773,15 @@
         h('h2', { id: 'statement-title' }, t('pass_title')),
         total > 0
           ? h('p', { class: 'total' }, figure, h('span', {}, t('pass_year')))
-          : h('p', { class: 'sub' }, t(eligible.length ? 'pass_nocash' : 'pass_none'))),
+          : h('p', { class: 'sub' }, t(eligible.length ? 'pass_nocash' : 'pass_none')),
+        eligible.length > 0 && h('p', { class: 'timing' }, t('pass_timing'))),
+      tenantNote(),
       parts.cash.length > 0 && ledger(parts.cash),
       ['monthly', 'once', 'study', 'house', 'pension', 'free', 'savings', 'cover'].map(part => parts[part].length > 0 && h('div', { class: 'ledger-part ' + part },
         h('h3', {}, t('pass_' + part)),
         ledger(parts[part]),
         part === 'monthly' && parts[part].length > 1 && h('p', { class: 'fine' }, t('pass_one_pension')))),
-      eligible.length > 0 && h('p', { class: 'fine' }, t('pass_fine')));
+      eligible.some(r => LOANS.includes(r.value.kind)) && h('p', { class: 'fine' }, t('pass_loans')));
 
     if (total > 0) countUp(figure, app.total, total);
     app.total = total;
@@ -757,7 +795,17 @@
     return scheme.stub.map(pick);
   }
 
-  const rulesIn = (result, state) => result.checks.filter(c => c.state === state).map(c => t('rule_' + c.id)).join(', ');
+  // A rule in words. The words and the numbers in them come from the rule data, so a card
+  // cannot say one thing while rules.py decides another.
+  const ruleText = check => t('rule_' + (check.words || check.id), { min: check.min, max: check.max, acres: check.acres });
+  const rulesIn = (result, state) => result.checks.filter(c => c.state === state).map(ruleText);
+
+  // "You farm, you live in Telangana, and farm land is in your name"
+  function joined(texts) {
+    const rest = texts.slice(1).map(text => (/^[A-Z][a-z ]/.test(text) ? text[0].toLowerCase() + text.slice(1) : text));
+    const all = [texts[0], ...rest];
+    return Intl.ListFormat ? new Intl.ListFormat(SS.LANGS[app.lang].html).format(all) : all.join(', ');
+  }
 
   // Where to apply: the government's online form, or its printable form in this
   // language (else English). Schemes applied for only in person have neither,
@@ -782,8 +830,9 @@
     const scheme = schemeById(result.id);
     const [big, small] = stubText(scheme, result);
     let why = null;
-    if (result.status === 'check') why = t('still_need', { what: rulesIn(result, 'unknown') });
-    if (result.status === 'not') why = t('needs_this', { what: rulesIn(result, 'fail') });
+    if (result.status === 'check') why = t('still_need', { what: rulesIn(result, 'unknown').join(', ') });
+    if (result.status === 'not') why = t('needs_this', { what: rulesIn(result, 'fail').join(', ') });
+    const met = result.status === 'eligible' ? rulesIn(result, 'pass') : [];
     const open = result.status !== 'not';
     const target = open && applyTarget(scheme);
     const fresh = result.status === 'eligible' && !app.stamped.has(scheme.id);
@@ -803,24 +852,34 @@
         h('span', { class: 'ticket-name' }, pick(scheme.name)),
         h('span', { class: 'ticket-line' }, pick(scheme.line)),
         why && h('span', { class: 'ticket-why' }, why),
+        met.length > 0 && h('span', { class: 'ticket-match' }, t('why_match', { why: joined(met) })),
         h('span', { class: 'ticket-foot' },
-          h('span', { class: 'ticket-meta' }, t(scheme.docs.length === 1 ? 'meta_one' : 'meta', { docs: scheme.docs.length, steps: pick(scheme.steps).length })),
+          h('span', { class: 'ticket-meta' }, t(docsFor(scheme).length === 1 ? 'meta_one' : 'meta', { docs: docsFor(scheme).length, steps: pick(scheme.steps).length })),
           stamp(result.status)))),
-    open && h('div', { class: 'ticket-actions' }, target
-      ? applyLink(target, scheme)
-      : h('button', {
-        type: 'button',
-        class: 'apply quiet',
-        'aria-haspopup': 'dialog',
-        'aria-label': `${t('d_steps')}: ${pick(scheme.name)}`,
-        onclick: () => openDetail(scheme.id, true)
-      }, t('d_steps'))));
+    h('div', { class: 'ticket-actions' },
+      open && (target
+        ? applyLink(target, scheme)
+        : h('button', {
+          type: 'button',
+          class: 'apply quiet',
+          'aria-haspopup': 'dialog',
+          'aria-label': `${t('d_steps')}: ${pick(scheme.name)}`,
+          onclick: () => openDetail(scheme.id, true)
+        }, t('d_steps'))),
+      h('p', { class: 'ticket-trust' },
+        h('span', {}, t('rules_checked', { month: monthLabel(scheme.lastChecked) })),
+        sourceLink(scheme),
+        reportLink(scheme, 'report_info'))));
   }
+
+  // General insurance is for nearly everyone, so it sits apart and does not crowd the
+  // schemes that fit this person.
+  const groupOf = result => (result.status === 'eligible' && schemeById(result.id).priority >= 900 ? 'also' : result.status);
 
   function renderSchemes() {
     const nodes = [];
-    for (const status of ['eligible', 'check', 'not']) {
-      const items = (app.results || []).filter(r => r.status === status);
+    for (const status of ['eligible', 'also', 'check', 'not']) {
+      const items = (app.results || []).filter(r => groupOf(r) === status);
       if (items.length === 0) continue;
       if (status === 'not') {
         nodes.push(h('button', {
@@ -846,7 +905,7 @@
   function neededPapers() {
     const counts = new Map();
     for (const result of eligibleResults()) {
-      for (const id of schemeById(result.id).docs) counts.set(id, (counts.get(id) || 0) + 1);
+      for (const id of docsFor(schemeById(result.id))) counts.set(id, (counts.get(id) || 0) + 1);
     }
     return [...counts].sort((a, b) => b[1] - a[1]);
   }
@@ -869,6 +928,7 @@
     if (on) app.ready.add(id);
     else app.ready.delete(id);
     renderPapers();
+    keep();
   }
 
   function renderPapers() {
@@ -915,13 +975,13 @@
     }
     show(sheet,
       h('h1', {}, t('print_title')),
-      h('p', {}, `${today(new Date())}. ${t('pass_fine')}`),
+      h('p', {}, `${today(new Date())}. ${t('pass_timing')} ${t('pass_loans')}`),
       eligibleResults().map(result => {
         const scheme = schemeById(result.id);
         const target = applyTarget(scheme);
         return h('section', {},
           h('h2', {}, `${pick(scheme.name)}: ${worth(scheme, result)}`),
-          h('p', {}, `${t('d_docs')}: ${scheme.docs.map(id => pick(SS.documents[id])).join(', ')}`),
+          h('p', {}, `${t('d_docs')}: ${docsFor(scheme).map(id => pick(SS.documents[id])).join(', ')}`),
           h('ol', {}, pick(scheme.steps).map(step => h('li', {}, step))),
           target && h('p', { class: 'print-link' }, `${target.text}: ${target.href}`));
       }),
@@ -933,21 +993,41 @@
 
   // Opens a new issue on GitHub. The title names the scheme and nothing else:
   // nothing the person said ever goes into the link.
-  const reportLink = scheme => h('a', {
+  const reportLink = (scheme, words = 'report_wrong') => h('a', {
     class: 'report',
     href: ISSUES + '?title=' + encodeURIComponent(`Wrong information: ${scheme.name.en} (${scheme.id})`),
     target: '_blank',
-    rel: 'noopener noreferrer'
-  }, t('report_wrong'));
+    rel: 'noopener noreferrer',
+    'aria-label': `${t(words)}: ${pick(scheme.name)}`
+  }, t(words));
+
+  // The page the rules were read from. One that is not yet confirmed is not called official.
+  const sourceLink = scheme => h('a', {
+    class: 'source',
+    href: scheme.sourceUrl,
+    target: '_blank',
+    rel: 'noopener noreferrer',
+    'aria-label': `${t(scheme.official ? 'official_source' : 'd_source')}: ${pick(scheme.name)}`
+  }, t(scheme.official ? 'official_source' : 'd_source'));
+
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  // "Dec 2026" in the data, written the way this language writes it.
+  function monthLabel(checked) {
+    const [month, year] = checked.split(' ');
+    return new Intl.DateTimeFormat(SS.LANGS[app.lang].html, { month: 'short', year: 'numeric' })
+      .format(new Date(Number(year), MONTHS.indexOf(month), 1));
+  }
 
   function renderDetail() {
     const scheme = schemeById(app.openId);
     const result = app.results.find(r => r.id === scheme.id);
     const [big, small] = stubText(scheme, result);
+    const docs = docsFor(scheme);
 
     const progress = h('p', { class: 'docs-progress', role: 'status' });
     const showProgress = () => {
-      progress.textContent = t('d_docs_progress', { done: scheme.docs.filter(id => app.ready.has(id)).length, total: scheme.docs.length });
+      progress.textContent = t('d_docs_progress', { done: docs.filter(id => app.ready.has(id)).length, total: docs.length });
     };
     showProgress();
     const stateWord = { pass: 'met', unknown: 'unknown', fail: 'unmet' };
@@ -973,11 +1053,11 @@
           h('ul', { class: 'checks' }, result.checks.map(check =>
             h('li', { class: 'check-' + check.state },
               icon(check.state),
-              h('span', {}, t('rule_' + check.id),
+              h('span', {}, ruleText(check),
                 h('span', { class: 'visually-hidden' }, ` (${t(stateWord[check.state])})`)))))),
         h('section', {},
           h('h3', {}, t('d_docs')),
-          h('ul', { class: 'docs' }, scheme.docs.map(id => h('li', {}, h('label', {},
+          h('ul', { class: 'docs' }, docs.map(id => h('li', {}, h('label', {},
             h('input', {
               type: 'checkbox',
               checked: app.ready.has(id),
@@ -995,8 +1075,8 @@
           scheme.url && h('a', { class: 'primary', href: scheme.url, target: '_blank', rel: 'noopener' }, t('d_official')),
           scheme.helpline && h('a', { class: 'secondary', href: 'tel:' + scheme.helpline }, t('d_helpline', { n: scheme.helpline }))),
         h('p', { class: 'checked' },
-          t('d_checked', { date: today(new Date(SS.CHECKED_ON + 'T00:00:00')) }), ' ',
-          h('a', { href: scheme.source, target: '_blank', rel: 'noopener' }, t('d_source')),
+          t('d_checked', { month: monthLabel(scheme.lastChecked) }), ' ',
+          sourceLink(scheme),
           !scheme.official && h('strong', {}, ' ' + t('d_unofficial'))),
         h('p', { class: 'report-line' }, reportLink(scheme))));
   }
@@ -1009,6 +1089,225 @@
     $('#detail').showModal();
     $('#detail').scrollTop = 0;
     if (atSteps) $('#detail-steps').focus(); // focusing it also scrolls it into view
+  }
+
+  /* ---------- sign-in: details kept on this device ---------- */
+
+  const ERRORS = { name_taken: 'err_name_taken', wrong_pin: 'err_pin', no_name: 'err_no_name', google: 'err_google' };
+  // What the sheet shows besides its form: the name chosen, a note, an error, a delete to confirm.
+  let sheet = {};
+
+  // What is kept for someone who signs in: their answers, never the words they said.
+  const snapshot = () => ({ profile: app.profile, skipped: app.skipped, ready: [...app.ready], lang: app.lang });
+
+  function keep() {
+    // An empty screen (after "Start over") must not wipe what was saved.
+    if (SS.account.current() && Object.keys(app.profile).length > 0) SS.account.save(snapshot()).catch(() => {});
+  }
+
+  function renderAccountButton() {
+    const button = $('#account-button');
+    const who = SS.account.current();
+    button.hidden = !SS.account.available;
+    button.classList.toggle('signed-in', Boolean(who));
+    $('#account-name').textContent = who ? who.name : t('sign_in');
+    button.setAttribute('aria-label', who ? t('account_title_in', { name: who.name }) : t('sign_in'));
+  }
+
+  // Puts saved answers back on screen and checks them against today's rules.
+  async function restore(saved, welcome = true) {
+    stopReading();
+    cancelListening();
+    app.request++;
+    const lang = Object.hasOwn(SS.LANGS, saved.lang) ? saved.lang : app.lang;
+    Object.assign(app, blank(), { noVoice: null, lang, skipped: saved.skipped || [], ready: new Set(saved.ready || []) });
+    const profile = saved.profile;
+    const said = welcome ? { who: 'welcome', name: SS.account.current().name } : null;
+    await turn(said, () => SS.api.match({ profile, skipped: app.skipped }));
+  }
+
+  // Signed in: bring back what was saved, or start saving what is on the screen.
+  async function signedIn(saved) {
+    renderAccountButton();
+    if (saved && Object.keys(saved.profile || {}).length > 0) {
+      $('#account').close();
+      await restore(saved);
+      return;
+    }
+    sheet = { note: 'saved_now' };
+    renderAccount();
+    keep();
+  }
+
+  async function pinSignIn(name, pin, isNew) {
+    if (!name) return;
+    try {
+      if (isNew) {
+        await SS.account.create(name, pin, snapshot());
+        await signedIn(null);
+        return;
+      }
+      const account = SS.account.list().find(a => a.name.toLowerCase() === name.toLowerCase());
+      if (!account) throw new Error('no_name');
+      await signedIn(await SS.account.signIn(account.id, pin));
+    } catch (error) {
+      sheet = { ...sheet, name, error: ERRORS[error.message] || 'err_storage' };
+      renderAccount();
+    }
+  }
+
+  // Google's "G" in its own colours, as its branding rules ask of a button the site draws.
+  function googleMark() {
+    const span = h('span', { class: 'google-mark', 'aria-hidden': 'true' });
+    span.innerHTML = '<svg viewBox="0 0 48 48">'
+      + '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>'
+      + '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>'
+      + '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>'
+      + '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>'
+      + '</svg>';
+    return span;
+  }
+
+  function startGoogle() {
+    try {
+      SS.account.goToGoogle(app.lang, snapshot());
+    } catch {
+      sheet = { error: 'err_storage' };
+      renderAccount();
+    }
+  }
+
+  // Back from Google's sign-in page (see account.js).
+  async function finishGoogle(back) {
+    const before = back.answers || {};
+    if (Object.hasOwn(SS.LANGS, before.lang)) {
+      app.lang = before.lang;
+      render();
+    }
+    let saved = null;
+    let error = null;
+    if (back.credential) {
+      try {
+        ({ saved } = await SS.account.signInWithGoogle(back.credential, back.nonce, before));
+      } catch (failure) {
+        error = ERRORS[failure.message] || 'err_storage';
+      }
+    }
+    renderAccountButton();
+    if (saved && Object.keys(saved.profile || {}).length > 0) {
+      await restore(saved);
+      return;
+    }
+    // Nothing from an earlier visit: put the screen back as they left it, and say how it went.
+    if (Object.keys(before.profile || {}).length > 0) await restore(before, false);
+    openAccount();
+    sheet = error ? { error } : back.credential ? { note: 'saved_now' } : {};
+    renderAccount();
+  }
+
+  // Signing out clears the screen too, for a phone that is shared.
+  async function signOut() {
+    SS.account.signOut();
+    $('#account').close();
+    renderAccountButton();
+    await reset();
+  }
+
+  function deleteSaved(id) {
+    const mine = SS.account.current()?.id === id;
+    SS.account.remove(id);
+    sheet = {};
+    if (mine) signOut();
+    else renderAccount();
+  }
+
+  const askDelete = id => {
+    sheet = { ...sheet, confirm: id, error: null };
+    renderAccount();
+  };
+
+  const confirmDelete = (id, name) => h('div', { class: 'note', role: 'alert' },
+    h('p', {}, t('delete_ask', { name })),
+    h('div', { class: 'actions' },
+      h('button', { type: 'button', class: 'primary', onclick: () => deleteSaved(id) }, t('delete_yes')),
+      h('button', { type: 'button', class: 'secondary', onclick: () => askDelete(null) }, t('cancel'))));
+
+  function signInForm() {
+    const saved = SS.account.list();
+    const picked = saved.find(a => a.id === sheet.picked);
+    const name = h('input', { id: 'account-person', type: 'text', required: true, maxlength: 30, autocomplete: 'off', value: picked ? picked.name : sheet.name || '' });
+    const pin = h('input', { id: 'account-pin', type: 'password', required: true, inputmode: 'numeric', pattern: '[0-9]{4}', minlength: 4, maxlength: 4, autocomplete: 'off' });
+
+    const google = SS.GOOGLE_CLIENT_ID && h('button', { type: 'button', class: 'google-button', onclick: startGoogle },
+      googleMark(), h('span', {}, t('google_continue')));
+    const googleFailed = sheet.error === 'err_google';
+
+    return [
+      h('p', {}, t('account_intro')),
+      google,
+      googleFailed && h('p', { class: 'error', role: 'alert' }, t(sheet.error)),
+      h('section', {},
+        h('h3', {}, t(google ? 'google_or' : 'pin_title')),
+        saved.length > 0 && h('p', { class: 'hint' }, t('saved_here')),
+        saved.length > 0 && h('div', { class: 'chips' }, saved.map(a => h('button', {
+          type: 'button',
+          class: 'chip',
+          'aria-pressed': String(a.id === sheet.picked),
+          onclick: () => {
+            sheet = { picked: a.id };
+            renderAccount();
+            $('#account-pin').focus();
+          }
+        }, a.name))),
+        h('form', {
+          class: 'field-form',
+          onsubmit: event => {
+            event.preventDefault();
+            pinSignIn(name.value.trim(), pin.value, event.submitter?.value === 'new');
+          }
+        },
+          h('label', { for: 'account-person' }, t('name_label')),
+          name,
+          h('label', { for: 'account-pin' }, t('pin_label')),
+          pin,
+          h('p', { class: 'hint' }, t('pin_hint')),
+          sheet.error && !googleFailed && h('p', { class: 'error', role: 'alert' }, t(sheet.error)),
+          h('div', { class: 'actions' },
+            h('button', { type: 'submit', class: 'primary', value: 'in' }, t('sign_in')),
+            h('button', { type: 'submit', class: 'secondary', value: 'new' }, t('pin_new')))),
+        picked && (sheet.confirm
+          ? confirmDelete(picked.id, picked.name)
+          : h('p', { class: 'hint' }, t('forgot_pin'), ' ',
+            h('button', { type: 'button', class: 'link-button', onclick: () => askDelete(picked.id) }, t('delete_saved')))))
+    ];
+  }
+
+  function signedInPanel(who) {
+    return [
+      sheet.note && h('p', { class: 'note', role: 'status' }, t(sheet.note)),
+      h('p', {}, t('signed_note')),
+      sheet.confirm ? confirmDelete(who.id, who.name) : h('div', { class: 'actions' },
+        h('button', { type: 'button', class: 'primary', onclick: signOut }, t('sign_out')),
+        h('button', { type: 'button', class: 'secondary', onclick: () => askDelete(who.id) }, t('delete_saved')))
+    ];
+  }
+
+  function renderAccount() {
+    const who = SS.account.current();
+    show($('#account'),
+      h('div', { class: 'detail-head' },
+        icon('person'),
+        h('h2', { id: 'account-title' }, who ? t('account_title_in', { name: who.name }) : t('sign_in'))),
+      h('button', { type: 'button', class: 'icon-button', 'aria-label': t('close'), onclick: () => $('#account').close() }, icon('close')),
+      h('div', { class: 'detail-body' }, who ? signedInPanel(who) : signInForm()));
+  }
+
+  function openAccount() {
+    stopReading();
+    sheet = {};
+    renderAccount();
+    $('#account').showModal();
+    $('#account').scrollTop = 0;
   }
 
   /* ---------- start ---------- */
@@ -1031,6 +1330,7 @@
     cancelListening();
     app.noVoice = null;
     render();
+    keep();
   }
 
   // The furrows of the two fields, all running to the point where the sun rises.
@@ -1098,12 +1398,22 @@
       if (event.target === dialog && event.clientX < dialog.getBoundingClientRect().left) dialog.close();
     });
 
+    $('#account-button').addEventListener('click', openAccount);
+    const account = $('#account');
+    account.addEventListener('click', event => {
+      if (event.target === account && event.clientX < account.getBoundingClientRect().left) account.close();
+    });
+
     window.addEventListener('beforeprint', fillPrintSheet);
     // When the microphone is switched on in the browser's settings, say so at once.
     navigator.permissions?.query({ name: 'microphone' }).then(status => { status.onchange = showVoiceStatus; }, () => {});
     render();
     // Loaded early; the first question tries again if this failed.
     SS.api.catalog().then(renderTrust, () => {});
+    // Back from Google, or a link straight to sign-in (.../#signin).
+    const back = SS.account.available && SS.account.googleReturn();
+    if (back) finishGoogle(back);
+    else if (location.hash === '#signin' && SS.account.available) openAccount();
   }
 
   start();

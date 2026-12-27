@@ -58,8 +58,11 @@ class Api(unittest.TestCase):
         _, _, second = call("POST", "/api/ask", {"text": "Telangana", "profile": first["profile"], "pending": "state"})
         self.assertEqual(second["profile"], {"occupation": "farmer", "state": "TS"})
 
+        # Acres alone do not say whose land it is, so that is asked next.
         _, headers, third = call("POST", "/api/match", {"profile": {**second["profile"], "land_acres": 2}, "skipped": []})
-        self.assertEqual(third["question"], "age")
+        self.assertEqual(third["question"], "land_owned")
+        owned = {**second["profile"], "land_acres": 2, "land_owned": True}
+        self.assertEqual(call("POST", "/api/match", {"profile": owned, "skipped": []})[2]["question"], "age")
         self.assertEqual(headers["Cache-Control"], "no-store")
 
     def test_an_answer_to_a_new_question(self):

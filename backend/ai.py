@@ -34,8 +34,11 @@ Use null for everything it does not say. Never guess.
 barber, washerman, cobbler or mason; "student" is studying now; "other" is any other work, \
 including "I am not a farmer".
 - state: the state or union territory they live in. A town or district counts.
-- land_acres: farm land in their own name, in acres (1 hectare = 2.471 acres, 40 guntas = 1 acre, \
-100 cents = 1 acre). 0 if they say they own none. Leased or rented land does not count.
+- land_owned: true only if they say the farm land is theirs or in their own name; false if it is \
+rented, leased, sharecropped, in someone else's name, or they have none; null if they do not say.
+- land_acres: farm land in their own name, or farmed with no owner mentioned, in acres (1 hectare = \
+2.471 acres, 40 guntas = 1 acre, 100 cents = 1 acre). 0 if they say they own none. Do not give the \
+area of rented land.
 - age: in years. "Farming for 10 years" is not an age.
 - pays_tax: whether they pay income tax.
 - bpl: whether the family has a BPL or white ration card.
@@ -68,6 +71,7 @@ def _schema(state_names):
     properties = {
         "occupation": optional("string", enum=list(OCCUPATIONS)),
         "state": optional("string", enum=state_names),
+        "land_owned": optional("boolean"),
         "land_acres": optional("number"),
         "age": optional("integer"),
         "pays_tax": optional("boolean"),

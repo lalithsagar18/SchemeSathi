@@ -3,7 +3,7 @@
   "framework": null,
   "outputDirectory": "frontend",
   "functions": {
-    "api/index.py": { "excludeFiles": "{frontend/**,tests/**,docs/**}" }
+    "api/index.py": { "excludeFiles": "{frontend/**,tests/**,docs/**,eval/**}" }
   },
   "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }],
   "headers": [

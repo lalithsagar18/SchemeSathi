@@ -4,7 +4,8 @@ A profile is a dict with any of these keys:
 
     occupation  "farmer" | "vendor" | "artisan" | "student" | "other"
     state       two-letter code, such as "TS"
-    land_acres  farm land in the person's own name
+    land_owned  the farm land is in the person's own name (False: rented, leased or none)
+    land_acres  how much farm land, in acres
     age         years
     pays_tax    pays income tax
     bpl         family has a BPL ration card
@@ -21,7 +22,7 @@ Each check of a scheme passes, fails, or is unknown until the person says more.
 
 import math
 
-FIELDS = ("occupation", "state", "land_acres", "age", "pays_tax", "bpl",
+FIELDS = ("occupation", "state", "land_owned", "land_acres", "age", "pays_tax", "bpl",
           "gender", "marital", "disability", "lpg", "pregnant", "girl_child", "lost_earner")
 # Janani Suraksha pays every woman who delivers in a government hospital in these states.
 JSY_ALL_WOMEN = ("UP", "UK", "BR", "JH", "MP", "CG", "AS", "RJ", "OD", "JK")
@@ -31,6 +32,40 @@ MARITAL = ("married", "widowed", "single")
 
 TWO_HECTARES_IN_ACRES = 4.95
 QUESTION_ORDER = FIELDS
+
+# The age rules as data: (youngest, oldest). The screens write their words from these
+# numbers (RULE_WORDS), so a rule and what the page says about it cannot drift apart.
+AGE_RULES = {
+    "age_18_plus": (18, None),
+    "age_18_40": (18, 40),
+    "age_18_50": (18, 50),
+    "age_18_70": (18, 70),
+    "age_60": (60, None),
+    "age_up_to_34": (None, 34),
+    "age_40_up": (40, None),
+}
+PMMVY_AGES = (19, 54)
+PENSION_TS_AGE, PENSION_AP_AGE, PM_JAY_AGE = 57, 60, 70
+
+
+def _limits(low, high):
+    return {key: value for key, value in (("min", low), ("max", high)) if value is not None}
+
+
+# What the screens need to say a rule in words: which words (if not the rule's own) and the numbers in them.
+RULE_WORDS = {
+    **{rule: {"words": "age_range" if low and high else "age_min" if low else "age_max", **_limits(low, high)}
+       for rule, (low, high) in AGE_RULES.items()},
+    "age_70": {"words": "age_min", "min": PM_JAY_AGE},
+    "pmmvy_age": {"words": "age_range", **_limits(*PMMVY_AGES)},
+    "pension_ts": {"min": PENSION_TS_AGE},
+    "pension_ap": {"min": PENSION_AP_AGE},
+    "small_land": {"acres": math.floor(TWO_HECTARES_IN_ACRES * 10) / 10},
+}
+
+
+def _between(low, high):
+    return lambda p: (low is None or p["age"] >= low) and (high is None or p["age"] <= high)
 
 
 def _first_missing(profile, *fields):
@@ -52,7 +87,7 @@ def _office_checks(_profile):
 def _pension_ts(profile):
     """Cheyutha: from 57, with a disability, or a widow or single woman from 18."""
     age, gender, marital = (profile.get(field) for field in ("age", "gender", "marital"))
-    if profile.get("disability") is True or (age is not None and age >= 57):
+    if profile.get("disability") is True or (age is not None and age >= PENSION_TS_AGE):
         return "pass", None
     alone = gender in (None, "woman") and marital in (None, "widowed", "single") and (age is None or age >= 18)
     if alone and None not in (age, gender, marital):
@@ -66,7 +101,7 @@ def _pension_ts(profile):
 def _pension_ap(profile):
     """NTR Bharosa: from 60, with a disability, a widow, a single woman or transgender."""
     age, gender, marital = (profile.get(field) for field in ("age", "gender", "marital"))
-    if profile.get("disability") is True or (age is not None and age >= 60):
+    if profile.get("disability") is True or (age is not None and age >= PENSION_AP_AGE):
         return "pass", None
     if gender == "transgender" and age is not None and age >= 18:
         return "pass", None
@@ -95,11 +130,20 @@ def _pregnant(profile):
 def _pmmvy_age(profile):
     """From 18 years 7 months to under 55, so 18 alone does not say."""
     age = profile.get("age")
+    low, high = PMMVY_AGES
     if age is None:
         return "unknown", "age"
-    if age == 18:
+    if age == low - 1:
         return "unknown", None
-    return ("pass" if 19 <= age <= 54 else "fail"), "age"
+    return ("pass" if low <= age <= high else "fail"), "age"
+
+
+def _owns_land(profile):
+    """Only land in the person's own name counts: rented land does not."""
+    owned, acres = profile.get("land_owned"), profile.get("land_acres")
+    if owned is False or acres == 0:
+        return "fail", "land_owned"
+    return ("pass" if owned else "unknown"), "land_owned"
 
 
 def _jsy_group(profile):
@@ -125,16 +169,11 @@ RULES = {
     "artisan": ("occupation", lambda p: p["occupation"] == "artisan"),
     "business": ("occupation", lambda p: p["occupation"] in ("vendor", "artisan")),
     "student": ("occupation", lambda p: p["occupation"] == "student"),
-    "owns_land": ("land_acres", lambda p: p["land_acres"] > 0),
+    "owns_land": (None, _owns_land),
     "small_land": ("land_acres", lambda p: p["land_acres"] <= TWO_HECTARES_IN_ACRES),
     "state_ts": ("state", lambda p: p["state"] == "TS"),
     "state_ap": ("state", lambda p: p["state"] == "AP"),
-    "age_18_plus": ("age", lambda p: p["age"] >= 18),
-    "age_18_40": ("age", lambda p: 18 <= p["age"] <= 40),
-    "age_18_50": ("age", lambda p: 18 <= p["age"] <= 50),
-    "age_18_70": ("age", lambda p: 18 <= p["age"] <= 70),
-    "age_60": ("age", lambda p: p["age"] >= 60),
-    "age_up_to_34": ("age", lambda p: p["age"] <= 34),
+    **{rule: ("age", _between(*limits)) for rule, limits in AGE_RULES.items()},
     "no_tax": ("pays_tax", lambda p: p["pays_tax"] is False),
     "bpl": ("bpl", lambda p: p["bpl"] is True),
     "woman": ("gender", lambda p: p["gender"] in ("woman", "transgender")),
@@ -146,7 +185,6 @@ RULES = {
     "confirm_house": (None, _office_checks),
     "confirm_student": (None, _office_checks),
     "widow": ("marital", lambda p: p["marital"] == "widowed"),
-    "age_40_up": ("age", lambda p: p["age"] >= 40),
     "disability": ("disability", lambda p: p["disability"] is True),
     "no_lpg": ("lpg", lambda p: p["lpg"] is False),
     "poor_household": (None, _card_limits),
@@ -176,7 +214,7 @@ def clean(field, value, states):
         return value
     if field == "marital" and value in MARITAL:
         return value
-    yes_or_no = ("pays_tax", "bpl", "disability", "lpg", "pregnant", "girl_child", "lost_earner")
+    yes_or_no = ("land_owned", "pays_tax", "bpl", "disability", "lpg", "pregnant", "girl_child", "lost_earner")
     if field in yes_or_no and isinstance(value, bool):
         return value
     raise ValueError(f"{field} has a value that cannot be used")
@@ -187,8 +225,8 @@ def _check(scheme, profile):
     for rule_id in scheme["rules"]:
         if rule_id == "age_70_or_listed":
             age = profile.get("age")
-            if age is not None and age >= 70:
-                checks.append({"id": "age_70", "state": "pass", "field": "age"})
+            if age is not None and age >= PM_JAY_AGE:
+                checks.append({"id": "age_70", "state": "pass", "field": "age", **RULE_WORDS["age_70"]})
             else:
                 # Under 70 it depends on a government list that we cannot see.
                 checks.append({"id": "secc", "state": "unknown", "field": "age" if age is None else None})
@@ -200,7 +238,7 @@ def _check(scheme, profile):
             state = "unknown"
         else:
             state = "pass" if test(profile) else "fail"
-        checks.append({"id": rule_id, "state": state, "field": field})
+        checks.append({"id": rule_id, "state": state, "field": field, **RULE_WORDS.get(rule_id, {})})
     return checks
 
 
@@ -221,7 +259,12 @@ def _value(money, profile):
 
 
 def evaluate(schemes, profile, skipped=()):
-    """Every scheme with its status, and the detail worth asking about next."""
+    """Every scheme with its status, and the detail worth asking about next.
+
+    Likely ones come first. Within a status, the scheme's "priority" orders them: under 300
+    fits the person's life (their work, studies, age, a loss), 300 and up is other help, and
+    900 and up is general insurance that the page lists apart.
+    """
     results = []
     for scheme in schemes:
         checks = _check(scheme, profile)
@@ -234,7 +277,8 @@ def evaluate(schemes, profile, skipped=()):
             "value": _value(scheme["money"], profile),
         })
     order = {"eligible": 0, "check": 1, "not": 2}
-    results.sort(key=lambda result: order[result["status"]])
+    by_id = {scheme["id"]: scheme for scheme in schemes}
+    results.sort(key=lambda result: (order[result["status"]], by_id[result["id"]]["priority"]))
 
     # A scheme that depends on a skipped answer cannot be confirmed, so do not
     # keep asking questions on its behalf.
@@ -243,6 +287,9 @@ def evaluate(schemes, profile, skipped=()):
         unknown = [check for check in result["checks"] if check["state"] == "unknown"]
         if result["status"] == "check" and not any(check["field"] in skipped for check in unknown):
             wanted.update(check["field"] for check in unknown if check["field"])
+        money = by_id[result["id"]]["money"]
+        if result["status"] == "eligible" and "per" in money:  # the amount needs the acres
+            wanted.add(money["per"])
 
     # Someone aged 60 or more is most likely asking about a pension, so ask that first.
     age = profile.get("age")

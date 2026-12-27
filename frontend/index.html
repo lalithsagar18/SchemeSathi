@@ -21,6 +21,10 @@
       <span>SchemeSathi</span>
     </button>
     <span class="preview-flag" data-i18n="not_official">Not a government site</span>
+    <button type="button" id="account-button" class="account-button" aria-haspopup="dialog" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+      <span id="account-name">Sign in</span>
+    </button>
     <label class="lang-pick">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9S14.6 18.4 12 21c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3Z"/></svg>
       <span class="visually-hidden" data-i18n="language">Language</span>
@@ -177,9 +181,12 @@
   </dialog>
 
   <dialog id="detail" class="detail" aria-labelledby="detail-title"></dialog>
+  <dialog id="account" class="detail account-sheet" aria-labelledby="account-title"></dialog>
   <div id="print-sheet" class="print-sheet"></div>
 
   <script src="js/i18n.js" charset="utf-8"></script>
+  <script src="js/config.js" charset="utf-8"></script>
+  <script src="js/account.js" charset="utf-8"></script>
   <script src="js/api.js" charset="utf-8"></script>
   <script src="js/voice.js" charset="utf-8"></script>
   <script src="js/app.js" charset="utf-8"></script>

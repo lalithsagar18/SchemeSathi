@@ -1,0 +1,8 @@
+{
+  "name": "schemesathi",
+  "private": true,
+  "scripts": {
+    "eval": "python eval/run-eval.py",
+    "eval:sentences": "python eval/run-sentences.py"
+  }
+}

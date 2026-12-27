@@ -87,8 +87,8 @@ class Claude(unittest.TestCase):
                 self.assertEqual(len(client.requests), 1)  # it was asked, and it failed
                 self.assertEqual((status, data), (200, without_claude))
         self.assertEqual(data["profile"], {"occupation": "farmer", "state": "TS", "land_acres": 2, "age": 35})
-        eligible = [result["id"] for result in data["results"] if result["status"] == "eligible"]
-        self.assertIn("rythu-bharosa", eligible)
+        status = {result["id"]: result["status"] for result in data["results"]}
+        self.assertEqual((status["rythu-bharosa"], data["question"]), ("check", "land_owned"))
 
     def test_api_uses_the_answer(self):
         self.use(reply({**EMPTY, "occupation": "farmer", "land_acres": 4}))

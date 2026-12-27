@@ -142,8 +142,10 @@ _AGE_BEFORE = _words(
     r"(\d{1,3})\s*-?\s*(?:years?\b|yrs?\b|साल|वर्ष|बरस|ఏళ్ల|ఏళ్ళ|ఏండ్ల|సంవత్సర"
     r"|ವರ್ಷ|ವಯಸ್ಸ|ವಯಸ|ಪ್ರಾಯ|வயது|வயசு|வயதா|வயசா|വയസ്സ|വയസ|പ്രായ)"
 )
+# Not a figure for land: "my age is thirty five, 2 acres" must not read 2 as the age.
 _AGE_AFTER = _words(
     r"(?:\baged?\b|उम्र|उमर|आयु|వయస్సు|వయసు|ವಯಸ್ಸು|ವಯಸು|ಪ್ರಾಯ|வயது|வயசு|വയസ്സ്|വയസ്|പ്രായം)\D{0,15}(\d{1,3})"
+    rf"(?!\.?\d| ?{_UNITS})"
 )
 _AGE_I_AM = _words(
     r"(?:\b(?:i am|i'm|im|my age is)|मैं|నేను|ನಾನು|நான்|ഞാൻ) (\d{1,3})\b"
@@ -175,13 +177,31 @@ NOT_EVEN = _words(
     rf"|{_UNITS}\S*\s+(?:ಜಮೀನೂ|ಭೂಮಿಯೂ)\s+ಇಲ್ಲ"
 )
 TENANT = _words(
-    r"\btenant\b|\bleas(?:e|ed|ing)\b|share ?crop|\brented (?:land|farm|field)"
+    r"\btenant\b|\bleas(?:e|ed|ing)\b(?! out)|share ?crop|\brented (?:land|farm|field)"
     r"|\b(?:land|farm|field)s? (?:on|for) rent|बटाई|पट्टे पर|किराए (?:की|पर) (?:जमीन|खेत)|కౌలు"
     r"|ಗೇಣಿ|ಬಾಡಿಗೆ (?:ಜಮೀನ|ಭೂಮಿ)|ಲೀಸ್|குத்தகை|வாடகை (?:நில|வயல்)|പാട്ടത്ത|പാട്ടഭൂമി|പാട്ടക്കൃഷി|വാടക (?:ഭൂമി|സ്ഥല)"
 )
+# "In my name", never just "my name is": hence the endings.
 OWN = _words(
-    r"\bown(?:s|ed)?\b|\bmy (?:own )?land\b|अपनी (?:जमीन|खेती)|मेरे नाम|నా పేరు|సొంత"
-    r"|ಸ್ವಂತ|ನನ್ನ (?:ಹೆಸರ|ಜಮೀನ|ಭೂಮಿ|ಹೊಲ)|சொந்த|என் பெயர|என்னோட (?:நில|பேர்)|സ്വന്ത|എന്റെ പേര"
+    r"\bown(?:s|ed)?\b|\bmy (?:own )?(?:land|farm|field)s?\b|\bin my (?:own )?name\b"
+    r"|अपनी (?:जमीन|खेती)|मेरे नाम|నా పేరు (?:మీద|పై)|నా పేరున|సొంత"
+    r"|ಸ್ವಂತ|ನನ್ನ (?:ಹೆಸರ(?:ಲ್ಲಿ|ಿನಲ್ಲಿ)|ಜಮೀನ|ಭೂಮಿ|ಹೊಲ)"
+    r"|சொந்த|(?:என்|என்னோட) (?:பெயரில|பெயர்ல|பேர்ல|பேரில)|என்னோட நில|സ്വന്ത|എന്റെ പേരില"
+)
+# The land is in someone else's name, or said not to be in theirs.
+NOT_MY_NAME = _words(
+    r"\bnot (?:in )?my (?:own )?name\b|\b(?:father|mother|husband|wife|brother|grand[a-z]*|uncle)(?:'s)? name\b"
+    r"|\bbelongs? to (?:my )?(?:father|mother|husband|wife|brother|grand[a-z]*|uncle|landlord)\b"
+    r"|मेरे नाम (?:पर )?नहीं|(?:पिता|पापा|पति|माता|मां|दादा|भाई)(?: जी)? के नाम"
+    r"|నా పేరు (?:మీద |పై )?లేదు|(?:నాన్న|తండ్రి|భర్త|అమ్మ|తాత)(?: గారి)? పేరు"
+    r"|ನನ್ನ ಹೆಸರ\S* ಇಲ್ಲ|(?:ತಂದೆ|ಅಪ್ಪ|ಗಂಡ|ಅಜ್ಜ)\S* ಹೆಸರ"
+    r"|(?:என்|என்னோட) (?:பெயர|பேர)\S* (?:இல்ல|கிடையாது)|(?:அப்பா|தந்தை|கணவர்|தாத்தா)\S* (?:பெயர|பேர)"
+    r"|എന്റെ പേരിൽ (?:അല്ല|ഇല്ല)|(?:അച്ഛ|ഭർത്താ|അപ്പൂപ്പ)\S* പേരി"
+)
+# Words about farm land, so that "my own house" says nothing about it.
+LAND_WORDS = _words(
+    r"\blands?\b|\bacres?\b|\bfarm\b|\bfields?\b|जमीन|भूमि|खेत|భూమి|పొలం|ఎకర|ಜಮೀನ|ಭೂಮಿ|ಹೊಲ|ಎಕರೆ"
+    r"|நிலம|நிலத்த|ஏக்கர|வயல|ഭൂമി|ഏക്ക|പാടം"
 )
 
 TAX = _words(
@@ -245,11 +265,12 @@ TRANSGENDER = _words(
 )
 WOMAN = _words(
     r"\b(?:woman|female|housewife|home ?maker|lady|girl)\b"
-    rf"|{_HI}(?:महिला|औरत|स्त्री|गृहिणी|लडकी)"
-    rf"|{_TE}(?:మహిళ|స్త్రీ|ఆడవా|ఆడ మనిషి|ఆడపిల్ల|గృహిణి)"
-    rf"|{_KN}(?:ಮಹಿಳೆ|ಮಹಿಳಾ|ಹೆಂಗಸ|ಗೃಹಿಣಿ|ಹುಡುಗಿ)"
-    rf"|{_TA}(?:பெண்(?!ஷ)|பொண்ணு|மகளிர்|இல்லத்தரசி)"
-    rf"|{_ML}(?:സ്ത്രീ|വനിത|വീട്ടമ്മ|പെൺ)"
+    rf"|{_HI}(?:महिला|औरत|स्त्री|गृहिणी|लडकी|छात्रा)"
+    # "నేను విద్యార్థిని" can be a man saying he is a student, so only the longer forms count.
+    rf"|{_TE}(?:మహిళ|స్త్రీ|ఆడవా|ఆడ మనిషి|ఆడపిల్ల|గృహిణి|విద్యార్థినిని|విద్యార్థినిగా)"
+    rf"|{_KN}(?:ಮಹಿಳೆ|ಮಹಿಳಾ|ಹೆಂಗಸ|ಗೃಹಿಣಿ|ಹುಡುಗಿ|ವಿದ್ಯಾರ್ಥಿನಿ)"
+    rf"|{_TA}(?:பெண்(?!ஷ)|பொண்ணு|மகளிர்|இல்லத்தரசி|மாணவி)"
+    rf"|{_ML}(?:സ്ത്രീ|വനിത|വീട്ടമ്മ|പെൺ|വിദ്യാർത്ഥിനി|വിദ്യാർഥിനി)"
 )
 MAN = _words(
     r"\bi(?: am|'m) (?:a )?(?:man|boy|gentleman)\b|\bmale\b"
@@ -482,6 +503,22 @@ def _land(text):
     return area
 
 
+# Enough on its own only as the answer to "is the farm land in your name?"
+RENTED = _words(r"\brent(?:ed|al)?\b|\blease|किराए|किराया|बटाई|పంట కౌలు|కౌలు|ಗೇಣಿ|ಬಾಡಿಗೆ|குத்தகை|வாடகை|പാട്ടം|പാട്ട|വാടക")
+
+
+def _ownership(text):
+    """Whether the farm land is the speaker's own: True, False, or None if the sentence does not say."""
+    if NOT_EVEN.search(text) or NO_LAND.search(text) or NOT_MY_NAME.search(text):
+        return False
+    if _area(text) is not None or LAND_WORDS.search(text):
+        clause = _own_clause(text, OWN)
+        if clause and not UNSURE.search(clause):
+            # "my land is not irrigated" says nothing either way, so the app asks
+            return None if NEGATION.search(OWN.sub(" ", clause)) else True
+    return False if TENANT.search(text) else None
+
+
 def _clause_about(text, pattern):
     """The part of the sentence that mentions something, so "not" elsewhere is ignored."""
     return next((clause for clause in _CLAUSE.split(text) if pattern.search(clause)), None)
@@ -494,6 +531,11 @@ def _short_reply(text, pending, found):
     number = re.search(r"\d+(?:\.\d+)?", text)
     if pending == "age" and number and 1 <= float(number[0]) <= 120:
         found["age"] = int(float(number[0]))
+    elif pending == "land_owned":
+        if TENANT.search(text) or RENTED.search(text) or SAYS_NO.search(text) or NEGATION.search(text):
+            found["land_owned"] = False
+        elif SAYS_YES.search(text) or OWN.search(text):
+            found["land_owned"] = True
     elif pending == "land_acres":
         if number:
             found["land_acres"] = _tidy(float(number[0]))
@@ -624,6 +666,9 @@ def understand(sentence, states, pending=None):
     land = _land(text)
     if land is not None and land <= 100_000:
         found["land_acres"] = land
+    owned = _ownership(text)
+    if owned is not None:
+        found["land_owned"] = owned
 
     state = find_state(text, states)
     if state:
@@ -638,4 +683,7 @@ def understand(sentence, states, pending=None):
 
     if pending and pending not in found:
         _short_reply(text, pending, found)
+    # The acres question asks for land in their own name, so a figure answers both.
+    if pending == "land_acres" and "land_acres" in found and "land_owned" not in found:
+        found["land_owned"] = found["land_acres"] > 0
     return found

@@ -1,6 +1,7 @@
 """Every scheme must be complete: all six languages, an official source, somewhere to go and real ids."""
 
 import copy
+import re
 import unittest
 from urllib.parse import urlsplit
 
@@ -48,15 +49,19 @@ def problems(data):
             stub = scheme.get("stub") or []
             if len(stub) != 2 or not all(is_text(part.get(lang)) for part in stub):
                 found.append(f"{where}: no {lang} stub")
-        if not is_link(scheme.get("source")):
+        if not is_link(scheme.get("sourceUrl")):
             found.append(f"{where}: no source link")
+        if not is_text(scheme.get("lastChecked")) or not re.fullmatch(r"[A-Z][a-z]{2} 20\d\d", scheme["lastChecked"]):
+            found.append(f"{where}: lastChecked is not like Dec 2026")
+        if not isinstance(scheme.get("priority"), int):
+            found.append(f"{where}: no priority")
         if not (is_link(scheme.get("url")) or is_text(scheme.get("helpline"))):
             found.append(f"{where}: neither a website nor a helpline")
         apply = scheme.get("apply")
         forms = (apply or {}).get("forms") or {}
         if apply is not None and not (apply.get("url") or forms.get("en")):
             found.append(f"{where}: apply needs a url, or forms with an English one")
-        links = [scheme.get("source"), scheme.get("url"), (apply or {}).get("url"), *forms.values()]
+        links = [scheme.get("sourceUrl"), scheme.get("url"), (apply or {}).get("url"), *forms.values()]
         found += [f"{where}: not an official address: {link}" for link in links if link and not is_official(link)]
         states = {state["id"] for state in data.get("states") or []}
         found += [f"{where}: apply names an unknown state {code}" for code in (apply or {}).get("not_in", [])
@@ -84,11 +89,13 @@ class Catalog(unittest.TestCase):
             "no te benefit": lambda d: d["schemes"][0].pop("benefit"),
             "no hi note": lambda d: d["schemes"][0]["note"].update(hi=" "),
             "no te line": lambda d: d["schemes"][0]["line"].pop("te"),
-            "no source link": lambda d: d["schemes"][0].update(source=None),
+            "no source link": lambda d: d["schemes"][0].update(sourceUrl=None),
+            "lastChecked is not like": lambda d: d["schemes"][0].update(lastChecked="2026"),
+            "no priority": lambda d: d["schemes"][0].pop("priority"),
             "neither a website nor a helpline": lambda d: d["schemes"][0].update(url=None, helpline=None),
             "unknown paper": lambda d: d["schemes"][0]["docs"].append("passport"),
             "unknown rule": lambda d: d["schemes"][0]["rules"].append("rich"),
-            "not an official address": lambda d: d["schemes"][0].update(source="https://blog.example.com/gov.in"),
+            "not an official address": lambda d: d["schemes"][0].update(sourceUrl="https://blog.example.com/gov.in"),
             "apply needs a url": lambda d: d["schemes"][0].update(apply={"forms": {"hi": "https://x.gov.in"}}),
             "unknown state": lambda d: d["schemes"][0]["apply"].update(not_in=["ZZ"]),
         }

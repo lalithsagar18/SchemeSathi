@@ -25,8 +25,13 @@ The GIF was recorded with a stand-in microphone that "hears" one fixed sentence.
 - Listens to one or two sentences and picks out work, state, land, age, income tax and ration card, and,
   where you say them, gender, marital status, disability, a cooking gas connection, a pregnancy, a girl
   under 10 and the loss of an earning member.
-- Asks only what could change the answer. Every question can be skipped.
-- Shows the schemes you likely qualify for, those that need one more check, and why.
+- Asks only what could change the answer. Every question can be skipped. A farmer is asked whether the
+  farm land is in their name before Rythu Bharosa or PM-KISAN is counted; rented land is not counted.
+- Shows the schemes you likely qualify for, those that need one more check, and why. Each likely scheme
+  has a "Why you match" line written from its rules, and schemes that fit your life come first, with
+  general insurance under "Also available".
+- Each scheme shows when its rules were checked, links the official source and has a "Report wrong info" link.
+- Optionally, sign in (with Google, or a name and a 4-digit PIN) to see your answers again next time.
 - Adds up yearly cash in a "benefit passbook", counting only the largest pension. Pensions, one-time
   money, study and house help, free things, savings and loans and cover are listed apart.
 - Lists the papers to carry, to print or send on WhatsApp.
@@ -51,6 +56,24 @@ Run the tests with:
 python -m unittest
 ```
 
+## Accuracy tests
+
+`eval/` holds 100 made-up people with the schemes each should be shown, and 60 sentences in English,
+Hindi and Telugu with what should be read from each. They are drafts: every entry is marked
+`"verified": false` until someone checks it against the official rules, and only verified entries count
+in the final numbers.
+
+```powershell
+npm run eval
+```
+
+```powershell
+npm run eval:sentences
+```
+
+The first writes [eval/REPORT.md](eval/REPORT.md) and the second [eval/SENTENCES.md](eval/SENTENCES.md).
+They need Node (for `npm`) and Python, and nothing to install.
+
 ## How it works
 
 ```text
@@ -68,6 +91,7 @@ Fixed rules in `backend/rules.py` decide who qualifies. No AI model decides that
 | Folder | What is in it |
 |---|---|
 | `frontend/` | The website: plain HTML, CSS and JavaScript, with its own copy of the Anek fonts |
+| `eval/` | Test personas and sentences, and the scripts that score the rules and the sentence reading |
 | `backend/` | The API, the eligibility rules, sentence understanding and `catalog.json` (43 schemes) |
 | `api/` | The entry point Vercel uses |
 | `frontend/audio/` | Recorded lines, one MP3 each, named after the text |
@@ -84,9 +108,9 @@ Fixed rules in `backend/rules.py` decide who qualifies. No AI model decides that
 | `POST /api/match` | `{ profile, skipped }` | `{ profile, results, question }` |
 
 ```text
-profile   { occupation, state, land_acres, age, pays_tax, bpl,    all optional
+profile   { occupation, state, land_owned, land_acres, age, pays_tax, bpl,    all optional
             gender, marital, disability, lpg, pregnant, girl_child, lost_earner }
-results   [{ id, status: "eligible" | "check" | "not", checks: [{ id, state, field }],
+results   [{ id, status: "eligible" | "check" | "not", checks: [{ id, state, field, words?, min?, max? }],
              value: { kind, amount } }]
 question  the profile field to ask about next, or null
 ```
@@ -96,6 +120,8 @@ question  the profile field to ask about next, or null
 - Nothing a person says is stored or written to logs. An error log records only where it happened.
 - The site loads nothing from other websites: fonts are served from the site itself, and a
   Content-Security-Policy header in `vercel.json` allows only the site's own files.
+- Signing in saves only the answers (work, state, age and the like), encrypted, in that browser. Nothing
+  is sent to SchemeSathi's server, and nothing follows the person to another phone.
 - "Report wrong information" opens a GitHub issue with the scheme's name in the title, and nothing else.
   Writing the issue needs a GitHub account.
 
@@ -118,6 +144,23 @@ refused or is too slow, the patterns answer.
 The live site runs on Vercel and is connected to this repository, so every push to `main` updates it.
 To deploy a copy, import the repository in Vercel and press Deploy, with no settings to change.
 `vercel.json` serves `frontend/` as the website and sends `/api/...` to `api/index.py`.
+
+## Sign-in
+
+Two ways, both kept on the device (`frontend/js/account.js`): a name and a 4-digit PIN, or Google.
+
+**To turn on "Continue with Google"** (the button stays hidden until then):
+
+1. In the [Google Cloud console](https://console.cloud.google.com/auth/clients), pick or create a project.
+   If asked, fill in the Google Auth Platform's app name, support email and audience (External), then
+   publish the app so that anyone can sign in.
+2. Clients > Create client > Web application.
+3. Under **Authorized redirect URIs** add `https://scheme-sathi-ashen-tau.vercel.app/` (with the final
+   slash), and `http://localhost:8765/` to try it on your computer.
+4. Put the client ID in `frontend/js/config.js`. It is public. The client secret is not used; do not add it.
+
+The button sends the browser to Google's own page and back; no Google script runs on the site. Google
+is asked for the person's name only, not the email address.
 
 ## Voice support
 
@@ -166,7 +209,12 @@ python tools/record_voice.py
 - Each scheme's rules are simplified. Exclusions that are not asked about appear as notes.
 - Passbook amounts are estimates from those rules.
 - The Hindi, Telugu, Kannada, Tamil and Malayalam wording needs review by native speakers.
-- Without a Claude key, sentence understanding knows only common words and phrasings.
+- Without a Claude key, sentence understanding knows only common words and phrasings. In particular, an
+  age spoken or typed in words ("sixty five") is usually missed; digits work, and the app then asks.
+- A 4-digit PIN stops a casual look, not someone who has the phone and knows computers. A forgotten PIN
+  cannot be recovered.
+- Whether tenant farmers can get Annadata Sukhibhava (with a CCRC card) and Rythu Bharosa could not be
+  confirmed from an official rule, so the app does not count them for rented land.
 
 ## License
 

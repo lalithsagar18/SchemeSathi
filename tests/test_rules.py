@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from backend import catalog
-from backend.rules import RULES, clean, evaluate
+from backend.rules import AGE_RULES, RULE_WORDS, RULES, clean, evaluate
 
 DATA = catalog.load()
 LANGUAGES = ("en", "hi", "te", "kn", "ta", "ml")
@@ -26,7 +26,7 @@ def value(response, scheme_id):
 
 class Eligibility(unittest.TestCase):
     def test_telangana_farmer(self):
-        profile = {"occupation": "farmer", "state": "TS", "land_acres": 2, "age": 35, "pays_tax": False}
+        profile = {"occupation": "farmer", "state": "TS", "land_owned": True, "land_acres": 2, "age": 35, "pays_tax": False}
         found, response = statuses(profile)
         self.assertLessEqual({"pm-kisan", "rythu-bharosa", "pmfby", "kcc", "pm-kmy", "apy"}, found["eligible"])
         self.assertIn("annadata-sukhibhava", found["not"])
@@ -37,7 +37,7 @@ class Eligibility(unittest.TestCase):
         self.assertIsNone(statuses(answered)[1]["question"])
 
     def test_andhra_farmer(self):
-        profile = {"occupation": "farmer", "state": "AP", "land_acres": 3, "pays_tax": False}
+        profile = {"occupation": "farmer", "state": "AP", "land_owned": True, "land_acres": 3, "pays_tax": False}
         found, response = statuses(profile)
         self.assertIn("annadata-sukhibhava", found["eligible"])
         self.assertIn("rythu-bharosa", found["not"])
@@ -91,6 +91,62 @@ class Eligibility(unittest.TestCase):
             with self.subTest(field=field, value=bad), self.assertRaises(ValueError):
                 clean(field, bad, states)
         self.assertEqual(clean("age", 35.0, states), 35)
+
+
+class LandOwnership(unittest.TestCase):
+    FARMER = {"occupation": "farmer", "state": "TS", "land_acres": 2, "age": 35, "pays_tax": False}
+
+    def test_whose_land_it_is_is_asked_before_the_land_money_counts(self):
+        found, response = statuses(self.FARMER)
+        self.assertLessEqual({"pm-kisan", "rythu-bharosa", "pm-kmy"}, found["check"])
+        self.assertEqual(response["question"], "land_owned")
+
+    def test_owned_land_counts_as_before(self):
+        found, response = statuses({**self.FARMER, "land_owned": True})
+        self.assertLessEqual({"pm-kisan", "rythu-bharosa"}, found["eligible"])
+        self.assertEqual(value(response, "rythu-bharosa"), 24000)
+
+    def test_rented_land(self):
+        found, response = statuses({**self.FARMER, "land_owned": False})
+        self.assertLessEqual({"pm-kisan", "rythu-bharosa", "pm-kmy"}, found["not"])
+        self.assertLessEqual({"pmfby", "kcc"}, found["eligible"])
+        self.assertNotEqual(response["question"], "land_acres")
+
+    def test_skipped(self):
+        found, response = statuses(self.FARMER, skipped=["land_owned"])
+        self.assertLessEqual({"pm-kisan", "rythu-bharosa"}, found["check"])
+        self.assertNotEqual(response["question"], "land_owned")
+
+    def test_a_per_acre_amount_asks_for_the_acres(self):
+        profile = {"occupation": "farmer", "state": "TS", "land_owned": True, "age": 55, "pays_tax": False}
+        found, response = statuses(profile)
+        self.assertIn("rythu-bharosa", found["eligible"])
+        self.assertEqual(response["question"], "land_acres")
+
+
+class Order(unittest.TestCase):
+    def ids(self, profile, status="eligible"):
+        return [r["id"] for r in evaluate(DATA["schemes"], profile)["results"] if r["status"] == status]
+
+    def test_what_fits_the_person_comes_first_and_general_insurance_last(self):
+        student = {"occupation": "student", "age": 24, "gender": "woman", "state": "TS", "pays_tax": False}
+        eligible = self.ids(student)
+        self.assertLess(eligible.index("ts-free-bus"), eligible.index("pmsby"))
+        self.assertEqual(eligible[-2:], ["pmsby", "pmjjby"])
+        farmer = self.ids({"occupation": "farmer", "state": "TS", "land_owned": True, "land_acres": 2, "age": 30,
+                           "pays_tax": False})
+        self.assertEqual(farmer[:2], ["pm-kisan", "rythu-bharosa"])
+        self.assertLess(farmer.index("pm-kmy"), farmer.index("apy"))
+
+    def test_rule_words_come_from_the_rule_numbers(self):
+        for rule, (low, high) in AGE_RULES.items():
+            with self.subTest(rule=rule):
+                self.assertEqual({k: v for k, v in RULE_WORDS[rule].items() if k != "words"},
+                                 {k: v for k, v in (("min", low), ("max", high)) if v is not None})
+                _, test = RULES[rule]
+                for age, passes in ((low, True), (high, True), (low and low - 1, False), (high and high + 1, False)):
+                    if age is not None:
+                        self.assertEqual(test({"age": age}), passes, (rule, age))
 
 
 class CentralSchemes(unittest.TestCase):
@@ -196,14 +252,20 @@ class SchemeData(unittest.TestCase):
                     self.assertTrue(all(part[lang] for lang in LANGUAGES))
                 self.assertTrue(set(scheme["docs"]) <= set(DATA["documents"]))
                 self.assertTrue(all(r in RULES or r == "age_70_or_listed" for r in scheme["rules"]))
-                self.assertTrue(scheme["source"].startswith("https://"))
+                self.assertTrue(scheme["sourceUrl"].startswith("https://"))
                 self.assertIsInstance(scheme["official"], bool)
 
     def test_screens_have_words_for_every_rule_and_category(self):
         rules = {r for s in DATA["schemes"] for r in s["rules"] if r != "age_70_or_listed"} | {"age_70", "secc"}
         for rule_id in sorted(rules):
             with self.subTest(rule=rule_id):
-                self.assertEqual(len(re.findall(rf"\brule_{rule_id}:", I18N)), len(LANGUAGES))
+                words = RULE_WORDS.get(rule_id, {}).get("words", rule_id)
+                found = re.findall(rf"\brule_{words}: (.*)", I18N)
+                self.assertEqual(len(found), len(LANGUAGES))
+                # Every number the rule data holds must appear in the words, in every language.
+                for name in set(RULE_WORDS.get(rule_id, {})) - {"words"}:
+                    for text in found:
+                        self.assertIn("{" + name + "}", text)
 
 
 if __name__ == "__main__":
