@@ -124,6 +124,9 @@ question  the profile field to ask about next, or null
   is sent to SchemeSathi's server, and nothing follows the person to another phone.
 - "Report wrong information" opens a GitHub issue with the scheme's name in the title, and nothing else.
   Writing the issue needs a GitHub account.
+- `frontend/privacy.html` says all this to the people who use the site, and Google's sign-in settings link
+  to it. It also says sentences are not sent to an AI company, so change it before setting
+  `ANTHROPIC_API_KEY` on the live site.
 
 ## Optional: better understanding with Claude
 

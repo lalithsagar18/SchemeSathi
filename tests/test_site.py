@@ -9,7 +9,8 @@ from tests.test_web import call
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND = ROOT / "frontend"
-HTML = (FRONTEND / "index.html").read_text(encoding="utf-8")
+PAGES = {page.name: page.read_text(encoding="utf-8") for page in FRONTEND.glob("*.html")}
+HTML = PAGES["index.html"]
 
 
 def policy():
@@ -30,11 +31,13 @@ class SecurityHeader(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(call("GET", path)[1]["Content-Security-Policy"], policy())
 
-    def test_page_has_nothing_inline(self):
-        self.assertNotRegex(HTML, r"<script(?![^>]*\ssrc=)")
-        self.assertNotRegex(HTML, r"<style[\s>]")
-        self.assertNotRegex(HTML, r"\sstyle\s*=")
-        self.assertNotRegex(HTML, r"\son\w+\s*=")  # onclick="..." and the like
+    def test_pages_have_nothing_inline(self):
+        for name, html in PAGES.items():
+            with self.subTest(page=name):
+                self.assertNotRegex(html, r"<script(?![^>]*\ssrc=)")
+                self.assertNotRegex(html, r"<style[\s>]")
+                self.assertNotRegex(html, r"\sstyle\s*=")
+                self.assertNotRegex(html, r"\son\w+\s*=")  # onclick="..." and the like
 
     def test_scripts_do_not_write_style_attributes(self):
         for script in (FRONTEND / "js").glob("*.js"):
@@ -42,8 +45,13 @@ class SecurityHeader(unittest.TestCase):
                 code = script.read_text(encoding="utf-8")
                 self.assertNotRegex(code, r"setAttribute\(\s*'style'|\bstyle:\s*[`'\"]|<style[\s>]|\sstyle=")
 
+    def test_the_privacy_page_is_linked_and_served(self):
+        # Google's sign-in settings point at this address.
+        self.assertIn('href="privacy.html"', HTML)
+        self.assertEqual(call("GET", "/privacy.html")[0], 200)
+
     def test_everything_the_page_loads_is_in_the_site(self):
-        loaded = re.findall(r'<(?:script|link|img)\b[^>]*?(?:src|href)="([^"]+)"', HTML)
+        loaded = re.findall(r'<(?:script|link|img)\b[^>]*?(?:src|href)="([^"]+)"', "".join(PAGES.values()))
         for css in (FRONTEND / "css").glob("*.css"):
             loaded += [f"css/{url}" for url in re.findall(r'url\("?([^")]+)"?\)', css.read_text(encoding="utf-8"))
                        if not url.startswith("#")]
