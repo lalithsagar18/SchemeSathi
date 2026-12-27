@@ -77,15 +77,164 @@ _JOINED_ACRES = [
            "ആറേ": 6, "ഏഴേ": 7, "എട്ടേ": 8, "ഒമ്പതേ": 9, "പത്തേ": 10}, "ക്ക", "ഏക്ക"),
 ]
 
-_UNITS = (r"(?:acres?|hectares?|gunt(?:a|ha)s?|cents?|एकड|हेक्टेयर|गुंठ|ఎకర|హెక్టార|గుంట|సెంట్"
-          r"|ಎಕರೆ|ಎಕ್ರೆ|ಏಕರೆ|ಹೆಕ್ಟೇರ|ಗುಂಟೆ|ಸೆಂಟ|ஏக்கர|ஹெக்டேர|குண்ட|சென்ட|செண்ட|ഏക്ക|ഹെക്ട|ഗുണ്ട|സെന്റ)")
+# Guntur is written like "gunta" plus more in three scripts, so those three look ahead.
+_UNITS = (r"(?:(?:acres?|hectares?|gunt(?:a|ha)s?|cents?)(?![a-z])|एकड|हेक्टेयर|गुंठ|ఎకర|హెక్టార|గుంట(?!ూర)|సెంట్"
+          r"|ಎಕರೆ|ಎಕ್ರೆ|ಏಕರೆ|ಹೆಕ್ಟೇರ|ಗುಂಟೆ|ಸೆಂಟ|ஏக்கர|ஹெக்டேர|குண்ட(?!ூர)|சென்ட|செண்ட|ഏക്ക|ഹെക്ട|ഗുണ്ട(?!ൂ)|സെന്റ)")
+
+# Figures that are neither an age nor acres: sums of money, and land or plot sizes not converted here.
+# The lookaheads are for places: Hazaribagh, Lakshadweep, Vellore and Gajwel are not sums or sizes.
+_OTHER_AMOUNTS = (
+    r"(?:(?:hundreds?|thousands?|lakhs?|lacs?|crores?|rupees?|bighas?|biswa|kanals?|marlas?|katt?has?"
+    r"|square|sq(?:ft|yd|m)?|yards?)(?![a-z])"
+    r"|हजार(?!ी)|लाख|करोड|सौ(?![\u0900-\u097f])|रुपय|बीघ|बिस्वा|कनाल|मरला|कट्ठ|गज(?![\u0900-\u097f])"
+    r"|వేల(?!ూర)|వేలు|లక్ష(?!ద్వీ)|కోట్ల|కోటి|వంద|రూపాయ|కుంట|గజ(?!్)"
+    r"|ಸಾವಿರ|ಲಕ್ಷ(?!ದ್ವೀ)|ಕೋಟಿ|ರೂಪಾಯಿ|ಕುಂಟೆ|ಗಜ(?!ೇ)"
+    r"|ஆயிரம்|லட்சம்|கோடி|ரூபாய்|ஏக்கா|சதுர|குழி"
+    r"|ആയിരം|ലക്ഷം|കോടി|രൂപ|ചതുരശ്ര)"
+)
+
+
+def _listed(first, words):
+    """{word: number} for numbers counting up from `first`; other spellings follow a |."""
+    return {_plain(spelling): number
+            for number, group in enumerate(words.split(), first) for spelling in group.split("|")}
+
+
+def _tens(words):
+    """The same for twenty, thirty, forty and so on."""
+    return {word: 10 * number for word, number in _listed(2, words).items()}
+
+
+# Numbers from 11 to 100 said in words, which is how many people say their age. One to ten stay in
+# NUMBER_WORDS, which counts only before a land unit or as an answer on screen, so that
+# "my daughter is five" gives the speaker no age.
+_ONES = {
+    "en": _listed(1, "one two three four five six seven eight nine"),
+    "te": _listed(1, "ఒకటి|ఒక్కటి|ఒక్క|ఒక రెండు మూడు నాలుగు ఐదు|అయిదు ఆరు ఏడు ఎనిమిది తొమ్మిది"),
+    "kn": _listed(1, "ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು ಆರು ಏಳು ಎಂಟು ಒಂಬತ್ತು"),
+    "ta": _listed(1, "ஒன்று|ஒன்னு|ஒண்ணு|ஒரு இரண்டு|ரெண்டு மூன்று|மூணு நான்கு|நாலு ஐந்து|அஞ்சு ஆறு ஏழு எட்டு ஒன்பது|ஒம்பது"),
+    "ml": _listed(1, "ഒന്ന് രണ്ട് മൂന്ന് നാല് അഞ്ച് ആറ് ഏഴ് എട്ട് ഒമ്പത്|ഒൻപത്"),
+}
+_TEENS = {
+    "en": _listed(11, "eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen"),
+    "te": _listed(11, "పదకొండు పన్నెండు పదమూడు పద్నాలుగు|పధ్నాలుగు|పదునాలుగు పదిహేను|పదహేను పదహారు పదిహేడు|పదహేడు"
+                      " పద్దెనిమిది|పద్ధెనిమిది పంతొమ్మిది|పందొమ్మిది"),
+    "kn": _listed(11, "ಹನ್ನೊಂದು ಹನ್ನೆರಡು ಹದಿಮೂರು ಹದಿನಾಲ್ಕು ಹದಿನೈದು ಹದಿನಾರು ಹದಿನೇಳು ಹದಿನೆಂಟು ಹತ್ತೊಂಬತ್ತು"),
+    "ta": _listed(11, "பதினொன்று|பதினொன்னு|பதினோரு பன்னிரண்டு|பன்னெண்டு|பன்னிரெண்டு|பனிரெண்டு"
+                      " பதின்மூன்று|பதிமூன்று|பதிமூணு|பதின்மூணு பதினான்கு|பதினாலு பதினைந்து|பதினஞ்சு பதினாறு"
+                      " பதினேழு பதினெட்டு பத்தொன்பது|பத்தொம்பது"),
+    "ml": _listed(11, "പതിനൊന്ന് പന്ത്രണ്ട് പതിമൂന്ന് പതിനാല് പതിനഞ്ച് പതിനാറ് പതിനേഴ് പതിനെട്ട് പത്തൊമ്പത്|പത്തൊൻപത്"),
+}
+_TENS = {
+    "en": _tens("twenty thirty forty|fourty fifty sixty seventy eighty ninety"),
+    "te": _tens("ఇరవై ముప్పై|ముప్ఫై నలభై|నలబై యాభై|ఏభై|యాబై అరవై డెబ్బై|డెబ్భై ఎనభై|ఎనబై తొంభై|తొంబై"),
+    "kn": _tens("ಇಪ್ಪತ್ತು ಮೂವತ್ತು ನಲವತ್ತು|ನಲ್ವತ್ತು ಐವತ್ತು ಅರವತ್ತು ಎಪ್ಪತ್ತು ಎಂಬತ್ತು ತೊಂಬತ್ತು"),
+    "ta": _tens("இருபது|இருவது முப்பது நாற்பது|நாப்பது ஐம்பது|அம்பது அறுபது எழுபது எண்பது|எம்பது தொண்ணூறு"),
+    "ml": _tens("ഇരുപത് മുപ്പത് നാല്പത്|നാൽപത്|നാൽപ്പത് അമ്പത്|അൻപത് അറുപത് എഴുപത് എൺപത് തൊണ്ണൂറ്"),
+}
+# Hindi has a word of its own for every number.
+_HINDI = _listed(11, """ग्यारह बारह तेरह चौदह पंद्रह|पन्द्रह सोलह सत्रह अठारह उन्नीस
+    बीस इक्कीस|इकीस बाईस तेईस चौबीस पच्चीस|पचीस छब्बीस सत्ताईस|सताईस अट्ठाईस|अठाईस|अट्ठाइस उनतीस|उन्तीस|उनत्तीस
+    तीस इकतीस|इकत्तीस बत्तीस तैंतीस|तेंतीस|तेतीस|तैतीस चौंतीस|चौतीस पैंतीस|पैतीस छत्तीस सैंतीस|सैतीस अड़तीस
+    उनतालीस|उन्तालीस चालीस इकतालीस|इक्तालीस बयालीस|बियालीस तैंतालीस|तेतालीस|तैतालीस चवालीस|चौवालीस
+    पैंतालीस|पैतालीस|पेंतालीस छियालीस|छयालीस सैंतालीस|सैतालीस अड़तालीस उनचास|उन्चास
+    पचास इक्यावन|इकावन बावन तिरपन|तरेपन|त्रेपन चौवन|चव्वन पचपन छप्पन सत्तावन अट्ठावन|अठावन उनसठ|उन्सठ
+    साठ इकसठ बासठ तिरसठ|तिरेसठ|त्रेसठ चौंसठ|चौसठ पैंसठ|पैसठ|पेंसठ छियासठ|छयासठ सड़सठ|सरसठ अड़सठ उनहत्तर|उन्हत्तर
+    सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर पचहत्तर|पिचहत्तर|पचत्तर छिहत्तर सतहत्तर|सतत्तर अठहत्तर|अठत्तर
+    उन्यासी|उनासी|उनयासी अस्सी इक्यासी बयासी तिरासी चौरासी पचासी छियासी सतासी|सत्तासी अठासी|अट्ठासी नवासी
+    नब्बे इक्यानवे बानवे तिरानवे चौरानवे पचानवे|पंचानवे छियानवे सत्तानवे अट्ठानवे|अठानवे निन्यानवे""")
+
+# Tamil, Malayalam and Kannada run the tens and the ones into one word: அறுபத்த + ைந்து, sixty-five.
+_STEMS_TA = _tens("இருபத்த|இருவத்த முப்பத்த நாற்பத்த|நாப்பத்த ஐம்பத்த|அம்பத்த அறுபத்த எழுபத்த எண்பத்த|எம்பத்த தொண்ணூற்ற|தொண்ணூத்த")
+_STEMS_ML = _tens("ഇരുപത്ത മുപ്പത്ത നാല്പത്ത|നാൽപത്ത|നാൽപ്പത്ത അമ്പത്ത|അൻപത്ത അറുപത്ത എഴുപത്ത എൺപത്ത തൊണ്ണൂറ്റ")
+_STEMS_KN = {word[:-1]: number for word, number in _TENS["kn"].items()}
+_ENDS = (
+    (_STEMS_TA, {"ொன்று": 1, "ொன்னு": 1, "ொண்ணு": 1, "ொரு": 1, "ிரண்டு": 2, "ிரெண்டு": 2, "ினான்கு": 4, "ைந்து": 5, "ஞ்சு": 5,
+                 "ாறு": 6, "ேழு": 7, "ெட்டு": 8, "ொன்பது": 9, "ொம்பது": 9}),
+    (_STEMS_ML, {"ൊന്ന്": 1, "ിയൊന്ന്": 1, "ിരണ്ട്": 2, "ിമൂന്ന്": 3, "ിനാല്": 4, "ഞ്ച്": 5, "ിയഞ്ച്": 5, "ാറ്": 6,
+                 "ിയാറ്": 6, "േഴ്": 7, "ിയേഴ്": 7, "െട്ട്": 8, "ിയെട്ട്": 8, "ൊമ്പത്": 9, "ിയൊമ്പത്": 9, "ൊൻപത്": 9,
+                 "ിയൊൻപത്": 9}),
+    (_STEMS_KN, {"ೊಂದು": 1, "ೆರಡು": 2, "ಮೂರು": 3, "ನಾಲ್ಕು": 4, "ೈದು": 5, "ಾರು": 6, "ೇಳು": 7, "ೆಂಟು": 8, "ೊಂಬತ್ತು": 9}),
+)
+
+# Every number from 11 to 99 that is one word.
+SPOKEN = {word: number for table in (*_TEENS.values(), *_TENS.values(), _HINDI) for word, number in table.items()}
+SPOKEN.update({_plain(stem + end): tens + ones
+               for stems, ends in _ENDS for stem, tens in stems.items() for end, ones in ends.items()})
+# இருபத்தி + மூன்று: how a two-word number can begin and end.
+_FIRST = {word: number for language in ("en", "te", "kn") for word, number in _TENS[language].items()}
+_FIRST.update({stem + vowel: tens for stems, vowels in ((_STEMS_TA, "ிு"), (_STEMS_ML, "ി"))
+               for stem, tens in stems.items() for vowel in vowels})
+_SECOND = {word: number for table in _ONES.values() for word, number in table.items()}
+_SECOND.update({"ಮೂರು": 3, "ನಾಲ್ಕು": 4})
+_FIRST.update({word[:-2]: number for word, number in _TENS["kn"].items()})  # ಇಪ್ಪತ್ + ಮೂರು
+# Before another word, Malayalam often says a final ് as ു: അഞ്ചു വയസ്സ്.
+for _table in (SPOKEN, _SECOND):
+    _table.update({word[:-1] + "ു": number for word, number in _table.items() if word.endswith("്")})
+
+_APART = r"\s.,!?।;:()\"'/\-"  # what can stand on either side of a word
+_SPOKEN_WORD = re.compile(
+    rf"(?<![^{_APART}])(?:({'|'.join(_FIRST)})[ -]*({'|'.join(_SECOND)}|[1-9](?:\.5)?(?= ?{_UNITS}))"
+    rf"|([^{_APART}]+))(?![^{_APART}])"
+)
+_NOT_A_COUNT = re.compile(rf"[ -]*{_plain(_OTHER_AMOUNTS)}")
+_HUNDRED = re.compile(_plain(
+    rf"(?<![^{_APART}])(?:(?:one|a|एक|ఒక|ಒಂದು|ஒரு|ഒരു)[ -]+)?(?:hundred|सौ|వంద|నూరు|ನೂರು|நூறு|നൂറ[്ു])(?![^{_APART}])"
+))
+_YEARS_NEXT = re.compile(_plain(
+    r"[ -]*(?:years?|yrs?|साल|वर्ष|ఏళ్ల|ఏళ్ళ|ఏండ్ల|సంవత్సర|ವರ್ಷ|ವಯಸ|வயது|வயசு|വയസ)"
+))
+# Telugu joins the number to "years": అరవై ఐదు + ఏళ్లు -> అరవై ఐదేళ్లు.
+_JOINED_ONES = _listed(1, "ఒక్క|ఒక|ఒకట రెండ మూడ నాలుగ ఐద|అయిద ఆర ఏడ ఎనిమిద తొమ్మిద")
+_JOINED_WHOLE = {word[:-1]: number for word, number in _TEENS["te"].items()}
+_JOINED_WHOLE.update(_tens("ఇరవయ్య|ఇరవైయ ముప్పయ్య|ముప్పైయ|ముప్ఫయ్య నలభయ్య|నలభైయ యాభయ్య|యాభైయ"
+                           " అరవయ్య|అరవైయ డెబ్బయ్య|డెబ్బైయ ఎనభయ్య|ఎనభైయ తొంభయ్య|తొంభైయ"))
+_JOINED_WHOLE.update({"వంద": 100, "నూర": 100})
+_JOINED_YEARS = re.compile(
+    rf"(?<![^{_APART}])(?:({'|'.join(_TENS['te'])})\s*)?({'|'.join((*_JOINED_ONES, *_JOINED_WHOLE))})ే(ళ్ల|ళ్ళ|ండ్ల)"
+)
+
+
+def _joined_years(match):
+    tens, word, years = match.groups()
+    if tens and word in _JOINED_ONES:
+        number = _TENS["te"][tens] + _JOINED_ONES[word]
+    elif not tens and word in _JOINED_WHOLE:
+        number = _JOINED_WHOLE[word]
+    else:  # రెండేళ్లు on its own: two years, a child's age or how long
+        return match[0]
+    return f"{number} ఏ{years}"
+
+
+def _spoken(match):
+    first, second, word = match.groups()
+    if _NOT_A_COUNT.match(match.string, match.end()):  # "fifty thousand", "बीस बीघा"
+        return match[0]
+    if first:
+        return str(_tidy(_FIRST[first] + (_SECOND[second] if second in _SECOND else float(second))))
+    return str(SPOKEN.get(word, word))
+
+
+def _spoken_numbers(text, anywhere):
+    """"sixty five" -> "65", "अट्ठाईस" -> "28", "అరవై ఐదేళ్లు" -> "65 ఏళ్లు"."""
+    text = _JOINED_YEARS.sub(_joined_years, text)
+    text = _SPOKEN_WORD.sub(_spoken, text)
+
+    def hundred(match):
+        before = match.string[:match.start()].split()
+        if before and (before[-1] in NUMBER_WORDS or before[-1] in SPOKEN):  # "two hundred"
+            return match[0]
+        return "100" if anywhere or _YEARS_NEXT.match(match.string, match.end()) else match[0]
+
+    return _HUNDRED.sub(hundred, text)
 
 
 def _number_words(text, anywhere):
-    """"two acres" -> "2 acres". With anywhere=True a bare "two" is converted too."""
-    text = re.sub(r"(?<!\S)(?:ఒక|ಒಂದು|ஒரு|ഒരു)\s+(?=\d)", "", text)  # "about 35", not "one 35"
+    """"two acres" -> "2 acres", "sixty five" -> "65". With anywhere=True a bare "two" is converted too."""
     for start, joined, rest, unit in _JOINED_ACRES:
         text = re.sub(f"{start}({'|'.join(joined)}){rest}", lambda m: f"{joined[m[1]]} {unit}", text)
+    text = _spoken_numbers(text, anywhere)
+    text = re.sub(r"(?<!\S)(?:ఒక|ಒಂದು|ஒரு|ഒരു)\s+(?=\d)", "", text)  # "about 35", not "one 35"
     follow = "" if anywhere else rf"(?=\s+(?:and a half\s+)?{_UNITS})"
     text = re.sub(
         r"([^\s.,!?।]+)" + follow,
@@ -145,23 +294,26 @@ _AGE_BEFORE = _words(
 # Not a figure for land: "my age is thirty five, 2 acres" must not read 2 as the age.
 _AGE_AFTER = _words(
     r"(?:\baged?\b|उम्र|उमर|आयु|వయస్సు|వయసు|ವಯಸ್ಸು|ವಯಸು|ಪ್ರಾಯ|வயது|வயசு|വയസ്സ്|വയസ്|പ്രായം)\D{0,15}(\d{1,3})"
-    rf"(?!\.?\d| ?{_UNITS})"
+    rf"(?!\.?\d| ?(?:{_UNITS}|{_OTHER_AMOUNTS}))"
 )
 _AGE_I_AM = _words(
     r"(?:\b(?:i am|i'm|im|my age is)|मैं|నేను|ನಾನು|நான்|ഞാൻ) (\d{1,3})\b"
-    rf"(?!\.?\d| ?(?:{_UNITS}|years?|yrs?|साल|वर्ष|बरस|సంవత్సర|ఏళ్ల|ఏళ్ళ|ఏండ్ల|ವರ್ಷ|வருஷ|வருட|ஆண்ட|വർഷ|കൊല്ല))"
+    rf"(?!\.?\d| ?(?:{_UNITS}|{_OTHER_AMOUNTS}|years?|yrs?|साल|वर्ष|बरस|సంవత్సర|ఏళ్ల|ఏళ్ళ|ఏండ్ల|ವರ್ಷ|வருஷ|வருட|ஆண்ட|വർഷ|കൊല്ല))"
 )
 # "farming for 10 years" and "10 साल से" say how long, not how old.
-_DURATION_BEFORE = _words(r"\b(?:for|since|last|past)\s+(?:the\s+(?:last|past)\s+)?(?:about\s+|around\s+|over\s+)?$")
+_DURATION_BEFORE = _words(
+    r"\b(?:for|since|last|past)\s+(?:the\s+(?:last|past)\s+)?(?:(?:about|around|over|nearly|almost|more than)\s+)?$"
+)
 _DURATION_AFTER = _words(
-    r"\s*(?:of\s+)?(?:experience|farming|ago)\b"
-    r"|[\u0900-\u097f]*\s*(?:से|पहले|का अनुभव|के अनुभव)(?![\u0900-\u097f])"
-    r"|[\u0c00-\u0c7f]*?(?:గా(?![\u0c00-\u0c7f])|\s*(?:నుంచి|నుండి|క్రితం|అనుభవం))"
+    r"\s*(?:of\s+)?(?:experience|farming|ago|back|since)\b"
+    r"|[\u0900-\u097f]*\s*(?:से|पहले|तक|बाद|पुराना|पुरानी|पुराने|हो (?:गए|गये|गया|चुके|चुका)|का अनुभव|के अनुभव)"
+    r"(?![\u0900-\u097f])"
+    r"|[\u0c00-\u0c7f]*?(?:గా(?![\u0c00-\u0c7f])|యింది|ైంది|\s*(?:నుంచి|నుండి|క్రితం|అనుభవం|పాటు|పాత|అయింది|అయ్యింది))"
     r"|[\u0c80-\u0cff]*?(?:ಿಂದ|\s*ಇಂದ|\s*ಹಿಂದೆ|\s*ಅನುಭವ)(?![\u0c80-\u0cff])"
 )
 
 _ACRES = _words(r"(\d+(?:\.\d+)?)\s*(?:acres?\b|एकड|ఎకర|ಎಕರೆ|ಎಕ್ರೆ|ಏಕರೆ|ஏக்கர|ஏக்கா|ഏക്ക)")
-_GUNTAS = _words(r"(\d+(?:\.\d+)?)\s*(?:gunt(?:a|ha)s?\b|गुंठ|గుంట|ಗುಂಟೆ|குண்ட|ഗുണ്ട)")
+_GUNTAS = _words(r"(\d+(?:\.\d+)?)\s*(?:gunt(?:a|ha)s?\b|गुंठ|గుంట(?!ూర)|ಗುಂಟೆ|குண்ட(?!ூர)|ഗുണ്ട(?!ൂ))")
 _CENTS = _words(r"(\d+(?:\.\d+)?)\s*(?:cents?\b|సెంట్|ಸೆಂಟ|சென்ட|செண்ட|സെന്റ)")
 _HECTARES = _words(r"(\d+(?:\.\d+)?)\s*(?:hectares?\b|हेक्टेयर|హెక్టార|ಹೆಕ್ಟೇರ|ஹெக்டேர|ഹെക്ട)")
 NO_LAND = _words(
@@ -249,6 +401,21 @@ RELATIVE = _words(
     rf"|{_TA}(?:அம்மா|தாய்|அப்பா|தந்தை|மனைவி|கணவ|மகன்|மகள்|பையன்|அண்ண|தம்பி|அக்கா|தங்கை|நண்ப)"
     rf"|{_ML}(?:അമ്മ(?![\u0d3e-\u0d4c])|അച്ഛ|ഉമ്മ|ഭാര്യ|ഭർത്താ|മകൻ|മകൾ|മകന|മകള|സഹോദര|ചേട്ട|ചേച്ചി|അനിയ|സുഹൃത്ത)"
 )
+# More people whose age or town is not the speaker's. Kept out of RELATIVE, or "I am pregnant with
+# my first baby" would stop being about the speaker.
+OTHER_PEOPLE = _words(
+    r"\b(?:child(?:ren)?|kids?|parents?|spouse|nephew|niece|cousin)\b"
+    r"|\b(?:little (?:one|girl|boy)|my (?:girl|boy))\b"
+    rf"|{_HI}(?:बच्च|बहू(?![\u0900-\u097f])|दामाद|पोता|पोती|नाती|नातिन|सास(?![\u0900-\u097f])"
+    r"|ससुर(?![\u0900-\u097f])|घरवाल|(?:मेरा|मेरी|मेरे) लडक)"
+    rf"|{_TE}(?:పాప(?!ం)|బాబు(?:కు|కి)|బిడ్డ|పిల్ల|మనవ(?:డ|రాల)|(?:మా|నా) (?:బాబు|అబ్బాయి|అమ్మాయి|ఆయన|ఆవిడ|వారు|వారికి"
+    r"|అత్త|మామ|అన్న|కోడలు|అల్లుడ))"
+    rf"|{_KN}(?:ಮಗು|ಮಕ್ಕಳ|ಪಾಪು|ಮೊಮ್ಮ|ಅತ್ತೆ|ಮಾವ(?![\u0cbe-\u0ccd])|ಸೊಸೆ|ಅಳಿಯ|ಯಜಮಾನ)"
+    rf"|{_TA}(?:குழந்தை|பிள்ளைக|பாப்பா|பேரன்|பேத்தி|மாமியார்|மாமனார்|மருமக|வீட்டுக்கார|(?:என்|எங்க) (?:பொண்ணு|பையன்|பெண்))"
+    rf"|{_ML}(?:കുട്ടി|കുഞ്ഞ|പേരക്കുട്ടി|കൊച്ചുമ|അമ്മായി|മരുമക|എന്റെ (?:മോൻ|മോൾ|മോന|മോള))"
+)
+# A baby is never past ten, so a larger number beside one is the mother's or father's own age.
+BABY = _words(r"\b(?:baby|babies|newborn|toddler|infant)\b")
 # The speaker speaking of themself, so that an age in the same breath as a relative is theirs.
 _SELF = _words(r"\bi(?: am|'m)\b|\bim\b|\bmy age\b|मैं|मेरी (?:उम्र|आयु)|నేను|నా వయ|ನಾನು|ನನ್ನ ವಯ|நான்|என் வய|ഞാൻ|എന്റെ പ്രായ")
 STUDENT = _words(
@@ -399,7 +566,8 @@ PLACES = {
 }
 # Tamil, Malayalam and Kannada change a word's last vowel before an ending
 # (தமிழ்நாடு -> தமிழ்நாட்டில்), so a long name is matched without that final mark.
-_FINAL_MARK = re.compile("[\u0b82\u0bbe-\u0bcd\u0c82\u0cbe-\u0ccd\u0d02\u0d3e-\u0d4d]$")
+# Not Tamil's ி, which stays (திருப்பதியில்): without it Tirupati also matched Tirupathur.
+_FINAL_MARK = re.compile("[\u0b82\u0bbe\u0bc0-\u0bcd\u0c82\u0cbe-\u0ccd\u0d02\u0d3e-\u0d4d]$")
 # How a name's last letter can look once an ending follows: (only for names longer than this, forms).
 _ENDINGS = {
     # த்தி and த்து only: a bare த் would turn "சிக்கித் தவிக்கிறேன்" (I am struggling) into Sikkim.
@@ -410,7 +578,8 @@ _ENDINGS = {
 
 
 @lru_cache(maxsize=None)
-def _name_pattern(name):
+def _name_pattern(name, stem=False):
+    """Matches a place name. With stem=True the name is already written without its final mark."""
     name = fold(name)
     if ord(name[0]) < 0x0900:
         return re.compile(rf"(?<![a-z]){re.escape(name)}(?![a-z])")
@@ -420,7 +589,7 @@ def _name_pattern(name):
         if len(name) > longer_than and name.endswith(ending):
             name, tail = name[: -len(ending)], forms
             break
-    if not tail and block in (0x0B80, 0x0C80, 0x0D00) and len(name) > 5:
+    if not stem and not tail and block in (0x0B80, 0x0C80, 0x0D00) and len(name) > 5:
         name = _FINAL_MARK.sub("", name)
     if not tail and len(name.replace(" ", "").replace(".", "")) <= 3:  # ஏபி is Andhra Pradesh
         # ...but not ஏபிஎல் (an APL card), ஏபிஎம்சி (a market yard) or API.
@@ -443,9 +612,56 @@ def _state_names(states):
             yield code, name
 
 
-def find_state(text, states):
+# A bank, a road, a sari or a fruit named after a city does not say where someone lives. Only the
+# word right after the name counts: a Telugu ending such as లో ("in") means it is the place itself.
+_NAMED_AFTER = _words(
+    r"[\u0bc1\u0bcd\u0cc1\u0ccd\u0d41\u0d4d]?\s*(?:"
+    r"bank|road|highway|express|hotel|bakery|sweets|tiffin|paan?\b|pak\b|mirch|dal\b|rice|apple|orange|onion|grape"
+    r"|turmeric|saree|sari\b|silk|suit\b|salwar|painting|art\b|tiles?\b|foot\b"
+    r"|बैंक|रोड|हाईवे|होटल|बेकरी|स्वीट|मिर्च|चावल|संतर|प्याज|अंगूर|साडी|सिल्क|सलवार"
+    r"|(?:पान|पाक|दाल|सेब|सूट|फुट)(?![\u0900-\u097f])"
+    r"|బ్యాంక|బాంక|రోడ|హైవే|హోటల|బేకరీ|స్వీట్|పాన్|పాక్|మిర్చి|పప్పు|బియ్యం|ఆపిల్|యాపిల్|సంత్ర|కమల|ఉల్లి|ద్రాక్ష|పసుపు"
+    r"|చీర|సారీ|పెంక|పెయింటింగ్|బొమ్మ|ఫుట్(?![\u0c00-\u0c7f])"
+    r"|ಬ್ಯಾಂಕ|ರಸ್ತೆ|ರೋಡ|ಹೋಟೆಲ|ಹೊಟೇಲ|ಪಾಕ|ಸೀರೆ|வங்கி|பேங்க|ரோடு|ஹோட்டல|பாக|பருப்பு|பட்டு|புடவை|ബാങ്ക|റോഡ|ഹോട്ടൽ|സാരി)"
+)
+_BANK_OF = _words(r"\bbank of $")
+# Someone saying where they themselves are, so that a relative in the same clause does not matter.
+_SPEAKER = _words(
+    r"\b(?:i|im|we)\b"
+    rf"|{_HI}(?:मैं|हम(?![\u0900-\u097f])|हूं|हूँ)"
+    rf"|{_TE}(?:నేను|మేము|మాది|మా ఊరు|ఉంటా|ఉంటున్నా)"
+    rf"|{_KN}(?:ನಾನು|ನಾವು|ನಮ್ಮ ಊರು|ಇದ್ದೇನೆ|ಇದ್ದೀನಿ|ಇದ್ದೇವೆ)"
+    rf"|{_TA}(?:நான்|நாங்க|எங்க ஊர|இருக்கேன்|இருக்கிறேன்)"
+    rf"|{_ML}(?:ഞാൻ|ഞങ്ങ|എന്റെ നാട)"
+)
+
+
+def _lives_there(text, match, pending):
+    """Whether a city named at `match` says where the speaker lives."""
+    if _NAMED_AFTER.match(text, match.end()) or _BANK_OF.search(text[:match.start()]):
+        return False
+    if pending == "state":
+        return True
+    gaps = list(_CLAUSE.finditer(text))
+    start = max((gap.end() for gap in gaps if gap.end() <= match.start()), default=0)
+    end = min((gap.start() for gap in gaps if gap.start() >= match.end()), default=len(text))
+    clause = text[start:end]
+    # "my son works in Pune" is about the son
+    return bool(_SPEAKER.search(clause)) or not (RELATIVE.search(clause) or OTHER_PEOPLE.search(clause))
+
+
+def _city_state(text, states, pending):
+    """The state of a city named in the sentence; None if the cities are in different states."""
+    found = {state["id"] for state in states for name in state.get("cities", ())
+             for match in _name_pattern(name, stem=True).finditer(text) if _lives_there(text, match, pending)}
+    return found.pop() if len(found) == 1 else None
+
+
+def find_state(text, states, pending=None):
     text = _THE_BAY.sub(" ", text)
-    return next((code for code, name in _state_names(states) if _name_pattern(name).search(text)), None)
+    named = next((code for code, name in _state_names(states) if _name_pattern(name).search(text)), None)
+    # Cities come last, so one mentioned in passing never outranks a state or a Telugu-state town.
+    return named or _city_state(text, states, pending)
 
 
 def _tidy(number):
@@ -453,15 +669,26 @@ def _tidy(number):
     return int(number) if number == int(number) else number
 
 
+# "my kids are 12 and 15": the second age goes with the first, though "and" splits the clause.
+_AND_BEFORE = _words(r"\d+(?: ?(?:years?|साल|ఏళ్లు))? ?(?:\band\b|&|और|మరియు|ಮತ್ತು|மற்றும்|കൂടാതെ) ?$")
+
+
 def _relatives_age(text, at):
     """Whether the age at `at` is a relative's ("a 4 year old daughter"), not the speaker's."""
+    young = int(re.match(r"\d+", text[at:])[0]) <= 10
+
+    def someone_else(part):
+        return bool(RELATIVE.search(part) or OTHER_PEOPLE.search(part) or (young and BABY.search(part)))
+
     gaps = list(_CLAUSE.finditer(text))
-    start = max((gap.end() for gap in gaps if gap.end() <= at), default=0)
+    listed = _AND_BEFORE.search(text, 0, at)
+    first = listed.start() if listed else at
+    start = max((gap.end() for gap in gaps if gap.end() <= first), default=0)
     end = min((gap.start() for gap in gaps if gap.start() >= at), default=len(text))
-    if not RELATIVE.search(text[start:end]):
+    if not someone_else(text[start:end]):
         return False
     said = [match.end() for match in _SELF.finditer(text[start:at])]
-    return not said or bool(RELATIVE.search(text[start + said[-1]:at]))
+    return not said or someone_else(text[start + said[-1]:at])
 
 
 def _age(text):
@@ -524,21 +751,31 @@ def _clause_about(text, pattern):
     return next((clause for clause in _CLAUSE.split(text) if pattern.search(clause)), None)
 
 
+# A number in a short answer, leaving out one that is plainly about something else.
+_AGE_REPLY = _words(rf"\d+(?:\.\d+)?(?!\.?\d| ?(?:{_UNITS}|{_OTHER_AMOUNTS}))")
+_LAND_REPLY = _words(rf"\d+(?:\.\d+)?(?!\.?\d| ?(?:{_OTHER_AMOUNTS}))")
+
+
 def _short_reply(text, pending, found):
     """A bare "yes", "no" or number answering the question on screen."""
     if UNSURE.search(text):
         return
-    number = re.search(r"\d+(?:\.\d+)?", text)
-    if pending == "age" and number and 1 <= float(number[0]) <= 120:
-        found["age"] = int(float(number[0]))
+    # An answer can carry other figures: acres are not an age, and an age or a sum is not acres.
+    pattern = _AGE_REPLY if pending == "age" else _LAND_REPLY
+    numbers = [float(match[0]) for match in pattern.finditer(text)]
+    if pending == "land_acres":
+        numbers = [number for number in numbers if number != found.get("age")]
+    number = numbers[0] if numbers else None
+    if pending == "age" and number is not None and 1 <= number <= 120:
+        found["age"] = int(number)
     elif pending == "land_owned":
         if TENANT.search(text) or RENTED.search(text) or SAYS_NO.search(text) or NEGATION.search(text):
             found["land_owned"] = False
         elif SAYS_YES.search(text) or OWN.search(text):
             found["land_owned"] = True
     elif pending == "land_acres":
-        if number:
-            found["land_acres"] = _tidy(float(number[0]))
+        if number is not None:
+            found["land_acres"] = _tidy(number)
         elif SAYS_NO.search(text) or NEGATION.search(text) or re.search(r"\b(?:none|nothing|zero)\b", text):
             found["land_acres"] = 0
     elif pending in ("pays_tax", "bpl", "disability", "lpg", "pregnant", "girl_child", "lost_earner"):
@@ -586,7 +823,7 @@ def _listed_after_have(text):
     return False
 
 
-def _personal(text):
+def _personal(text, age):
     """Gender, marital status, disability and a gas connection, where the sentence states them."""
     found = {}
     if _says(text, TRANSGENDER):
@@ -630,6 +867,8 @@ def _personal(text):
     clause = _clause_about(text, GIRL_CHILD)
     if clause and not UNSURE.search(clause):
         ages = [float(number) for number in re.findall(r"\d+(?:\.\d+)?", clause)]
+        if age in ages:  # "I am twenty five with a daughter": 25 is not her age
+            ages.remove(age)
         if NEGATION.search(clause):
             found["girl_child"] = False
         elif not ages or min(ages) < 10:
@@ -670,7 +909,7 @@ def understand(sentence, states, pending=None):
     if owned is not None:
         found["land_owned"] = owned
 
-    state = find_state(text, states)
+    state = find_state(text, states, pending)
     if state:
         found["state"] = state
 
@@ -679,7 +918,7 @@ def understand(sentence, states, pending=None):
         if clause and not UNSURE.search(clause):
             found[field] = not NEGATION.search(clause)
 
-    found.update(_personal(text))
+    found.update(_personal(text, age))
 
     if pending and pending not in found:
         _short_reply(text, pending, found)

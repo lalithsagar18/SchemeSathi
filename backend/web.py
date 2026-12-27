@@ -137,9 +137,16 @@ def _health(_):
     }
 
 
+def _schemes(_):
+    data = catalog.load()
+    # The page needs each state's name. The town lists are only for reading sentences.
+    states = [{key: value for key, value in state.items() if key != "cities"} for state in data["states"]]
+    return {**data, "states": states}
+
+
 ROUTES = {
     "/api/health": ("GET", _health),
-    "/api/schemes": ("GET", lambda _: catalog.load()),
+    "/api/schemes": ("GET", _schemes),
     "/api/ask": ("POST", _ask),
     "/api/match": ("POST", _match),
 }

@@ -208,9 +208,11 @@ python tools/record_voice.py
   person can draw two of these pensions; and the dates of the ADIP and Vayoshri camps.
 - Each scheme's rules are simplified. Exclusions that are not asked about appear as notes.
 - Passbook amounts are estimates from those rules.
-- The Hindi, Telugu, Kannada, Tamil and Malayalam wording needs review by native speakers.
-- Without a Claude key, sentence understanding knows only common words and phrasings. In particular, an
-  age spoken or typed in words ("sixty five") is usually missed; digits work, and the app then asks.
+- The Hindi, Telugu, Kannada, Tamil and Malayalam wording, including the number words and city
+  spellings the app listens for, needs review by native speakers.
+- Without a Claude key, sentence understanding knows only common words and phrasings. It reads ages
+  said in words ("sixty five") and many cities, but misses some colloquial number forms, smaller towns
+  and city names that are also other words; the app then asks.
 - A 4-digit PIN stops a casual look, not someone who has the phone and knows computers. A forgotten PIN
   cannot be recovered.
 - Whether tenant farmers can get Annadata Sukhibhava (with a CCRC card) and Rythu Bharosa could not be

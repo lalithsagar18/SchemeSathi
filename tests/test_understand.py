@@ -1,9 +1,10 @@
 """What the pattern matching picks out of a sentence."""
 
 import unittest
+from collections import Counter
 
 from backend import catalog
-from backend.understand import LANGUAGES, understand
+from backend.understand import LANGUAGES, PLACES, SPOKEN, _number_words, find_state, fold, understand
 
 STATES = catalog.load()["states"]
 
@@ -30,8 +31,87 @@ CASES = [
     ("ನಾನು ವಿದ್ಯಾರ್ಥಿನಿ", None, {"occupation": "student", "gender": "woman"}),
     ("నేను విద్యార్థిని", None, {"occupation": "student"}),  # could be a man
     # a land figure is not an age, when the age itself is said in words
-    ("उम्र पैंतीस साल, दो एकड़ ज़मीन है", None, {"land_acres": 2}),
-    ("My age is thirty five, 2 acres", None, {"land_acres": 2}),
+    ("उम्र पैंतीस साल, दो एकड़ ज़मीन है", None, {"age": 35, "land_acres": 2}),
+    ("My age is thirty five, 2 acres", None, {"age": 35, "land_acres": 2}),
+    ("उम्र नहीं पता, बीस एकड़ ज़मीन है", None, {"land_acres": 20}),
+    ("I have twenty five acres", None, {"land_acres": 25}),
+    ("నేను ఇరవై ఐదెకరాలు ఉన్న రైతుని", None, {"occupation": "farmer", "land_acres": 25}),
+    ("मैं बीस बीघा में खेती करता हूँ", None, {"occupation": "farmer"}),
+    ("मैं 20 बीघा में खेती करता हूँ", None, {"occupation": "farmer"}),
+    ("बीस बीघा", "land_acres", {}),
+    ("पच्चीस एकड़", "land_acres", {"land_acres": 25, "land_owned": True}),
+    ("I have twenty five acres", "age", {"land_acres": 25}),
+    ("I am seventy two years old", "land_acres", {"age": 72}),
+    # nor is a sum of money
+    ("मैं पचास हज़ार कमाता हूँ", None, {}),
+    ("I am fifty thousand rupees in debt", None, {}),
+    ("నేను ఇరవై వేలు సంపాదిస్తాను", None, {}),
+    # ages said in words
+    ("I'm a widow, sixty five years old", None, {"gender": "woman", "marital": "widowed", "age": 65}),
+    ("My age is forty two", None, {"age": 42}),
+    ("I'm twenty-five", None, {"age": 25}),
+    ("I am a hundred years old", None, {"age": 100}),
+    ("उम्र अट्ठाईस", None, {"age": 28}),
+    ("मेरी उमर बासठ साल है", None, {"age": 62}),
+    ("నాకు డెబ్బై రెండేళ్లు", None, {"age": 72}),
+    ("సుమారు నలభై ఐదేళ్లు ఉంటాయి", None, {"age": 45}),
+    ("నా వయసు అరవై ఒకటి", None, {"age": 61}),
+    ("ఇరవయ్యేళ్లు", None, {"age": 20}),
+    ("ನನ್ನ ವಯಸ್ಸು ಅರವತ್ತೈದು", None, {"age": 65}),
+    ("எனக்கு அறுபத்தஞ்சு வயசு", None, {"age": 65}),
+    ("வயது நாற்பத்தி இரண்டு", None, {"age": 42}),
+    ("എനിക്ക് അറുപത്തഞ്ചു വയസ്സ്", None, {"age": 65}),
+    ("पैंसठ", "age", {"age": 65}),
+    ("అరవై ఐదు", "age", {"age": 65}),
+    ("one hundred", "age", {"age": 100}),
+    # how long, in words
+    ("मैं बीस साल से खेती कर रहा हूँ", None, {"occupation": "farmer"}),
+    ("खेती करते बीस साल हो गए", None, {"occupation": "farmer"}),
+    ("వ్యవసాయం మొదలుపెట్టి ఇరవై ఏళ్లయింది", None, {"occupation": "farmer"}),
+    ("I started farming twenty years back", None, {"occupation": "farmer"}),
+    # someone else's age, in words
+    ("my parents are seventy years old", None, {}),
+    ("मेरा बच्चा बारह साल का है", None, {}),
+    ("మా పాపకు పదిహేనేళ్లు", None, {}),
+    ("పాపం, నాకు డెబ్బై ఏళ్లు", None, {"age": 70}),
+    ("my daughter is five", None, {"girl_child": True}),
+    ("I am twenty five with a daughter", None, {"age": 25, "girl_child": True}),
+    # cities outside Telangana and Andhra Pradesh
+    ("We're from Patna", None, {"state": "BR"}),
+    ("selling chai near Nagpur station", None, {"state": "MH"}),
+    ("लखनऊ में ठेले पर सब्ज़ी बेचती हूँ", None, {"occupation": "vendor", "state": "UP"}),
+    ("నేను నాగ్‌పూర్‌లో ఉంటాను", None, {"state": "MH"}),
+    ("ನಾನು ಬೆಂಗಳೂರಿನಲ್ಲಿದ್ದೇನೆ", None, {"state": "KA"}),
+    ("நான் ஈரோட்டில் இருக்கேன்", None, {"state": "TN"}),
+    ("திருப்பத்தூர்", None, {"state": "TN"}),  # not Tirupati, in Andhra Pradesh
+    ("நான் திருப்பதியில் இருக்கேன்", None, {"state": "AP"}),
+    ("ഞാൻ കോഴിക്കോട്ട് താമസിക്കുന്നു", None, {"state": "KL"}),
+    ("I live with my son in Pune", None, {"state": "MH"}),
+    ("Pune", "state", {"state": "MH"}),
+    # a city never outranks a state or a Telugu-state town, and cities in two states settle nothing
+    ("My son works in Pune, we live in Warangal", None, {"state": "TS"}),
+    ("I'm from Kerala, studying in Pune", None, {"state": "KL"}),
+    ("I'm from Patna, now in Nagpur", None, {}),
+    ("मेरा बेटा पुणे में काम करता है", None, {}),
+    # words that only look like a city, names two states share, and things named after a city
+    ("मेरा बेटा चला गया", None, {}),
+    ("मुझे कोटा चाहिए", None, {}),
+    ("किसी भी सूरत में", None, {}),
+    ("ಚೆನ್ನಾಗಿದೆ", None, {}),
+    ("ఆగ్రహం", None, {}),
+    ("എനിക്ക് ആഗ്രഹം ഉണ്ട്", None, {}),
+    ("I live in Aurangabad", None, {}),
+    ("I live in Udaipur", None, {}),
+    ("I sell Mysore pak", None, {}),
+    ("मैं शिमला मिर्च बेचता हूँ", None, {}),
+    ("I have an account in Bank of Mysore", None, {}),
+    ("నాకు జైపూర్ ఫుట్ ఉంది", None, {}),
+    ("నేను నాగ్‌పూర్‌లో రోడ్డు పక్కన కూరగాయలు అమ్ముతాను", None, {"occupation": "vendor", "state": "MH"}),
+    ("मैं मुंबई फुटपाथ पर रहता हूँ", None, {"state": "MH"}),
+    # a mother's own age beside her baby, and how old a house is
+    ("I am pregnant with my first baby at age twenty five", None, {"pregnant": True, "gender": "woman", "age": 25}),
+    ("my baby is 1 year old", None, {}),
+    ("मेरा घर बीस साल पुराना है", None, {}),
     # how long is not how old
     ("I have been farming for 10 years", None, {"occupation": "farmer"}),
     ("मैं 10 साल से खेती कर रहा हूँ", None, {"occupation": "farmer"}),
@@ -141,6 +221,17 @@ CASES = [
     ("మా నాన్న చనిపోయారు", None, {"lost_earner": True}),
     ("இல்ல", "girl_child", {"girl_child": False}),
     ("हाँ", "lost_earner", {"lost_earner": True}),
+    # two ages joined by "and" are both the children's
+    ("my kids are twelve and fifteen years old", None, {}),
+    ("I am forty and my kids are twelve and fifteen years old", None, {"age": 40}),
+    ("मेरे बच्चे बारह और पंद्रह साल के हैं", None, {}),
+    # Guntur begins like "gunta" and Hazaribagh like "thousand"
+    ("నా వయసు ముప్పై ఐదు గుంటూరు", None, {"age": 35, "state": "AP"}),
+    ("उम्र पैंतीस हज़ारीबाग", None, {"age": 35, "state": "JH"}),
+    ("రెండు గుంటలు", None, {"land_acres": 0.05}),
+    # a sum of money or a unit that is not converted is no answer to "how many acres?"
+    ("20 bighas", "land_acres", {}),
+    ("2 lakh", "land_acres", {}),
 ]
 
 
@@ -155,6 +246,49 @@ class Understanding(unittest.TestCase):
             for name in (state[lang] for lang in LANGUAGES):
                 with self.subTest(name=name):
                     self.assertEqual(understand(name, STATES).get("state"), state["id"])
+
+    def test_every_city_is_found_as_its_state(self):
+        for state in STATES:
+            for name in state.get("cities", []):
+                with self.subTest(city=name):
+                    self.assertEqual(find_state(fold(name), STATES), state["id"])
+
+    def test_a_place_after_a_number_is_not_taken_for_land_or_money(self):
+        names = [name for state in STATES
+                 for name in (*(state[lang] for lang in LANGUAGES), *state["also"], *state.get("cities", []))]
+        for name in names + [name for places in PLACES.values() for name in places]:
+            with self.subTest(place=name):
+                said = understand(f"35 {name}", STATES, "age")
+                self.assertEqual((said.get("age"), said.get("land_acres")), (35, None))
+
+    def test_no_city_is_listed_for_two_states(self):
+        listed = [fold(name) for state in STATES for name in state.get("cities", [])]
+        self.assertEqual([name for name, count in Counter(listed).items() if count > 1], [])
+
+
+class NumbersInWords(unittest.TestCase):
+    """Every number from 11 to 99, however it is said, becomes that number in figures."""
+
+    def check(self, said, number):
+        with self.subTest(said=said):
+            self.assertEqual(_number_words(fold(said), False), str(number))
+
+    def test_one_word_numbers(self):
+        for word, number in SPOKEN.items():
+            self.check(word, number)
+
+    def test_hindi_has_every_number(self):
+        hindi = {number for word, number in SPOKEN.items() if "\u0900" <= word[0] <= "\u097f"}
+        self.assertEqual(hindi, set(range(11, 100)))
+
+    def test_two_word_numbers(self):
+        for tens, ones, expected in (("eighty", "nine", 89), ("forty", "one", 41), ("ఇరవై", "ఒకటి", 21),
+                                     ("తొంభై", "తొమ్మిది", 99), ("அறுபத்தி", "ஐந்து", 65), ("അറുപത്തി", "അഞ്ച്", 65)):
+            self.check(f"{tens} {ones}", expected)
+
+    def test_everyday_spoken_forms(self):
+        for said, number in (("ఇరవై ఒక్కటి", 21), ("இருவத்தி ஒண்ணு", 21), ("இருவத்தஞ்சு", 25), ("முப்பத்தொண்ணு", 31)):
+            self.check(said, number)
 
 
 if __name__ == "__main__":
