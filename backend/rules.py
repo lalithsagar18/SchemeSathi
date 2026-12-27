@@ -12,6 +12,9 @@ A profile is a dict with any of these keys:
     marital     "married" | "widowed" | "single"
     disability  has a disability certificate of 40% or more
     lpg         the home has a cooking gas connection
+    pregnant    pregnant, or had a baby recently
+    girl_child  there is a girl under 10 in the family
+    lost_earner the family lost an earning member aged 18 to 59
 
 Each check of a scheme passes, fails, or is unknown until the person says more.
 """
@@ -19,7 +22,9 @@ Each check of a scheme passes, fails, or is unknown until the person says more.
 import math
 
 FIELDS = ("occupation", "state", "land_acres", "age", "pays_tax", "bpl",
-          "gender", "marital", "disability", "lpg")
+          "gender", "marital", "disability", "lpg", "pregnant", "girl_child", "lost_earner")
+# Janani Suraksha pays every woman who delivers in a government hospital in these states.
+JSY_ALL_WOMEN = ("UP", "UK", "BR", "JH", "MP", "CG", "AS", "RJ", "OD", "JK")
 OCCUPATIONS = ("farmer", "vendor", "artisan", "student", "other")
 GENDERS = ("woman", "man", "transgender")
 MARITAL = ("married", "widowed", "single")
@@ -76,6 +81,42 @@ def _pension_ap(profile):
     return ("unknown", missing) if missing or trade else ("fail", None)
 
 
+def _pregnant(profile):
+    pregnant, age = profile.get("pregnant"), profile.get("age")
+    if pregnant is not None:
+        return ("pass" if pregnant else "fail"), "pregnant"
+    # Do not ask a child or an older woman whether she is expecting.
+    if age is not None and not 15 <= age <= 55:
+        return "fail", "age"
+    # Nor a student, unprompted: someone who says it is still counted.
+    return "unknown", None if profile.get("occupation") == "student" else "pregnant"
+
+
+def _pmmvy_age(profile):
+    """From 18 years 7 months to under 55, so 18 alone does not say."""
+    age = profile.get("age")
+    if age is None:
+        return "unknown", "age"
+    if age == 18:
+        return "unknown", None
+    return ("pass" if 19 <= age <= 54 else "fail"), "age"
+
+
+def _jsy_group(profile):
+    """Elsewhere only BPL, SC and ST women: the app does not ask the caste."""
+    if profile.get("state") in JSY_ALL_WOMEN or profile.get("bpl") is True:
+        return "pass", None
+    return "unknown", _first_missing(profile, "state", "bpl")
+
+
+def _lost_earner(profile):
+    lost = profile.get("lost_earner")
+    if lost is not None:
+        return ("pass" if lost else "fail"), "lost_earner"
+    # It is not a question to put to everyone: ask someone who has lost a husband or wife.
+    return "unknown", "lost_earner" if profile.get("marital") == "widowed" else None
+
+
 # rule id -> (the detail it needs, the test once that detail is known), or
 # (None, a test of the whole profile that returns the state and the detail to ask for)
 RULES = {
@@ -104,6 +145,19 @@ RULES = {
     "confirm_pension": (None, _office_checks),
     "confirm_house": (None, _office_checks),
     "confirm_student": (None, _office_checks),
+    "widow": ("marital", lambda p: p["marital"] == "widowed"),
+    "age_40_up": ("age", lambda p: p["age"] >= 40),
+    "disability": ("disability", lambda p: p["disability"] is True),
+    "no_lpg": ("lpg", lambda p: p["lpg"] is False),
+    "poor_household": (None, _card_limits),
+    "pregnant": (None, _pregnant),
+    "pmmvy_age": (None, _pmmvy_age),
+    "jsy_group": (None, _jsy_group),
+    "girl_child": ("girl_child", lambda p: p["girl_child"] is True),
+    "lost_earner": (None, _lost_earner),
+    **{rule: (None, _office_checks) for rule in (
+        "confirm_mother", "confirm_rural", "confirm_school_exam", "confirm_scst", "confirm_obc", "confirm_merit",
+        "confirm_rural_house", "confirm_urban_house", "confirm_aid_income", "confirm_senior_aid")},
 }
 
 
@@ -122,7 +176,8 @@ def clean(field, value, states):
         return value
     if field == "marital" and value in MARITAL:
         return value
-    if field in ("pays_tax", "bpl", "disability", "lpg") and isinstance(value, bool):
+    yes_or_no = ("pays_tax", "bpl", "disability", "lpg", "pregnant", "girl_child", "lost_earner")
+    if field in yes_or_no and isinstance(value, bool):
         return value
     raise ValueError(f"{field} has a value that cannot be used")
 

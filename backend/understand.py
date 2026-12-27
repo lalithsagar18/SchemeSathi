@@ -229,6 +229,8 @@ RELATIVE = _words(
     rf"|{_TA}(?:அம்மா|தாய்|அப்பா|தந்தை|மனைவி|கணவ|மகன்|மகள்|பையன்|அண்ண|தம்பி|அக்கா|தங்கை|நண்ப)"
     rf"|{_ML}(?:അമ്മ(?![\u0d3e-\u0d4c])|അച്ഛ|ഉമ്മ|ഭാര്യ|ഭർത്താ|മകൻ|മകൾ|മകന|മകള|സഹോദര|ചേട്ട|ചേച്ചി|അനിയ|സുഹൃത്ത)"
 )
+# The speaker speaking of themself, so that an age in the same breath as a relative is theirs.
+_SELF = _words(r"\bi(?: am|'m)\b|\bim\b|\bmy age\b|मैं|मेरी (?:उम्र|आयु)|నేను|నా వయ|ನಾನು|ನನ್ನ ವಯ|நான்|என் வய|ഞാൻ|എന്റെ പ്രായ")
 STUDENT = _words(
     r"\bstudent\b|\bi(?: am|'m) (?:now )?studying\b|\bi study\b"
     rf"|{_HI}(?:विद्यार्थी|छात्र|पढता हूं|पढती हूं|पढाई कर)"
@@ -320,6 +322,31 @@ LISTED_GAS = _words(
     r"(?: too| also| as well)?\s*$"
 )
 _SENTENCE = _words(r"[.;!?।]")
+PREGNANT = _words(
+    r"\b(?:pregnant|pregnancy|expecting a baby|gave birth|delivered a baby|new ?born baby)\b"
+    r"|गर्भवती|गर्भावस्था|गर्भ से|बच्चे को जन्म"
+    r"|గర్భిణి|గర్భవతి|ప్రసవం"
+    r"|ಗರ್ಭಿಣಿ|ಗರ್ಭವತಿ|ಹೆರಿಗೆ"
+    r"|கர்ப்பிணி|கர்ப்பமா|கர்ப்பம்|பிரசவம்"
+    r"|ഗർഭിണി|ഗർഭവതി|പ്രസവം"
+)
+GIRL_CHILD = _words(
+    r"\b(?:daughters?|girl child|baby girl|little girl)\b"
+    r"|बेटी|बेटियाँ|बच्ची"
+    r"|కూతురు|కూతుళ్లు|కుమార్తె|ఆడపిల్ల|ఆడబిడ్డ"
+    r"|ಮಗಳು|ಮಗಳಿ|ಹೆಣ್ಣು ಮಗು"
+    r"|மகள்|பெண் குழந்தை"
+    r"|മകൾ|പെൺകുഞ്ഞ്"
+)
+LOST_EARNER = _words(
+    r"\b(?:lost (?:my|our) (?:father|breadwinner|earning member)"
+    r"|(?:father|breadwinner|earning member|earner) (?:has |had )?(?:died|passed|expired|is no more))\b"
+    r"|पिता (?:की मृत्यु|गुज़र|का देहांत|नहीं रहे)|कमाने वाले (?:की मृत्यु|गुज़र)"
+    r"|తండ్రి (?:గారు )?చనిపో|నాన్న (?:గారు )?చనిపో|సంపాదించే (?:వ్యక్తి|మనిషి) చనిపో"
+    r"|ತಂದೆ (?:ತೀರಿ|ನಿಧನ)|ಅಪ್ಪ ತೀರಿ"
+    r"|(?:அப்பா|தந்தை) (?:இறந்|காலமா)"
+    r"|(?:അച്ഛൻ|പിതാവ്) മരി"
+)
 
 # Big towns and districts of the two Telugu states, where state schemes differ.
 PLACES = {
@@ -405,13 +432,26 @@ def _tidy(number):
     return int(number) if number == int(number) else number
 
 
+def _relatives_age(text, at):
+    """Whether the age at `at` is a relative's ("a 4 year old daughter"), not the speaker's."""
+    gaps = list(_CLAUSE.finditer(text))
+    start = max((gap.end() for gap in gaps if gap.end() <= at), default=0)
+    end = min((gap.start() for gap in gaps if gap.start() >= at), default=len(text))
+    if not RELATIVE.search(text[start:end]):
+        return False
+    said = [match.end() for match in _SELF.finditer(text[start:at])]
+    return not said or bool(RELATIVE.search(text[start + said[-1]:at]))
+
+
 def _age(text):
     for match in _AGE_BEFORE.finditer(text):
         how_long = _DURATION_BEFORE.search(text[:match.start()]) or _DURATION_AFTER.match(text[match.end():])
-        if not how_long:
+        if not how_long and not _relatives_age(text, match.start()):
             return int(match[1])
-    match = _AGE_AFTER.search(text) or _AGE_I_AM.search(text)
-    return int(match[1]) if match else None
+    for match in (*_AGE_AFTER.finditer(text), *_AGE_I_AM.finditer(text)):
+        if not _relatives_age(text, match.start(1)):
+            return int(match[1])
+    return None
 
 
 def _area(text):
@@ -459,7 +499,7 @@ def _short_reply(text, pending, found):
             found["land_acres"] = _tidy(float(number[0]))
         elif SAYS_NO.search(text) or NEGATION.search(text) or re.search(r"\b(?:none|nothing|zero)\b", text):
             found["land_acres"] = 0
-    elif pending in ("pays_tax", "bpl", "disability", "lpg"):
+    elif pending in ("pays_tax", "bpl", "disability", "lpg", "pregnant", "girl_child", "lost_earner"):
         if SAYS_NO.search(text) or NEGATION.search(text):
             found[pending] = False
         elif SAYS_YES.search(text):
@@ -539,6 +579,23 @@ def _personal(text):
             found["lpg"] = False
         elif HAVE.search(clause) or _listed_after_have(text):
             found["lpg"] = True
+
+    if _says(text, PREGNANT):
+        found.update(pregnant=True, gender="woman")
+    elif _own_clause(text, PREGNANT) and NEGATION.search(_own_clause(text, PREGNANT)):
+        found["pregnant"] = False
+
+    clause = _clause_about(text, GIRL_CHILD)
+    if clause and not UNSURE.search(clause):
+        ages = [float(number) for number in re.findall(r"\d+(?:\.\d+)?", clause)]
+        if NEGATION.search(clause):
+            found["girl_child"] = False
+        elif not ages or min(ages) < 10:
+            found["girl_child"] = True
+
+    clause = _clause_about(text, LOST_EARNER)
+    if clause and not UNSURE.search(clause):
+        found["lost_earner"] = True
     return found
 
 

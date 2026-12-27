@@ -102,6 +102,20 @@ CASES = [
     ("yes", "disability", {"disability": True}),
     ("no", "lpg", {"lpg": False}),
     ("married", "marital", {"marital": "married"}),
+    # pregnancy, a girl child and a lost earner; a relative's age is not the speaker's
+    ("I am pregnant", None, {"pregnant": True, "gender": "woman"}),
+    ("I am not pregnant", None, {"pregnant": False}),
+    ("నేను గర్భిణిని", None, {"pregnant": True, "gender": "woman"}),
+    ("I have a daughter aged 5", None, {"girl_child": True}),
+    ("मेरी 4 साल की बेटी है", None, {"girl_child": True}),
+    ("నాకు 6 ఏళ్ల కూతురు ఉంది", None, {"girl_child": True}),
+    ("I am 30 and my daughter is 4 years old", None, {"age": 30, "girl_child": True}),
+    ("I am a 40 year old mother", None, {"age": 40}),
+    ("My father is 65 years old", None, {}),
+    ("My father died last month", None, {"lost_earner": True}),
+    ("మా నాన్న చనిపోయారు", None, {"lost_earner": True}),
+    ("இல்ல", "girl_child", {"girl_child": False}),
+    ("हाँ", "lost_earner", {"lost_earner": True}),
 ]
 
 

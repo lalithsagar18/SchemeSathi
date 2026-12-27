@@ -6,8 +6,9 @@ keep ready and where to apply.
 
 **Live site: <https://scheme-sathi-ashen-tau.vercel.app>** (use Chrome to speak to it)
 
-It covers 26 schemes: central ones, and Telangana's and Andhra Pradesh's own pensions, health cover,
-free bus travel, cooking gas, rice, housing and scholarships.
+It covers 43 schemes: central ones (farm, pension, insurance, health, mothers, girls, disability,
+scholarships, housing, gas, ration and more), and Telangana's and Andhra Pradesh's own pensions,
+health cover, free bus travel, cooking gas, rice, housing and scholarships.
 
 It is an independent guide, not a government service. It never asks for Aadhaar or bank numbers.
 
@@ -22,14 +23,17 @@ The GIF was recorded with a stand-in microphone that "hears" one fixed sentence.
 ## What it does
 
 - Listens to one or two sentences and picks out work, state, land, age, income tax and ration card, and,
-  where you say them, gender, marital status, disability and a cooking gas connection.
+  where you say them, gender, marital status, disability, a cooking gas connection, a pregnancy, a girl
+  under 10 and the loss of an earning member.
 - Asks only what could change the answer. Every question can be skipped.
 - Shows the schemes you likely qualify for, those that need one more check, and why.
-- Adds up yearly cash in a "benefit passbook". Loans and insurance cover are listed apart, never as cash.
+- Adds up yearly cash in a "benefit passbook", counting only the largest pension. Pensions, one-time
+  money, study and house help, free things, savings and loans and cover are listed apart.
 - Lists the papers to carry, to print or send on WhatsApp.
 - Where a scheme has an official online or printable form, an Apply button opens it on the government's
   own website. Otherwise a How to apply button shows the steps.
-- Reads answers aloud if your device has a voice for the language.
+- Reads aloud in all six languages. In Hindi, Telugu, Tamil, Kannada and Malayalam the questions,
+  replies and scheme names are recorded (ElevenLabs voice), so they play on any device.
 
 ## Run it on your computer
 
@@ -64,9 +68,11 @@ Fixed rules in `backend/rules.py` decide who qualifies. No AI model decides that
 | Folder | What is in it |
 |---|---|
 | `frontend/` | The website: plain HTML, CSS and JavaScript, with its own copy of the Anek fonts |
-| `backend/` | The API, the eligibility rules, sentence understanding and `catalog.json` (26 schemes) |
+| `backend/` | The API, the eligibility rules, sentence understanding and `catalog.json` (43 schemes) |
 | `api/` | The entry point Vercel uses |
-| `tests/` | Rules, catalog, understanding, API, security header and the optional Claude step |
+| `frontend/audio/` | Recorded lines, one MP3 each, named after the text |
+| `tools/` | `record_voice.py`, which records the lines again after a text change |
+| `tests/` | Rules, catalog, understanding, API, recordings, security header and the optional Claude step |
 
 ## API
 
@@ -79,7 +85,7 @@ Fixed rules in `backend/rules.py` decide who qualifies. No AI model decides that
 
 ```text
 profile   { occupation, state, land_acres, age, pays_tax, bpl,    all optional
-            gender, marital, disability, lpg }
+            gender, marital, disability, lpg, pregnant, girl_child, lost_earner }
 results   [{ id, status: "eligible" | "check" | "not", checks: [{ id, state, field }],
              value: { kind, amount } }]
 question  the profile field to ask about next, or null
@@ -120,12 +126,23 @@ To deploy a copy, import the repository in Vercel and press Deploy, with no sett
 - The browser only allows the microphone on `https://` sites and on `localhost`.
 - On iPhone, use Safari, with Siri and Dictation turned on in Settings.
 - Links opened inside apps such as Instagram cannot use the microphone; the app says to open them in a browser.
-- Read-aloud uses the voices on the device. If there is no voice for the chosen language, the app says so.
+- Read-aloud plays the recording when there is one, and otherwise uses the device's voices. English
+  always uses the device's voice. A scheme's full details are read with the device's voice (Microsoft
+  Edge has voices for all these languages); if there is none, the app says so.
+- After changing any text the app reads out, record again (only new lines are sent, and never more than
+  the account has left that month):
+
+```powershell
+$env:ELEVENLABS_API_KEY = "your key"
+python tools/record_voice.py --dry-run
+python tools/record_voice.py
+```
 
 ## Known limits
 
 - Only Telangana and Andhra Pradesh have state-specific schemes. Elsewhere the app shows central schemes.
-- Scheme details were checked on 26 December 2026. Each scheme links its source.
+- Scheme details were checked on 26 December 2026, and the 17 central schemes added later on
+  27 December 2026. Each scheme links its source.
 - Apply buttons were checked on 27 December 2026. Schemes without a confirmed online form show their
   steps instead, among them Rythu Bharosa, Annadata Sukhibhava, PM Vishwakarma, Atal Pension and most of
   the new state schemes. PM SVANidhi's portal has a revoked security certificate, so it has no Apply
@@ -139,6 +156,13 @@ To deploy a copy, import the repository in Vercel and press Deploy, with no sett
 - The bank insurance forms have no current Tamil or Malayalam version; the English form opens.
 - Annadata Sukhibhava's eligibility rules could not be confirmed on an official page, and the app says
   its amount is to be confirmed.
+- Not confirmed on an official page for the newer central schemes: whether Telangana has started
+  PM Matru Vandana and its registration deadline (its portal was down, so no Apply button); the
+  Janani Suraksha amounts in a recent order; the Sukanya Samriddhi rate after December 2026; the papers
+  for a self-help group, a ration card and the NMMSS scholarship; whether Ujjwala connections are being
+  released now; the 2026-27 rules of YASASVI and whether SC and ST post-matric rates have changed; parts
+  of the PM Awas Yojana rules; whether states pay the October 2026 pension rates yet, and whether one
+  person can draw two of these pensions; and the dates of the ADIP and Vayoshri camps.
 - Each scheme's rules are simplified. Exclusions that are not asked about appear as notes.
 - Passbook amounts are estimates from those rules.
 - The Hindi, Telugu, Kannada, Tamil and Malayalam wording needs review by native speakers.
@@ -147,4 +171,6 @@ To deploy a copy, import the repository in Vercel and press Deploy, with no sett
 ## License
 
 MIT, see [LICENSE](LICENSE). The Anek fonts are by Ek Type under the SIL Open Font License, see
-[frontend/fonts/OFL.txt](frontend/fonts/OFL.txt).
+[frontend/fonts/OFL.txt](frontend/fonts/OFL.txt). The recordings in `frontend/audio/` were made on
+ElevenLabs' free plan ([elevenlabs.io](https://elevenlabs.io)): they are for non-commercial use only,
+with that credit, and are not covered by the MIT licence.

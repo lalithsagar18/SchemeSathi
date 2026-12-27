@@ -33,7 +33,8 @@ class Eligibility(unittest.TestCase):
         self.assertEqual(value(response, "rythu-bharosa"), 24000)
         # The Telangana schemes for poorer families need to know about a ration card.
         self.assertEqual(response["question"], "bpl")
-        self.assertIsNone(statuses({**profile, "bpl": False, "gender": "man"})[1]["question"])
+        answered = {**profile, "bpl": False, "gender": "man", "disability": False, "girl_child": False}
+        self.assertIsNone(statuses(answered)[1]["question"])
 
     def test_andhra_farmer(self):
         profile = {"occupation": "farmer", "state": "AP", "land_acres": 3, "pays_tax": False}
@@ -72,8 +73,14 @@ class Eligibility(unittest.TestCase):
         self.assertIn("pm-jay", statuses({"age": 69})[0]["check"])
 
     def test_skipped_questions_are_not_asked_again(self):
-        _, response = statuses({"occupation": "farmer"}, skipped=["state", "land_acres", "age", "pays_tax"])
-        self.assertIsNone(response["question"])
+        skipped = []
+        for _ in range(20):
+            question = statuses({"occupation": "farmer"}, skipped=skipped)[1]["question"]
+            if question is None:
+                break
+            self.assertNotIn(question, skipped)
+            skipped.append(question)
+        self.assertIsNone(question)
 
     def test_values_that_cannot_be_used(self):
         states = catalog.state_ids()
@@ -84,6 +91,53 @@ class Eligibility(unittest.TestCase):
             with self.subTest(field=field, value=bad), self.assertRaises(ValueError):
                 clean(field, bad, states)
         self.assertEqual(clean("age", 35.0, states), 35)
+
+
+class CentralSchemes(unittest.TestCase):
+    def test_widow_and_disability_pensions(self):
+        widow = {"gender": "woman", "marital": "widowed", "age": 45, "bpl": True}
+        self.assertIn("widow-pension", statuses(widow)[0]["eligible"])
+        self.assertIn("widow-pension", statuses({**widow, "age": 35})[0]["not"])
+        self.assertEqual(value(statuses({**widow, "age": 82})[1], "widow-pension"), 6000)
+        self.assertIn("disability-pension", statuses({"disability": True, "bpl": True, "age": 30})[0]["eligible"])
+        self.assertIn("disability-pension", statuses({"disability": False})[0]["not"])
+
+    def test_gas_connection_for_homes_without_one(self):
+        woman = {"gender": "woman", "age": 30, "lpg": False, "bpl": True}
+        self.assertIn("pmuy", statuses(woman)[0]["eligible"])
+        self.assertIn("pmuy", statuses({**woman, "lpg": True})[0]["not"])
+
+    def test_mothers(self):
+        mother = {"gender": "woman", "pregnant": True, "age": 24, "state": "UP"}
+        found, _ = statuses(mother)
+        self.assertIn("jsy", found["eligible"])  # this state pays every woman
+        self.assertIn("pmmvy", found["check"])  # first child or a second girl: the office checks
+        self.assertIn("jsy", statuses({**mother, "state": "KA"})[0]["check"])
+        self.assertIn("pmmvy", statuses({**mother, "age": 56})[0]["not"])
+
+    def test_nobody_outside_child_bearing_age_or_a_student_is_asked_about_pregnancy(self):
+        for profile in ({"gender": "woman", "age": 70}, {"gender": "woman", "age": 19, "occupation": "student"}):
+            skipped = []
+            for _ in range(20):
+                question = statuses(profile, skipped=skipped)[1]["question"]
+                self.assertNotEqual(question, "pregnant")
+                if question is None:
+                    break
+                skipped.append(question)
+
+    def test_savings_for_a_girl_and_family_benefit(self):
+        self.assertIn("ssy", statuses({"girl_child": True})[0]["eligible"])
+        self.assertIn("ssy", statuses({"girl_child": False})[0]["not"])
+        self.assertIn("family-benefit", statuses({"lost_earner": True, "bpl": True})[0]["eligible"])
+        # Only someone who has lost a husband or wife is asked about an earning member.
+        married = {"marital": "married", "bpl": True}
+        skipped = []
+        for _ in range(20):
+            question = statuses(married, skipped=skipped)[1]["question"]
+            self.assertNotEqual(question, "lost_earner")
+            if question is None:
+                break
+            skipped.append(question)
 
 
 class StateSchemes(unittest.TestCase):

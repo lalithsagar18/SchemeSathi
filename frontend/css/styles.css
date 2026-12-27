@@ -515,6 +515,10 @@ body[data-view="results"] #dock-mic { view-transition-name: sun; }
   border-bottom: 1px solid var(--rule);
 }
 .profile-label { color: var(--ink-soft); font-size: 0.95rem; }
+/* Beside the passbook, many details scroll rather than squeeze the conversation. */
+@media (min-width: 900px) {
+  .profile:not(:has(.editor)) { max-height: 9rem; overflow-y: auto; }
+}
 .tag {
   min-height: 34px;
   padding: 0 12px;

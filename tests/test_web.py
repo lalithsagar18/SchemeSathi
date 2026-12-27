@@ -45,7 +45,7 @@ class Api(unittest.TestCase):
     def test_schemes(self):
         status, headers, data = call("GET", "/api/schemes")
         self.assertEqual(status, 200)
-        self.assertEqual(len(data["schemes"]), 26)
+        self.assertEqual(len(data["schemes"]), 43)
         self.assertEqual(set(data), {"checked_on", "documents", "states", "schemes"})
         self.assertEqual(headers["Cache-Control"], "public, max-age=300")
 

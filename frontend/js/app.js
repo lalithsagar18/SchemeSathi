@@ -8,7 +8,7 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const ISSUES = 'https://github.com/lalithsagar18/SchemeSathi/issues/new';
 
-  const FIELDS = ['occupation', 'state', 'land_acres', 'age', 'pays_tax', 'bpl', 'gender', 'marital', 'disability', 'lpg'];
+  const FIELDS = ['occupation', 'state', 'land_acres', 'age', 'pays_tax', 'bpl', 'gender', 'marital', 'disability', 'lpg', 'pregnant', 'girl_child', 'lost_earner'];
   // Questions answered by tapping one word. The rest are yes or no.
   const CHOICES = {
     occupation: { prefix: 'occ_', values: ['farmer', 'vendor', 'artisan', 'student', 'other'] },
@@ -418,32 +418,36 @@
     return t(message.question ? 'reply_more' : 'reply_none');
   }
 
-  const sentence = part => (/[.?!।:]$/.test(part) ? part : part + '.');
-
-  function replySpeech() {
+  // What is read out, line by line. tools/record_voice.py records these same lines.
+  function replyLines() {
     const last = app.thread.findLast(m => m.who === 'sathi');
-    const names = eligibleResults().map(r => sentence(pick(schemeById(r.id).name)));
-    return [leadText(last), ...names, app.question ? t('q_' + app.question) : ''].filter(Boolean).join(' ');
+    const names = eligibleResults().map(r => pick(schemeById(r.id).name));
+    return [leadText(last), ...names, app.question ? t('q_' + app.question) : ''].filter(Boolean);
   }
 
-  function detailSpeech(scheme) {
+  function detailLines(scheme) {
     return [
       pick(scheme.name), pick(scheme.line), ...pick(scheme.benefit), pick(scheme.note),
       t('d_docs'), ...scheme.docs.map(id => pick(SS.documents[id])),
       t('d_steps'), ...pick(scheme.steps)
-    ].map(sentence).join(' ');
+    ];
   }
 
-  function read(which) {
-    const text = which === 'reply' ? replySpeech() : detailSpeech(schemeById(app.openId));
+  async function read(which) {
+    const lines = which === 'reply' ? replyLines() : detailLines(schemeById(app.openId));
     const token = ++app.readToken;
-    const started = SS.voice.speak(text, SS.LANGS[app.lang].speech, () => {
+    app.reading = which;
+    app.noVoice = null;
+    renderListenButtons();
+    // A scheme's details are read whole or not at all: half a list of papers would mislead.
+    const started = await SS.voice.speak(lines, SS.LANGS[app.lang].speech, () => {
       if (token !== app.readToken) return;
       app.reading = null;
       renderListenButtons();
-    });
-    app.reading = started ? which : null;
-    app.noVoice = started ? null : which;
+    }, which === 'detail');
+    if (token !== app.readToken || started) return;
+    app.reading = null;
+    app.noVoice = which;
     renderListenButtons();
   }
 
@@ -543,7 +547,8 @@
       const { prefix: word, values } = CHOICES[field];
       return chips(values.map(v => [t(word + v), v]));
     }
-    if (['pays_tax', 'bpl', 'disability', 'lpg'].includes(field)) return chips([[t('yes'), true], [t('no'), false]]);
+    const yesOrNo = ['pays_tax', 'bpl', 'disability', 'lpg', 'pregnant', 'girl_child', 'lost_earner'];
+    if (yesOrNo.includes(field)) return chips([[t('yes'), true], [t('no'), false]]);
 
     if (field === 'state') {
       const locale = SS.LANGS[app.lang].html;
@@ -671,20 +676,25 @@
     const terms = scheme.money;
     const amount = result.value.amount && money(result.value.amount);
     if (terms.from) return t('amt_pension_range', { from: money(terms.from), amount });
+    if (terms.kind === 'once' && amount) return t('amt_once', { amount });
     const keys = { cash: 'amt_year', loan: 'amt_loan', bizloan: 'amt_bizloan', firstloan: 'amt_first_loan', pension: 'amt_pension', health: 'amt_health', accident: 'amt_accident', life: 'amt_life' };
     if (keys[terms.kind]) return t(keys[terms.kind], { amount });
     return terms.kind === 'crop' ? t('amt_crop') : scheme.stub.map(pick).join(' ');
   }
 
   // The one big figure is cash that comes every year, and nothing else: a loan or
-  // an insurance cover shown that large would read as money in hand.
+  // an insurance cover shown that large would read as money in hand. State pensions
+  // are published by the month, and usually only one pension can be drawn.
+  const isPension = result => schemeById(result.id).cat === 'pension';
+  const perYear = ({ value }) => (value.amount || 0) * (value.kind === 'monthly' ? 12 : value.kind === 'cash' ? 1 : 0);
   const yearlyCash = eligible => eligible
-    .filter(r => r.value.kind === 'cash')
-    .reduce((sum, r) => sum + (r.value.amount || 0), 0);
+    .filter(r => r.value.kind === 'cash' && !isPension(r))
+    .reduce((sum, r) => sum + perYear(r), Math.max(0, ...eligible.filter(isPension).map(perYear)));
 
-  // Which part of the passbook lists a scheme: cash, a pension, free or cheaper things,
-  // or "loans and cover".
-  const passbookPart = kind => (kind === 'cash' || kind === 'pension' ? kind : kind === 'goods' ? 'free' : 'cover');
+  // Which part of the passbook lists a scheme. A pension paid now is apart from one
+  // you pay into, and anything not named here is under "loans and cover".
+  const OWN_PART = { cash: 'cash', once: 'once', study: 'study', house: 'house', pension: 'pension', goods: 'free', savings: 'savings' };
+  const passbookPart = result => (isPension(result) && result.value.kind !== 'pension' ? 'monthly' : OWN_PART[result.value.kind] || 'cover');
 
   const ledger = results => h('dl', { class: 'ledger' }, results.map(result => {
     const scheme = schemeById(result.id);
@@ -719,8 +729,8 @@
     }
     const eligible = eligibleResults();
     const total = yearlyCash(eligible);
-    const parts = { cash: [], pension: [], free: [], cover: [] };
-    for (const result of eligible) parts[passbookPart(result.value.kind)].push(result);
+    const parts = { cash: [], monthly: [], once: [], study: [], house: [], pension: [], free: [], savings: [], cover: [] };
+    for (const result of eligible) parts[passbookPart(result)].push(result);
     const figure = total > 0 && h('strong', {}, money(total));
     show(box,
       h('div', { class: 'statement-head' },
@@ -729,9 +739,10 @@
           ? h('p', { class: 'total' }, figure, h('span', {}, t('pass_year')))
           : h('p', { class: 'sub' }, t(eligible.length ? 'pass_nocash' : 'pass_none'))),
       parts.cash.length > 0 && ledger(parts.cash),
-      ['pension', 'free', 'cover'].map(part => parts[part].length > 0 && h('div', { class: 'ledger-part ' + part },
+      ['monthly', 'once', 'study', 'house', 'pension', 'free', 'savings', 'cover'].map(part => parts[part].length > 0 && h('div', { class: 'ledger-part ' + part },
         h('h3', {}, t('pass_' + part)),
-        ledger(parts[part]))),
+        ledger(parts[part]),
+        part === 'monthly' && parts[part].length > 1 && h('p', { class: 'fine' }, t('pass_one_pension')))),
       eligible.length > 0 && h('p', { class: 'fine' }, t('pass_fine')));
 
     if (total > 0) countUp(figure, app.total, total);
@@ -1048,6 +1059,7 @@
     $('#lang-select').addEventListener('change', event => setLanguage(event.target.value));
 
     $$('[data-mic]').forEach(button => button.addEventListener('click', openListening));
+    document.addEventListener('click', () => SS.voice.prime(), { capture: true });
     $$('form[data-ask]').forEach(form => form.addEventListener('submit', event => {
       event.preventDefault();
       const input = form.querySelector('[data-query]');
