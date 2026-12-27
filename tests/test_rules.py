@@ -31,7 +31,9 @@ class Eligibility(unittest.TestCase):
         self.assertLessEqual({"pm-kisan", "rythu-bharosa", "pmfby", "kcc", "pm-kmy", "apy"}, found["eligible"])
         self.assertIn("annadata-sukhibhava", found["not"])
         self.assertEqual(value(response, "rythu-bharosa"), 24000)
-        self.assertIsNone(response["question"])
+        # The Telangana schemes for poorer families need to know about a ration card.
+        self.assertEqual(response["question"], "bpl")
+        self.assertIsNone(statuses({**profile, "bpl": False, "gender": "man"})[1]["question"])
 
     def test_andhra_farmer(self):
         profile = {"occupation": "farmer", "state": "AP", "land_acres": 3, "pays_tax": False}
@@ -45,7 +47,9 @@ class Eligibility(unittest.TestCase):
         self.assertLessEqual({"pm-svanidhi", "mudra", "pmsby", "pmjjby"}, found["eligible"])
         self.assertIn("apy", found["check"])
         self.assertIn("pm-vishwakarma", found["not"])
-        self.assertEqual(response["question"], "pays_tax")
+        # The state comes first, as many schemes depend on it.
+        self.assertEqual(response["question"], "state")
+        self.assertEqual(statuses({"occupation": "vendor", "age": 30, "state": "KA"})[1]["question"], "pays_tax")
 
     def test_artisan(self):
         found, _ = statuses({"occupation": "artisan", "age": 25})
@@ -75,10 +79,54 @@ class Eligibility(unittest.TestCase):
         states = catalog.state_ids()
         for field, bad in [("age", True), ("age", 0), ("age", 35.5), ("land_acres", -1),
                            ("land_acres", float("nan")), ("state", "XX"), ("occupation", "king"),
-                           ("pays_tax", "no")]:
+                           ("pays_tax", "no"), ("gender", "x"), ("marital", "divorced"),
+                           ("disability", "yes"), ("lpg", 1)]:
             with self.subTest(field=field, value=bad), self.assertRaises(ValueError):
                 clean(field, bad, states)
         self.assertEqual(clean("age", 35.0, states), 35)
+
+
+class StateSchemes(unittest.TestCase):
+    def test_free_bus_travel_is_for_women_in_their_own_state(self):
+        found, _ = statuses({"state": "TS", "gender": "woman"})
+        self.assertIn("ts-free-bus", found["eligible"])
+        self.assertIn("ap-free-bus", found["not"])
+        self.assertIn("ts-free-bus", statuses({"state": "TS", "gender": "man"})[0]["not"])
+        self.assertIn("ap-free-bus", statuses({"state": "AP", "gender": "transgender"})[0]["eligible"])
+
+    def test_gas_schemes_need_a_connection(self):
+        home = {"state": "AP", "bpl": True}
+        self.assertIn("ap-free-gas", statuses(home)[0]["check"])
+        self.assertIn("ap-free-gas", statuses({**home, "lpg": True})[0]["eligible"])
+        self.assertIn("ap-free-gas", statuses({**home, "lpg": False})[0]["not"])
+
+    def test_scholarships_are_only_for_students(self):
+        student = {"occupation": "student", "state": "TS", "age": 20}
+        self.assertIn("ts-scholarship", statuses(student)[0]["check"])
+        self.assertIn("ts-scholarship", statuses({**student, "occupation": "other"})[0]["not"])
+        self.assertIn("ts-scholarship", statuses({**student, "age": 35})[0]["not"])
+
+    def test_who_can_get_a_state_pension(self):
+        def status_of(scheme_id, **details):
+            found, _ = statuses({"occupation": "farmer", "bpl": True, "disability": False, **details})
+            return next(status for status, ids in found.items() if scheme_id in ids)
+
+        ts = {"state": "TS"}
+        self.assertEqual(status_of("ts-cheyutha", **ts, age=30, gender="woman", marital="widowed"), "check")
+        self.assertEqual(status_of("ts-cheyutha", **ts, age=40, gender="man"), "not")
+        self.assertEqual(status_of("ts-cheyutha", **ts, age=40, gender="man", disability=True), "check")
+        # Never promised, even at 70: the office has limits the app does not ask about.
+        self.assertEqual(status_of("ts-cheyutha", **ts, age=70), "check")
+        ap = {"state": "AP"}
+        self.assertEqual(status_of("ap-ntr-bharosa", **ap, age=59, gender="man"), "not")
+        self.assertEqual(status_of("ap-ntr-bharosa", **ap, age=31, gender="woman", marital="single"), "check")
+        self.assertEqual(status_of("ap-ntr-bharosa", **ap, age=29, gender="woman", marital="single"), "not")
+
+    def test_without_a_ration_card_the_office_decides_on_the_food_card(self):
+        self.assertIn("ts-food-card", statuses({"state": "TS", "bpl": True})[0]["eligible"])
+        found, response = statuses({"state": "TS", "bpl": False, "occupation": "other", "gender": "man"})
+        self.assertIn("ts-food-card", found["check"])
+        self.assertNotEqual(response["question"], "bpl")
 
 
 class SchemeData(unittest.TestCase):

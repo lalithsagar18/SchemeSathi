@@ -2,30 +2,88 @@
 
 A profile is a dict with any of these keys:
 
-    occupation  "farmer" | "vendor" | "artisan" | "other"
+    occupation  "farmer" | "vendor" | "artisan" | "student" | "other"
     state       two-letter code, such as "TS"
     land_acres  farm land in the person's own name
     age         years
     pays_tax    pays income tax
     bpl         family has a BPL ration card
+    gender      "woman" | "man" | "transgender"
+    marital     "married" | "widowed" | "single"
+    disability  has a disability certificate of 40% or more
+    lpg         the home has a cooking gas connection
 
 Each check of a scheme passes, fails, or is unknown until the person says more.
 """
 
 import math
 
-FIELDS = ("occupation", "state", "land_acres", "age", "pays_tax", "bpl")
-OCCUPATIONS = ("farmer", "vendor", "artisan", "other")
+FIELDS = ("occupation", "state", "land_acres", "age", "pays_tax", "bpl",
+          "gender", "marital", "disability", "lpg")
+OCCUPATIONS = ("farmer", "vendor", "artisan", "student", "other")
+GENDERS = ("woman", "man", "transgender")
+MARITAL = ("married", "widowed", "single")
 
 TWO_HECTARES_IN_ACRES = 4.95
 QUESTION_ORDER = FIELDS
 
-# rule id -> (the detail it needs, the test once that detail is known)
+
+def _first_missing(profile, *fields):
+    return next((field for field in fields if profile.get(field) is None), None)
+
+
+def _card_limits(profile):
+    """A ration card holder is within the limits. Anyone else may still be, and can apply."""
+    if profile.get("bpl") is True:
+        return "pass", None
+    return "unknown", "bpl" if profile.get("bpl") is None else None
+
+
+def _office_checks(_profile):
+    """A limit the app does not ask about, so only the office can say."""
+    return "unknown", None
+
+
+def _pension_ts(profile):
+    """Cheyutha: from 57, with a disability, or a widow or single woman from 18."""
+    age, gender, marital = (profile.get(field) for field in ("age", "gender", "marital"))
+    if profile.get("disability") is True or (age is not None and age >= 57):
+        return "pass", None
+    alone = gender in (None, "woman") and marital in (None, "widowed", "single") and (age is None or age >= 18)
+    if alone and None not in (age, gender, marital):
+        return "pass", None
+    missing = _first_missing(profile, "age", *(("gender", "marital") if alone else ()), "disability")
+    # Weavers and toddy tappers qualify above 50: the office has to check the work.
+    trade = age is not None and age > 50 and profile.get("occupation") in (None, "artisan", "other")
+    return ("unknown", missing) if missing or trade else ("fail", None)
+
+
+def _pension_ap(profile):
+    """NTR Bharosa: from 60, with a disability, a widow, a single woman or transgender."""
+    age, gender, marital = (profile.get(field) for field in ("age", "gender", "marital"))
+    if profile.get("disability") is True or (age is not None and age >= 60):
+        return "pass", None
+    if gender == "transgender" and age is not None and age >= 18:
+        return "pass", None
+    woman = gender in (None, "woman")
+    widow = woman and marital in (None, "widowed") and (age is None or age >= 18)
+    single = woman and marital in (None, "single") and (age is None or age >= 30)
+    if (widow or single) and None not in (age, gender, marital):
+        return "pass", None
+    missing = _first_missing(profile, "age", "gender", *(("marital",) if widow or single else ()), "disability")
+    # Weavers, fishermen, tappers and cobblers have their own ages, all above 40.
+    trade = age is not None and age > 40 and profile.get("occupation") in (None, "artisan", "other")
+    return ("unknown", missing) if missing or trade else ("fail", None)
+
+
+# rule id -> (the detail it needs, the test once that detail is known), or
+# (None, a test of the whole profile that returns the state and the detail to ask for)
 RULES = {
     "farmer": ("occupation", lambda p: p["occupation"] == "farmer"),
     "vendor": ("occupation", lambda p: p["occupation"] == "vendor"),
     "artisan": ("occupation", lambda p: p["occupation"] == "artisan"),
     "business": ("occupation", lambda p: p["occupation"] in ("vendor", "artisan")),
+    "student": ("occupation", lambda p: p["occupation"] == "student"),
     "owns_land": ("land_acres", lambda p: p["land_acres"] > 0),
     "small_land": ("land_acres", lambda p: p["land_acres"] <= TWO_HECTARES_IN_ACRES),
     "state_ts": ("state", lambda p: p["state"] == "TS"),
@@ -35,8 +93,17 @@ RULES = {
     "age_18_50": ("age", lambda p: 18 <= p["age"] <= 50),
     "age_18_70": ("age", lambda p: 18 <= p["age"] <= 70),
     "age_60": ("age", lambda p: p["age"] >= 60),
+    "age_up_to_34": ("age", lambda p: p["age"] <= 34),
     "no_tax": ("pays_tax", lambda p: p["pays_tax"] is False),
     "bpl": ("bpl", lambda p: p["bpl"] is True),
+    "woman": ("gender", lambda p: p["gender"] in ("woman", "transgender")),
+    "lpg": ("lpg", lambda p: p["lpg"] is True),
+    "card_limits": (None, _card_limits),
+    "pension_ts": (None, _pension_ts),
+    "pension_ap": (None, _pension_ap),
+    "confirm_pension": (None, _office_checks),
+    "confirm_house": (None, _office_checks),
+    "confirm_student": (None, _office_checks),
 }
 
 
@@ -51,7 +118,11 @@ def clean(field, value, states):
         return value
     if field == "age" and number and value == int(value) and 1 <= value <= 120:
         return int(value)
-    if field in ("pays_tax", "bpl") and isinstance(value, bool):
+    if field == "gender" and value in GENDERS:
+        return value
+    if field == "marital" and value in MARITAL:
+        return value
+    if field in ("pays_tax", "bpl", "disability", "lpg") and isinstance(value, bool):
         return value
     raise ValueError(f"{field} has a value that cannot be used")
 
@@ -68,7 +139,9 @@ def _check(scheme, profile):
                 checks.append({"id": "secc", "state": "unknown", "field": "age" if age is None else None})
             continue
         field, test = RULES[rule_id]
-        if profile.get(field) is None:
+        if field is None:
+            state, field = test(profile)
+        elif profile.get(field) is None:
             state = "unknown"
         else:
             state = "pass" if test(profile) else "fail"

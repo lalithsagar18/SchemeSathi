@@ -8,7 +8,13 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const ISSUES = 'https://github.com/lalithsagar18/SchemeSathi/issues/new';
 
-  const FIELDS = ['occupation', 'state', 'land_acres', 'age', 'pays_tax', 'bpl'];
+  const FIELDS = ['occupation', 'state', 'land_acres', 'age', 'pays_tax', 'bpl', 'gender', 'marital', 'disability', 'lpg'];
+  // Questions answered by tapping one word. The rest are yes or no.
+  const CHOICES = {
+    occupation: { prefix: 'occ_', values: ['farmer', 'vendor', 'artisan', 'student', 'other'] },
+    gender: { prefix: 'g_', values: ['woman', 'man', 'transgender'] },
+    marital: { prefix: 'm_', values: ['married', 'widowed', 'single'] }
+  };
   // iPhones and iPads: voice is Safari's there, and other browsers often cannot use it.
   const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const BROWSER = IOS ? 'Safari' : 'Chrome';
@@ -105,6 +111,11 @@
     health: '<path d="M12 21s-8.5-5.2-8.5-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.8C20.500 15.800 12 21 12 21Z"/><path d="M12 10v6M9 13h6"/>',
     accident: '<path d="M12 3l8 3v5.5c0 5-3.4 8.2-8 9.500-4.600-1.300-8-4.500-8-9.500V6z"/><path d="m8.5 12 2.5 2.5 4.500-5"/>',
     vendor: '<path d="M3 9l1.800-5h14.400L21 9M3 9h18a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 12.500V21h14v-8.500M10 21v-5h4v5"/>',
+    bus: '<path d="M5 17V6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v11M5 11h14M5 17h14M8 17v3M16 17v3M8.500 14h.01M15.500 14h.01"/>',
+    gas: '<path d="M9 6V3h6v3M7 9a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2ZM7 11h10M7 17h10"/>',
+    food: '<path d="M3 11h18a9 9 0 0 1-9 9 9 9 0 0 1-9-9ZM8 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4M9 20h6"/>',
+    house: '<path d="m3 11 9-8 9 8M5 9.500V21h14V9.500M10 21v-6h4v6"/>',
+    study: '<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2.500 9 2.500 12 0v-5M22 9v6"/>',
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9S14.6 18.4 12 21c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3Z"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
     craft: '<path d="M14.700 6.300a1 1 0 0 0 0 1.400l1.600 1.600a1 1 0 0 0 1.400 0l3.800-3.800a6 6 0 0 1-7.900 7.900l-6.900 6.900a2.100 2.100 0 0 1-3-3l6.900-6.900a6 6 0 0 1 7.900-7.900z"/>'
@@ -124,7 +135,7 @@
   }
 
   function valueLabel(field, value) {
-    if (field === 'occupation') return t('occ_' + value);
+    if (CHOICES[field]) return t(CHOICES[field].prefix + value);
     if (field === 'state') return pick(stateById(value));
     if (field === 'age') return t('years_n', { n: value });
     if (field === 'land_acres') {
@@ -528,8 +539,11 @@
       control,
       h('button', { type: 'submit', class: 'primary' }, t('save')));
 
-    if (field === 'occupation') return chips(['farmer', 'vendor', 'artisan', 'other'].map(v => [t('occ_' + v), v]));
-    if (field === 'pays_tax' || field === 'bpl') return chips([[t('yes'), true], [t('no'), false]]);
+    if (CHOICES[field]) {
+      const { prefix: word, values } = CHOICES[field];
+      return chips(values.map(v => [t(word + v), v]));
+    }
+    if (['pays_tax', 'bpl', 'disability', 'lpg'].includes(field)) return chips([[t('yes'), true], [t('no'), false]]);
 
     if (field === 'state') {
       const locale = SS.LANGS[app.lang].html;
@@ -571,6 +585,8 @@
         app.editing = app.editing === field ? null : field;
         renderProfile();
         $(`[data-change="${field}"]`).focus();
+        // With many details the question can open out of sight on a phone.
+        $('#profile .editor')?.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
       }
     }, label);
 
@@ -651,11 +667,13 @@
 
   /* ---------- rendering: passbook, tickets and papers ---------- */
 
-  function worth({ money: terms }, result) {
+  function worth(scheme, result) {
+    const terms = scheme.money;
     const amount = result.value.amount && money(result.value.amount);
     if (terms.from) return t('amt_pension_range', { from: money(terms.from), amount });
     const keys = { cash: 'amt_year', loan: 'amt_loan', bizloan: 'amt_bizloan', firstloan: 'amt_first_loan', pension: 'amt_pension', health: 'amt_health', accident: 'amt_accident', life: 'amt_life' };
-    return keys[terms.kind] ? t(keys[terms.kind], { amount }) : t('amt_crop');
+    if (keys[terms.kind]) return t(keys[terms.kind], { amount });
+    return terms.kind === 'crop' ? t('amt_crop') : scheme.stub.map(pick).join(' ');
   }
 
   // The one big figure is cash that comes every year, and nothing else: a loan or
@@ -664,8 +682,9 @@
     .filter(r => r.value.kind === 'cash')
     .reduce((sum, r) => sum + (r.value.amount || 0), 0);
 
-  // Which part of the passbook lists a scheme: cash, a pension, or "loans and cover".
-  const passbookPart = kind => (kind === 'cash' || kind === 'pension' ? kind : 'cover');
+  // Which part of the passbook lists a scheme: cash, a pension, free or cheaper things,
+  // or "loans and cover".
+  const passbookPart = kind => (kind === 'cash' || kind === 'pension' ? kind : kind === 'goods' ? 'free' : 'cover');
 
   const ledger = results => h('dl', { class: 'ledger' }, results.map(result => {
     const scheme = schemeById(result.id);
@@ -700,7 +719,7 @@
     }
     const eligible = eligibleResults();
     const total = yearlyCash(eligible);
-    const parts = { cash: [], pension: [], cover: [] };
+    const parts = { cash: [], pension: [], free: [], cover: [] };
     for (const result of eligible) parts[passbookPart(result.value.kind)].push(result);
     const figure = total > 0 && h('strong', {}, money(total));
     show(box,
@@ -710,7 +729,7 @@
           ? h('p', { class: 'total' }, figure, h('span', {}, t('pass_year')))
           : h('p', { class: 'sub' }, t(eligible.length ? 'pass_nocash' : 'pass_none'))),
       parts.cash.length > 0 && ledger(parts.cash),
-      ['pension', 'cover'].map(part => parts[part].length > 0 && h('div', { class: 'ledger-part ' + part },
+      ['pension', 'free', 'cover'].map(part => parts[part].length > 0 && h('div', { class: 'ledger-part ' + part },
         h('h3', {}, t('pass_' + part)),
         ledger(parts[part]))),
       eligible.length > 0 && h('p', { class: 'fine' }, t('pass_fine')));
@@ -774,7 +793,7 @@
         h('span', { class: 'ticket-line' }, pick(scheme.line)),
         why && h('span', { class: 'ticket-why' }, why),
         h('span', { class: 'ticket-foot' },
-          h('span', { class: 'ticket-meta' }, t('meta', { docs: scheme.docs.length, steps: pick(scheme.steps).length })),
+          h('span', { class: 'ticket-meta' }, t(scheme.docs.length === 1 ? 'meta_one' : 'meta', { docs: scheme.docs.length, steps: pick(scheme.steps).length })),
           stamp(result.status)))),
     open && h('div', { class: 'ticket-actions' }, target
       ? applyLink(target, scheme)

@@ -45,7 +45,7 @@ class Api(unittest.TestCase):
     def test_schemes(self):
         status, headers, data = call("GET", "/api/schemes")
         self.assertEqual(status, 200)
-        self.assertEqual(len(data["schemes"]), 14)
+        self.assertEqual(len(data["schemes"]), 26)
         self.assertEqual(set(data), {"checked_on", "documents", "states", "schemes"})
         self.assertEqual(headers["Cache-Control"], "public, max-age=300")
 
@@ -62,6 +62,11 @@ class Api(unittest.TestCase):
         self.assertEqual(third["question"], "age")
         self.assertEqual(headers["Cache-Control"], "no-store")
 
+    def test_an_answer_to_a_new_question(self):
+        status, _, data = call("POST", "/api/ask", {"text": "woman", "profile": {"state": "TS"}, "pending": "gender"})
+        self.assertEqual((status, data["profile"]), (200, {"state": "TS", "gender": "woman"}))
+        self.assertEqual({r["id"]: r["status"] for r in data["results"]}["ts-free-bus"], "eligible")
+
     def test_requests_that_are_refused(self):
         refused = [
             ("POST", "/api/ask", b"not json", 400),
@@ -72,6 +77,7 @@ class Api(unittest.TestCase):
             ("POST", "/api/ask", {"text": "hi", "pending": "salary"}, 400),
             ("POST", "/api/match", {"profile": {"age": "old"}}, 400),
             ("POST", "/api/match", {"profile": [1]}, 400),
+            ("POST", "/api/match", {"profile": {"gender": "queen"}}, 400),
             ("POST", "/api/match", {"profile": {}, "skipped": "age"}, 400),
             ("POST", "/api/match", b" " * (MAX_BODY + 1), 413),
             ("GET", "/api/ask", None, 405),

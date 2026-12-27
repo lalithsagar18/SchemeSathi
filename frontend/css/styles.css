@@ -864,6 +864,11 @@ body[data-view="results"] #dock-mic { view-transition-name: sun; }
 .cat-pension, .cat-oldage { --cat: #6a2a92; }
 .cat-health { --cat: #0b6c7c; }
 .cat-accident { --cat: #232f8a; }
+.cat-bus { --cat: #1859a9; }
+.cat-gas { --cat: #9c2f2f; }
+.cat-food { --cat: #7a5c00; }
+.cat-house { --cat: #5b4636; }
+.cat-study { --cat: #34495e; }
 
 /* ---------- workspace: papers ---------- */
 
@@ -1148,6 +1153,9 @@ body[data-view="results"] #dock-mic { view-transition-name: sun; }
   .sun:not(.small) { width: 128px; height: 128px; }
   .sun:not(.small) svg { width: 50px; height: 50px; }
   .ripple { width: 128px; height: 128px; }
+  /* Room for the conversation once many details are known. Touch screens keep the larger tags. */
+  .profile { gap: 4px; padding: 8px 14px; }
+  .tag { min-height: 30px; padding: 0 9px; font-size: 0.9rem; }
 }
 
 /* ---------- the opening: night, then the sun comes up and the languages gather round ---------- */
@@ -1183,6 +1191,10 @@ body[data-view="results"] #dock-mic { view-transition-name: sun; }
   .chat { position: static; height: auto; min-height: 0; }
   .thread { overflow: visible; }
   .thread .past { display: none; } /* phones show only the latest exchange */
+  /* One swipeable row, so ten details do not push the conversation off the screen. */
+  .profile:not(:has(.editor)) { flex-wrap: nowrap; overflow-x: auto; }
+  .profile:not(:has(.editor)) > * { flex: none; }
+  .editor { scroll-margin-bottom: 100px; } /* clear of the dock */
   .scene { height: clamp(200px, 32vw, 300px); }
   .see-schemes { display: inline-flex !important; }
   .dock {

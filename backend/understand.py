@@ -219,6 +219,108 @@ SAYS_YES = _words(
 )
 _CLAUSE = _words(r"[.,;!?।]|\band\b| और | మరియు | ಮತ್ತು | மற்றும் | കൂടാതെ ")
 
+# "My mother is a widow" says nothing about the speaker.
+RELATIVE = _words(
+    r"\b(?:mother|mom|mum|mummy|father|dad|daddy|wife|husband|son|daughter|brother|sister|grand[a-z]*"
+    r"|aunt|uncle|friend|neighbou?r)(?:'s)?\b"
+    rf"|{_HI}(?:मां|माँ|माता|पिता|पापा|पत्नी|बीवी|पति|बेटा|बेटे|बेटी|भाई|बहन|दादा|दादी|नाना|नानी|दोस्त|पडोसी)"
+    rf"|{_TE}(?:అమ్మ(?![\u0c3e-\u0c4d])|తల్లి|నాన్న|తండ్రి|భార్య|భర్త|కొడుకు|కూతురు|కుమారు|కుమార్తె|అన్నయ్య|తమ్ముడ|అక్క|చెల్లి|స్నేహిత)"
+    rf"|{_KN}(?:ಅಮ್ಮ(?![\u0cbe-\u0ccd])|ತಾಯಿ|ಅಪ್ಪ(?![\u0cbe-\u0ccd])|ತಂದೆ|ಹೆಂಡತಿ|ಪತ್ನಿ|ಗಂಡ(?![\u0cb8])|ಪತಿ|ಮಗ(?![\u0c80-\u0cff])|ಮಗನ|ಮಗಳ|ಅಣ್ಣ|ಅಕ್ಕ|ತಂಗಿ|ಸ್ನೇಹಿತ)"
+    rf"|{_TA}(?:அம்மா|தாய்|அப்பா|தந்தை|மனைவி|கணவ|மகன்|மகள்|பையன்|அண்ண|தம்பி|அக்கா|தங்கை|நண்ப)"
+    rf"|{_ML}(?:അമ്മ(?![\u0d3e-\u0d4c])|അച്ഛ|ഉമ്മ|ഭാര്യ|ഭർത്താ|മകൻ|മകൾ|മകന|മകള|സഹോദര|ചേട്ട|ചേച്ചി|അനിയ|സുഹൃത്ത)"
+)
+STUDENT = _words(
+    r"\bstudent\b|\bi(?: am|'m) (?:now )?studying\b|\bi study\b"
+    rf"|{_HI}(?:विद्यार्थी|छात्र|पढता हूं|पढती हूं|पढाई कर)"
+    rf"|{_TE}(?:విద్యార్థి|స్టూడెంట్|చదువుతున్నా|చదువుకుంటున్నా)"
+    rf"|{_KN}(?:ವಿದ್ಯಾರ್ಥಿ|ಸ್ಟೂಡೆಂಟ್|ಓದುತ್ತಿದ್ದೇನೆ|ಓದುತ್ತಿದ್ದೀನಿ|ಓದ್ತಿದ್ದೀನಿ|ಓದ್ತಾ ಇದ್ದೀನಿ)"
+    rf"|{_TA}(?:மாணவ|ஸ்டூடண்ட|ஸ்டூடெண்ட|படிக்கிறேன்|படிச்சிட்டு)"
+    rf"|{_ML}(?:വിദ്യാർത്ഥി|വിദ്യാർഥി|സ്റ്റുഡന്റ|പഠിക്കുകയാണ്|പഠിക്കുന്നു)"
+)
+TRANSGENDER = _words(
+    r"trans[- ]?gender|ट्रांसजेंडर|किन्नर|ట్రాన్స్జెండర్|హిజ్రా|ಟ್ರಾನ್ಸ್ ?ಜೆಂಡರ್|ತೃತೀಯ ?ಲಿಂಗ"
+    r"|திருநங்கை|திருநம்பி|ട്രാൻസ് ?ജെൻഡർ"
+)
+WOMAN = _words(
+    r"\b(?:woman|female|housewife|home ?maker|lady|girl)\b"
+    rf"|{_HI}(?:महिला|औरत|स्त्री|गृहिणी|लडकी)"
+    rf"|{_TE}(?:మహిళ|స్త్రీ|ఆడవా|ఆడ మనిషి|ఆడపిల్ల|గృహిణి)"
+    rf"|{_KN}(?:ಮಹಿಳೆ|ಮಹಿಳಾ|ಹೆಂಗಸ|ಗೃಹಿಣಿ|ಹುಡುಗಿ)"
+    rf"|{_TA}(?:பெண்(?!ஷ)|பொண்ணு|மகளிர்|இல்லத்தரசி)"
+    rf"|{_ML}(?:സ്ത്രീ|വനിത|വീട്ടമ്മ|പെൺ)"
+)
+MAN = _words(
+    r"\bi(?: am|'m) (?:a )?(?:man|boy|gentleman)\b|\bmale\b"
+    rf"|{_HI}(?:पुरुष|मैं (?:एक )?आदमी)"
+    rf"|{_TE}(?:పురుషు|మగవా|మగ మనిషి|మగాడి)"
+    rf"|{_KN}(?:ಪುರುಷ|ಗಂಡಸ)"
+    rf"|{_TA}(?:ஆண்(?![\u0b80-\u0bff])|ஆம்பள)"
+    rf"|{_ML}പുരുഷ"
+)
+# A one-word answer to "are you a woman or a man?"
+WOMAN_REPLY = _words(
+    r"\b(?:woman|female|girl|lady)\b|महिला|औरत|स्त्री|लडकी|ఆడ(?![\u0c00-\u0c7f])|స్త్రీ|మహిళ|ಹೆಣ್ಣು|ಮಹಿಳೆ|பெண்|സ്ത്രീ|പെണ്ണ്"
+)
+MAN_REPLY = _words(
+    r"\b(?:man|male|boy|gent)\b|पुरुष|आदमी|పురుష|మగ|ಪುರುಷ|ಗಂಡು|ಗಂಡಸ|ஆண்(?![\u0b80-\u0bff])|ஆம்பள|പുരുഷ|ആണാണ്"
+)
+# These say "no" or "not" in themselves, so a death is never read as a negation.
+HUSBAND_DIED = _words(
+    r"husband (?:has |had )?(?:died|passed|expired|is no more|is dead)|lost my husband"
+    r"|पति (?:का |की )?(?:देहांत|निधन|मौत|मृत्यु)|पति (?:गुजर|नहीं रहे)"
+    r"|భర్త (?:చనిపోయ|లేరు|లేడు|మరణించ|కాలం చేశ)"
+    r"|ಗಂಡ (?:ತೀರಿಕೊಂಡ|ತೀರಿ ?ಹೋ|ಸತ್ತ|ಇಲ್ಲ(?![\u0cbf-\u0ccd]))|ಪತಿ (?:ನಿಧನ|ತೀರಿ)"
+    r"|(?:கணவர்|கணவன்|வீட்டுக்காரர்) (?:இறந்த|இறந்துட்ட|தவறிட்ட|காலமா|இல்ல(?![\u0b80-\u0bff]))"
+    r"|ഭർത്താവ് (?:മരിച്ച|മരണപ്പെട്ട|ഇല്ല(?!ം))"
+)
+WIFE_DIED = _words(r"wife (?:has |had )?(?:died|passed|expired|is no more|is dead)|lost my wife")
+WIDOW = _words(r"\bwidow(?:ed)?\b|विधवा|వితంతు|ವಿಧವೆ|விதவை|கைம்பெண்|വിധവ")
+WIDOWER = _words(r"\bwidower\b|विधुर|ವಿಧುರ|വിഭാര്യ|വിധുരൻ")
+SINGLE = _words(
+    r"\bunmarried\b|\bsingle (?:woman|mother|lady|girl|man)\b|\bi(?: am|'m) (?:still )?single\b"
+    r"|\bdivorce[de]?\b|\bseparated\b|\bdeserted\b"
+    r"|अविवाहित|तलाकशुदा|कुंवार|अकेली (?:महिला|औरत)"
+    r"|అవివాహిత|విడాకులు|పెళ్లి కాలేదు|పెళ్ళి కాలేదు|ఒంటరి (?:మహిళ|ఆడ)"
+    r"|ಅವಿವಾಹಿತ|ವಿಚ್ಛೇದ|ಮದುವೆ ?ಯಾಗಿಲ್ಲ|ಮದುವೆ ಆಗಿಲ್ಲ|ಒಂಟಿ ಮಹಿಳೆ"
+    r"|திருமணமாகாத|திருமணம் ஆகல|கல்யாணம் ஆகல|விவாகரத்து"
+    r"|അവിവാഹിത|വിവാഹമോചി|വിവാഹം കഴിച്ചിട്ടില്ല|കല്യാണം കഴിച്ചിട്ടില്ല"
+)
+MARRIED = _words(
+    r"\bmarried\b"
+    rf"|{_HI}(?:विवाहित|शादीशुदा)"
+    rf"|{_TE}(?:వివాహిత|పెళ్లయ|పెళ్ళయ|పెళ్లి అయ)"
+    rf"|{_KN}(?:ವಿವಾಹಿತ|ಮದುವೆಯಾಗಿ|ಮದುವೆ ಆಗಿ)"
+    rf"|{_TA}(?:திருமணமான|திருமணம் ஆன|கல்யாணம் ஆ(?:ச்சு|ன))"
+    rf"|{_ML}(?:വിവാഹിത|വിവാഹം കഴിഞ്ഞ|കല്യാണം കഴിഞ്ഞ)"
+)
+DISABLED = _words(
+    r"\b(?:disabled|disability|handicapped|differently[- ]abled|blind|deaf|sadarem|udid)\b"
+    r"|दिव्यांग|विकलांग|दृष्टिहीन|नेत्रहीन"
+    r"|వికలాంగ|దివ్యాంగ|అంగవైకల్య|వైకల్యం"
+    r"|ಅಂಗವಿಕಲ|ವಿಕಲಚೇತನ|ಅಂಗವೈಕಲ್ಯ"
+    r"|மாற்றுத் ?திறன|ஊனமுற்ற|ஊனம்"
+    r"|ഭിന്നശേഷി|വികലാംഗ|അംഗവൈകല്യ"
+)
+GAS = _words(
+    r"\b(?:lpg|cooking gas|gas (?:connection|cylinder|stove))\b"
+    r"|गैस (?:कनेक्शन|सिलेंडर|चूल्हा)|एलपीजी"
+    r"|గ్యాస్ (?:కనెక్షన్|సిలిండర్|బండ|పొయ్యి)|ఎల్పీజీ|ఎల్పిజి"
+    r"|ಗ್ಯಾಸ್ (?:ಕನೆಕ್ಷನ್|ಸಿಲಿಂಡರ್|ಒಲೆ)|ಎಲ್ಪಿಜಿ"
+    r"|(?:கேஸ்|எரிவாயு) (?:இணைப்பு|கனெக்ஷன்|சிலிண்டர்|அடுப்பு)|எல்பிஜி"
+    r"|ഗ്യാസ് (?:കണക്ഷൻ|സിലിണ്ടർ|അടുപ്പ്)|എൽപിജി"
+)
+# Asking about a gas scheme is not the same as having a connection.
+HAVE = _words(
+    r"\b(?:have|has|got|having)\b|हमारे पास|मेरे पास|कनेक्शन है|सिलेंडर है"
+    r"|ఉంది|ಇದೆ|இருக்கு|உள்ளது|உண்டு|ഉണ്ട്"
+)
+# "I have a ration card and a gas connection": the "have" is said once for the whole list.
+LISTED_GAS = _words(
+    r"^\s*(?:also )?(?:(?:a|an|one|the|our|my) )?(?:cooking )?(?:lpg|gas)(?: (?:connection|cylinder|stove))?"
+    r"(?: too| also| as well)?\s*$"
+)
+_SENTENCE = _words(r"[.;!?।]")
+
 # Big towns and districts of the two Telugu states, where state schemes differ.
 PLACES = {
     "TS": [
@@ -357,13 +459,87 @@ def _short_reply(text, pending, found):
             found["land_acres"] = _tidy(float(number[0]))
         elif SAYS_NO.search(text) or NEGATION.search(text) or re.search(r"\b(?:none|nothing|zero)\b", text):
             found["land_acres"] = 0
-    elif pending in ("pays_tax", "bpl"):
+    elif pending in ("pays_tax", "bpl", "disability", "lpg"):
         if SAYS_NO.search(text) or NEGATION.search(text):
             found[pending] = False
         elif SAYS_YES.search(text):
             found[pending] = True
+    elif pending == "gender":
+        replies = (("transgender", TRANSGENDER), ("woman", WOMAN_REPLY), ("man", MAN_REPLY))
+        answer = next((value for value, pattern in replies if pattern.search(text)), None)
+        if answer:
+            found["gender"] = answer
+    elif pending == "marital":
+        replies = (("widowed", WIDOW), ("widowed", WIDOWER), ("single", SINGLE), ("married", MARRIED),
+                   ("single", re.compile(r"\bsingle\b|अकेल|ఒంటరి|ಒಂಟಿ|தனியா|ഒറ്റയ്ക്ക")))
+        answer = next((value for value, pattern in replies if pattern.search(text)), None)
+        if answer:
+            found["marital"] = answer
     elif pending == "occupation" and not found:
         found["occupation"] = "other"
+
+
+def _own_clause(text, pattern):
+    """A part of the sentence that mentions something about the speaker, not about a relative."""
+    return next((clause for clause in _CLAUSE.split(text)
+                 if pattern.search(clause) and not RELATIVE.search(clause)), None)
+
+
+def _says(text, pattern):
+    """Whether the speaker says this of themself, without denying it or being unsure."""
+    clause = _own_clause(text, pattern)
+    if not clause or UNSURE.search(clause):
+        return False
+    return not NEGATION.search(pattern.sub(" ", clause))
+
+
+def _listed_after_have(text):
+    """Whether a gas connection is one item in a list of things the speaker has."""
+    for sentence in _SENTENCE.split(text):
+        clauses = _CLAUSE.split(sentence)
+        for index in range(1, len(clauses)):
+            if LISTED_GAS.search(clauses[index]):
+                first = " ".join(clauses[:index])
+                return bool(HAVE.search(first)) and not (NEGATION.search(first) or RELATIVE.search(first))
+    return False
+
+
+def _personal(text):
+    """Gender, marital status, disability and a gas connection, where the sentence states them."""
+    found = {}
+    if _says(text, TRANSGENDER):
+        found["gender"] = "transgender"
+    elif _says(text, WOMAN):
+        found["gender"] = "woman"
+    elif _says(text, MAN):
+        found["gender"] = "man"
+
+    if HUSBAND_DIED.search(text):
+        found.update(gender="woman", marital="widowed")
+    elif WIFE_DIED.search(text):
+        found.update(gender="man", marital="widowed")
+    elif _says(text, WIDOW):
+        found.update(gender="woman", marital="widowed")
+    elif _says(text, WIDOWER):
+        found.update(gender="man", marital="widowed")
+    elif _says(text, SINGLE):
+        found["marital"] = "single"
+    elif _says(text, MARRIED):
+        found["marital"] = "married"
+    elif _own_clause(text, MARRIED) and NEGATION.search(_own_clause(text, MARRIED)):
+        found["marital"] = "single"
+
+    clause = _own_clause(text, DISABLED)
+    if clause and not UNSURE.search(clause):
+        found["disability"] = not NEGATION.search(DISABLED.sub(" ", clause))
+
+    clause = _clause_about(text, GAS)
+    if clause and not UNSURE.search(clause):
+        if NEGATION.search(clause):
+            found["lpg"] = False
+        elif HAVE.search(clause) or _listed_after_have(text):
+            found["lpg"] = True
+    return found
 
 
 def understand(sentence, states, pending=None):
@@ -373,7 +549,9 @@ def understand(sentence, states, pending=None):
 
     rest = NOT_FARMER.sub(" ", text)
     not_farmer = rest != text
-    if not not_farmer and FARMER.search(rest):
+    if _says(text, STUDENT):  # a farmer's child who is studying is asking as a student
+        found["occupation"] = "student"
+    elif not not_farmer and FARMER.search(rest):
         found["occupation"] = "farmer"
     elif ARTISAN.search(rest):
         found["occupation"] = "artisan"
@@ -398,6 +576,8 @@ def understand(sentence, states, pending=None):
         clause = _clause_about(text, pattern)
         if clause and not UNSURE.search(clause):
             found[field] = not NEGATION.search(clause)
+
+    found.update(_personal(text))
 
     if pending and pending not in found:
         _short_reply(text, pending, found)

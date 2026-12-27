@@ -6,6 +6,9 @@ keep ready and where to apply.
 
 **Live site: <https://scheme-sathi-ashen-tau.vercel.app>** (use Chrome to speak to it)
 
+It covers 26 schemes: central ones, and Telangana's and Andhra Pradesh's own pensions, health cover,
+free bus travel, cooking gas, rice, housing and scholarships.
+
 It is an independent guide, not a government service. It never asks for Aadhaar or bank numbers.
 
 ![The opening screen on a computer: the sun over the fields is the microphone, with the six languages around it](docs/desktop.png)
@@ -18,7 +21,9 @@ The GIF was recorded with a stand-in microphone that "hears" one fixed sentence.
 
 ## What it does
 
-- Listens to one or two sentences and picks out work, state, land, age, income tax and ration card.
+- Listens to one or two sentences and picks out work, state, land, age, income tax and ration card, and,
+  where you say them, gender, marital status, disability and a cooking gas connection.
+- Asks only what could change the answer. Every question can be skipped.
 - Shows the schemes you likely qualify for, those that need one more check, and why.
 - Adds up yearly cash in a "benefit passbook". Loans and insurance cover are listed apart, never as cash.
 - Lists the papers to carry, to print or send on WhatsApp.
@@ -47,7 +52,7 @@ python -m unittest
 ```text
 you speak or type  ->  browser (speech to text)  ->  POST /api/ask
                                                         |
-                     understand.py picks out occupation, state, land, age, tax, ration card
+                     understand.py picks out the details you stated (work, state, land, age ...)
                                                         |
                      rules.py checks every scheme's rules and picks the next question
                                                         |
@@ -59,7 +64,7 @@ Fixed rules in `backend/rules.py` decide who qualifies. No AI model decides that
 | Folder | What is in it |
 |---|---|
 | `frontend/` | The website: plain HTML, CSS and JavaScript, with its own copy of the Anek fonts |
-| `backend/` | The API, the eligibility rules, sentence understanding and `catalog.json` (14 schemes) |
+| `backend/` | The API, the eligibility rules, sentence understanding and `catalog.json` (26 schemes) |
 | `api/` | The entry point Vercel uses |
 | `tests/` | Rules, catalog, understanding, API, security header and the optional Claude step |
 
@@ -73,7 +78,8 @@ Fixed rules in `backend/rules.py` decide who qualifies. No AI model decides that
 | `POST /api/match` | `{ profile, skipped }` | `{ profile, results, question }` |
 
 ```text
-profile   { occupation, state, land_acres, age, pays_tax, bpl }   all optional
+profile   { occupation, state, land_acres, age, pays_tax, bpl,    all optional
+            gender, marital, disability, lpg }
 results   [{ id, status: "eligible" | "check" | "not", checks: [{ id, state, field }],
              value: { kind, amount } }]
 question  the profile field to ask about next, or null
@@ -120,9 +126,16 @@ To deploy a copy, import the repository in Vercel and press Deploy, with no sett
 
 - Only Telangana and Andhra Pradesh have state-specific schemes. Elsewhere the app shows central schemes.
 - Scheme details were checked on 26 December 2026. Each scheme links its source.
-- Apply buttons were checked on 27 December 2026. Rythu Bharosa, Annadata Sukhibhava, PM Vishwakarma and
-  Atal Pension are applied for in person or through a bank, so they show steps. PM SVANidhi's portal has a
-  revoked security certificate, so it has no Apply button yet.
+- Apply buttons were checked on 27 December 2026. Schemes without a confirmed online form show their
+  steps instead, among them Rythu Bharosa, Annadata Sukhibhava, PM Vishwakarma, Atal Pension and most of
+  the new state schemes. PM SVANidhi's portal has a revoked security certificate, so it has no Apply
+  button yet. The Cheyutha button opens the state portal, where you choose the form.
+- The state pensions, the Telangana house scheme and both scholarships always say "please check": they
+  have income, land and other limits that the app does not ask about.
+- Not confirmed on an official page: whether Cheyutha is taking new applications (some government pages
+  also give higher amounts than the ₹2,016 and ₹4,016 shown), how many ₹500 gas refills a year
+  Mahalakshmi gives, whether Indiramma applications are open, when NTR Bharosa takes applications next,
+  and how Andhra Pradesh students apply for the scholarship.
 - The bank insurance forms have no current Tamil or Malayalam version; the English form opens.
 - Annadata Sukhibhava's eligibility rules could not be confirmed on an official page, and the app says
   its amount is to be confirmed.
