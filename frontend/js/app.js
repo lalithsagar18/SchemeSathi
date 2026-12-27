@@ -1056,6 +1056,8 @@
       if (text.trim()) submitText(text, false);
       else input.focus();
     }));
+    // Ask starts switched off in the page: a tap before this script arrived would reload it and lose the words.
+    $$('form[data-ask] [type="submit"]').forEach(button => { button.disabled = false; });
     $('#home').addEventListener('click', reset);
     $('#reset').addEventListener('click', reset);
     $('#speak-toggle').addEventListener('click', () => {
