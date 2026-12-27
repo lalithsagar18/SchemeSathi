@@ -74,6 +74,22 @@ class Claude(unittest.TestCase):
                 status, _, data = call("POST", "/api/ask", {"text": "I am a farmer"})
                 self.assertEqual((status, data["understood_by"], data["profile"]), (200, "rules", {"occupation": "farmer"}))
 
+    def test_app_still_answers_when_the_claude_call_raises(self):
+        """Whatever the Claude call throws, the person gets the same answer as with no key."""
+        said = {"text": "I am a 35 year old farmer in Telangana with 2 acres"}
+        with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": ""}):
+            _, _, without_claude = call("POST", "/api/ask", said)
+        # A rejected setting, an SDK that does not know a parameter, a network fault.
+        for error in [RuntimeError("400 from the API"), TypeError("unexpected keyword argument"), ConnectionError()]:
+            with self.subTest(error=type(error).__name__):
+                client = self.use(error)
+                status, _, data = call("POST", "/api/ask", said)
+                self.assertEqual(len(client.requests), 1)  # it was asked, and it failed
+                self.assertEqual((status, data), (200, without_claude))
+        self.assertEqual(data["profile"], {"occupation": "farmer", "state": "TS", "land_acres": 2, "age": 35})
+        eligible = [result["id"] for result in data["results"] if result["status"] == "eligible"]
+        self.assertIn("rythu-bharosa", eligible)
+
     def test_api_uses_the_answer(self):
         self.use(reply({**EMPTY, "occupation": "farmer", "land_acres": 4}))
         _, _, data = call("POST", "/api/ask", {"text": "we grow paddy on four acres of our own"})

@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#11163f">
   <title>SchemeSathi</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..125,300..800&family=Anek+Latin:wdth,wght@75..125,300..800&family=Anek+Telugu:wdth,wght@75..125,300..800&display=swap">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/anek-latin-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body data-view="start">
@@ -21,17 +21,20 @@
       <span>SchemeSathi</span>
     </button>
     <span class="preview-flag" data-i18n="not_official">Not a government site</span>
-    <div class="lang-switch" role="group" aria-label="Language">
-      <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
-      <button type="button" data-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button>
-      <button type="button" data-lang="te" lang="te" aria-pressed="false">తెలుగు</button>
-    </div>
+    <label class="lang-pick">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9S14.6 18.4 12 21c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3Z"/></svg>
+      <span class="visually-hidden" data-i18n="language">Language</span>
+      <select id="lang-select"></select>
+    </label>
   </header>
 
   <main>
     <!-- Opening screen: the sun over the fields is the microphone -->
     <div class="start">
       <section class="hero" aria-labelledby="hero-title">
+        <!-- A night that turns to dawn as the page opens: stars fade, a glow comes up behind the hills. -->
+        <div class="stars" aria-hidden="true"></div>
+        <div class="dawn" aria-hidden="true"></div>
         <!-- Drawn much wider than most screens, so it can scale to the height without cutting off the hills. -->
         <svg class="scene" viewBox="-480 0 2400 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
           <defs>
@@ -46,7 +49,7 @@
             </g>
           </defs>
           <ellipse cx="720" cy="224" rx="560" ry="160" fill="url(#glow)"/>
-          <path fill="none" stroke="#dfe2ff" stroke-width="2.5" stroke-linecap="round" d="M372 104q9 -9 18 0q9 -9 18 0M426 76q7 -7 14 0q7 -7 14 0M1020 92q9 -9 18 0q9 -9 18 0"/>
+          <path class="birds" fill="none" stroke="#dfe2ff" stroke-width="2.5" stroke-linecap="round" d="M372 104q9 -9 18 0q9 -9 18 0M426 76q7 -7 14 0q7 -7 14 0M1020 92q9 -9 18 0q9 -9 18 0"/>
           <path fill="#4a2f7c" d="M-480 178C-360 132 -220 140 -130 182C-70 208 -40 218 0 196C110 140 250 134 372 184C468 222 556 206 640 196C700 189 756 189 826 200C930 216 1020 150 1150 144C1270 138 1362 182 1440 166C1530 148 1650 130 1760 178C1830 208 1880 188 1920 180V420H-480Z"/>
           <path fill="#2b2467" d="M-480 228C-340 204 -170 252 0 232C160 196 300 212 424 230C542 244 622 226 720 228C828 230 908 246 1040 228C1180 209 1302 200 1440 222C1560 242 1720 200 1920 226V420H-480Z"/>
           <g fill="#10123d" stroke="#10123d">
@@ -80,6 +83,8 @@
 
           <div class="sun-wrap">
             <span class="rays" aria-hidden="true"></span>
+            <!-- The six languages around the sun; app.js fills it in. -->
+            <div id="orbit" class="orbit" role="group" aria-label="Language"></div>
             <button type="button" id="hero-mic" class="sun" data-mic>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/></svg>
             </button>
@@ -93,6 +98,8 @@
           </form>
         </div>
       </section>
+
+      <ul id="trust" class="trust"></ul>
 
       <section class="try" aria-labelledby="try-title">
         <h2 id="try-title" data-i18n="try_title">Try one of these</h2>
@@ -143,12 +150,16 @@
 
   <footer class="footer">
     <p data-i18n="disclaimer">SchemeSathi is an independent guide, not a government service. It never asks for your Aadhaar or bank numbers.</p>
+    <p data-i18n="footer_states">State schemes are listed only for Telangana and Andhra Pradesh so far.</p>
+    <p><a class="report" href="https://github.com/lalithsagar18/SchemeSathi/issues/new?title=Wrong%20information" target="_blank" rel="noopener noreferrer" data-i18n="report_wrong">Report wrong information</a></p>
   </footer>
 
   <dialog id="listen" class="listen" aria-labelledby="listen-status">
     <p id="listen-lang" class="listen-lang"></p>
     <div class="listen-sun">
       <span class="ripple"></span><span class="ripple"></span><span class="ripple"></span>
+      <!-- Letters from six scripts drift into the sun while it listens. -->
+      <div class="letters" aria-hidden="true"><span>अ</span><span>a</span><span>అ</span><span>ಅ</span><span>அ</span><span>അ</span><span>क</span><span>ర</span><span>ಕ</span><span>த</span><span>മ</span><span>s</span></div>
       <button type="button" id="listen-mic" class="sun"></button>
     </div>
     <div class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>

@@ -6,6 +6,7 @@
   const $$ = selector => [...document.querySelectorAll(selector)];
   const narrowScreen = window.matchMedia('(max-width: 899px)');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const ISSUES = 'https://github.com/lalithsagar18/SchemeSathi/issues/new';
 
   const FIELDS = ['occupation', 'state', 'land_acres', 'age', 'pays_tax', 'bpl'];
   const MIC_ERRORS = {
@@ -43,7 +44,9 @@
     editing: null,       // field being changed in the "About you" bar
     showNot: false,
     ready: new Set(),    // papers the user has ticked, shared by every scheme
-    total: 0             // yearly amount on screen, so it can count up from there
+    total: 0,            // yearly amount on screen, so it can count up from there
+    stamped: new Set(),  // schemes whose "likely eligible" stamp has already come down
+    celebrated: false    // the petals fall only once
   });
 
   const app = {
@@ -99,6 +102,8 @@
     health: '<path d="M12 21s-8.5-5.2-8.5-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.8C20.500 15.800 12 21 12 21Z"/><path d="M12 10v6M9 13h6"/>',
     accident: '<path d="M12 3l8 3v5.5c0 5-3.4 8.2-8 9.500-4.600-1.300-8-4.500-8-9.500V6z"/><path d="m8.5 12 2.5 2.5 4.500-5"/>',
     vendor: '<path d="M3 9l1.800-5h14.400L21 9M3 9h18a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 12.500V21h14v-8.500M10 21v-5h4v5"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9S14.6 18.4 12 21c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3Z"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
     craft: '<path d="M14.700 6.300a1 1 0 0 0 0 1.400l1.600 1.600a1 1 0 0 0 1.400 0l3.800-3.800a6 6 0 0 1-7.900 7.900l-6.900 6.900a2.100 2.100 0 0 1-3-3l6.900-6.900a6 6 0 0 1 7.900-7.900z"/>'
   };
 
@@ -200,7 +205,29 @@
     render();
     $('#announcer').textContent = [leadText(app.thread.at(-1)), app.question ? t('q_' + app.question) : ''].join(' ');
     moveOn(fromBar, fromHere);
+    if (eligible.length && !app.celebrated) {
+      app.celebrated = true;
+      celebrate();
+    }
     if (app.spokenInput && app.speak) read('reply');
+  }
+
+  // Marigold petals fall once, the first time a scheme turns out to be likely.
+  function celebrate() {
+    if (reducedMotion.matches || document.hidden) return;
+    const shower = h('div', { class: 'petals', 'aria-hidden': 'true' });
+    const between = (low, high) => low + Math.random() * (high - low);
+    for (let i = 0; i < 48; i++) {
+      const petal = h('i', { class: 'petal-' + (i % 3) });
+      petal.style.setProperty('--x', `${between(0, 100)}vw`);
+      petal.style.setProperty('--drift', `${between(-90, 90)}px`);
+      petal.style.setProperty('--spin', `${between(-540, 540)}deg`);
+      petal.style.setProperty('--wait', `${between(0, 0.7)}s`);
+      petal.style.setProperty('--fall', `${between(1.8, 3.2)}s`);
+      shower.append(petal);
+    }
+    document.body.append(shower);
+    setTimeout(() => shower.remove(), 4200);
   }
 
   function retry(failure) {
@@ -446,8 +473,9 @@
     $$('[data-query]').forEach(input => { input.placeholder = t('type_placeholder'); });
     $$('[data-mic]').forEach(button => button.setAttribute('aria-label', t('mic_start')));
     $('#listen-mic').setAttribute('aria-label', t('mic_stop'));
-    $('.lang-switch').setAttribute('aria-label', t('language'));
-    $$('.lang-switch button').forEach(button => {
+    $('#lang-select').value = app.lang;
+    $('#orbit').setAttribute('aria-label', t('language'));
+    $$('#orbit button').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.lang === app.lang));
     });
     showVoiceStatus();
@@ -457,6 +485,16 @@
     toggle.setAttribute('aria-pressed', String(app.speak));
     toggle.setAttribute('aria-label', t('speak_toggle'));
     toggle.title = t('speak_toggle');
+  }
+
+  // Three facts under the opening screen. The count waits for the catalog.
+  function renderTrust() {
+    const facts = [
+      SS.schemes && ['list', t('trust_schemes', { n: SS.schemes.length })],
+      ['globe', t('trust_langs')],
+      ['accident', t('trust_private')]
+    ].filter(Boolean);
+    show($('#trust'), facts.map(([name, fact]) => h('li', {}, icon(name), h('span', {}, fact))));
   }
 
   function renderPersonas() {
@@ -615,16 +653,23 @@
     return keys[terms.kind] ? t(keys[terms.kind], { amount }) : t('amt_crop');
   }
 
-  // The one big figure: cash that comes every year if there is any, else the biggest cover or loan.
-  function headline(eligible) {
-    const amounts = kind => eligible.filter(r => r.value.kind === kind && r.value.amount).map(r => r.value.amount);
-    const yearly = amounts('cash').reduce((sum, n) => sum + n, 0);
-    if (yearly) return { amount: yearly, label: 'pass_year', yearly: true };
-    for (const kind of ['health', 'loan', 'firstloan', 'accident', 'life', 'bizloan']) {
-      if (amounts(kind).length) return { amount: Math.max(...amounts(kind)), label: 'pass_' + kind };
-    }
-    return null;
-  }
+  // The one big figure is cash that comes every year, and nothing else: a loan or
+  // an insurance cover shown that large would read as money in hand.
+  const yearlyCash = eligible => eligible
+    .filter(r => r.value.kind === 'cash')
+    .reduce((sum, r) => sum + (r.value.amount || 0), 0);
+
+  // Which part of the passbook lists a scheme: cash, a pension, or "loans and cover".
+  const passbookPart = kind => (kind === 'cash' || kind === 'pension' ? kind : 'cover');
+
+  const ledger = results => h('dl', { class: 'ledger' }, results.map(result => {
+    const scheme = schemeById(result.id);
+    return h('div', {},
+      h('dt', {}, pick(scheme.name)),
+      h('dd', {}, worth(scheme, result),
+        scheme.money.centreOnly && h('small', {}, t('centre_share')),
+        !scheme.official && h('small', {}, t('to_confirm'))));
+  }));
 
   function countUp(el, from, to) {
     el.textContent = money(to);
@@ -649,26 +694,24 @@
       return;
     }
     const eligible = eligibleResults();
-    const head = headline(eligible);
-    const figure = head && h('strong', {}, money(head.amount));
+    const total = yearlyCash(eligible);
+    const parts = { cash: [], pension: [], cover: [] };
+    for (const result of eligible) parts[passbookPart(result.value.kind)].push(result);
+    const figure = total > 0 && h('strong', {}, money(total));
     show(box,
       h('div', { class: 'statement-head' },
         h('h2', { id: 'statement-title' }, t('pass_title')),
-        head
-          ? h('p', { class: 'total' }, figure, h('span', {}, t(head.label)))
-          : h('p', { class: 'sub' }, t('pass_none'))),
-      eligible.length > 0 && h('dl', { class: 'ledger' }, eligible.map(result => {
-        const scheme = schemeById(result.id);
-        return h('div', {},
-          h('dt', {}, pick(scheme.name)),
-          h('dd', {}, worth(scheme, result),
-            scheme.money.centreOnly && h('small', {}, t('centre_share')),
-            !scheme.official && h('small', {}, t('to_confirm'))));
-      })),
+        total > 0
+          ? h('p', { class: 'total' }, figure, h('span', {}, t('pass_year')))
+          : h('p', { class: 'sub' }, t(eligible.length ? 'pass_nocash' : 'pass_none'))),
+      parts.cash.length > 0 && ledger(parts.cash),
+      ['pension', 'cover'].map(part => parts[part].length > 0 && h('div', { class: 'ledger-part ' + part },
+        h('h3', {}, t('pass_' + part)),
+        ledger(parts[part]))),
       eligible.length > 0 && h('p', { class: 'fine' }, t('pass_fine')));
 
-    if (head?.yearly) countUp(figure, app.total, head.amount);
-    app.total = head?.yearly ? head.amount : 0;
+    if (total > 0) countUp(figure, app.total, total);
+    app.total = total;
   }
 
   // A per-acre scheme shows this person's own figure once their land is known.
@@ -681,15 +724,36 @@
 
   const rulesIn = (result, state) => result.checks.filter(c => c.state === state).map(c => t('rule_' + c.id)).join(', ');
 
+  // Where to apply: the government's online form, or its printable form in this
+  // language (else English). Schemes applied for only in person have neither.
+  function applyTarget({ apply }) {
+    if (!apply) return null;
+    if (apply.forms) return { href: apply.forms[app.lang] || apply.forms.en, label: 'apply_form', note: 'apply_form_note' };
+    return { href: apply.url, label: 'apply_now', note: 'apply_note' };
+  }
+
+  // Straight to the official page. Nothing about the person is added to the link.
+  const applyLink = (target, scheme, extra) => h('a', {
+    class: 'apply' + (extra ? ' ' + extra : ''),
+    href: target.href,
+    target: '_blank',
+    rel: 'noopener noreferrer',
+    'aria-label': `${t(target.label)}: ${pick(scheme.name)}`
+  }, t(target.label));
+
   function ticket(result) {
     const scheme = schemeById(result.id);
     const [big, small] = stubText(scheme, result);
     let why = null;
     if (result.status === 'check') why = t('still_need', { what: rulesIn(result, 'unknown') });
     if (result.status === 'not') why = t('needs_this', { what: rulesIn(result, 'fail') });
-    return h('li', {}, h('button', {
+    const open = result.status !== 'not';
+    const target = open && applyTarget(scheme);
+    const fresh = result.status === 'eligible' && !app.stamped.has(scheme.id);
+    if (fresh) app.stamped.add(scheme.id);
+    return h('li', { class: `ticket-card cat-${scheme.cat}${fresh ? ' fresh' : ''}` }, h('button', {
       type: 'button',
-      class: 'ticket cat-' + scheme.cat,
+      class: 'ticket',
       'data-scheme': scheme.id,
       'aria-haspopup': 'dialog',
       onclick: () => openDetail(scheme.id)
@@ -704,7 +768,16 @@
         why && h('span', { class: 'ticket-why' }, why),
         h('span', { class: 'ticket-foot' },
           h('span', { class: 'ticket-meta' }, t('meta', { docs: scheme.docs.length, steps: pick(scheme.steps).length })),
-          stamp(result.status)))));
+          stamp(result.status)))),
+    open && h('div', { class: 'ticket-actions' }, target
+      ? applyLink(target, scheme)
+      : h('button', {
+        type: 'button',
+        class: 'apply quiet',
+        'aria-haspopup': 'dialog',
+        'aria-label': `${t('d_steps')}: ${pick(scheme.name)}`,
+        onclick: () => openDetail(scheme.id, true)
+      }, t('d_steps'))));
   }
 
   function renderSchemes() {
@@ -745,7 +818,11 @@
   function shareLink() {
     const lines = [
       t('print_title'),
-      ...eligibleResults().map((result, i) => `${i + 1}. ${pick(schemeById(result.id).name)}`),
+      ...eligibleResults().map((result, i) => {
+        const scheme = schemeById(result.id);
+        const target = applyTarget(scheme);
+        return `${i + 1}. ${pick(scheme.name)}${target ? '\n' + target.href : ''}`;
+      }),
       `${t('papers_title')}: ${neededPapers().map(([id]) => pick(SS.documents[id])).join(', ')}`
     ];
     return 'https://wa.me/?text=' + encodeURIComponent(lines.join('\n'));
@@ -766,13 +843,15 @@
       return;
     }
     const done = papers.filter(([id]) => app.ready.has(id)).length;
+    box.classList.toggle('all-ready', done === papers.length);
+    const ring = h('div', { class: 'ring', 'aria-hidden': 'true' }, h('span', {}, `${done}/${papers.length}`));
+    ring.style.setProperty('--p', Math.round((done / papers.length) * 100));
     show(box,
       h('div', { class: 'papers-head' },
-        h('div', { class: 'ring', style: `--p:${Math.round((done / papers.length) * 100)}`, 'aria-hidden': 'true' },
-          h('span', {}, `${done}/${papers.length}`)),
+        ring,
         h('div', {},
           h('h2', { id: 'papers-title' }, t('papers_title')),
-          h('p', {}, t('papers_sub', { done, total: papers.length })))),
+          h('p', {}, done === papers.length ? t('papers_done') : t('papers_sub', { done, total: papers.length })))),
       h('ul', { class: 'papers-list' }, papers.map(([id, n]) => h('li', {}, h('label', { class: 'paper' },
         h('input', {
           type: 'checkbox',
@@ -802,16 +881,27 @@
       h('p', {}, `${today(new Date())}. ${t('pass_fine')}`),
       eligibleResults().map(result => {
         const scheme = schemeById(result.id);
+        const target = applyTarget(scheme);
         return h('section', {},
           h('h2', {}, `${pick(scheme.name)}: ${worth(scheme, result)}`),
           h('p', {}, `${t('d_docs')}: ${scheme.docs.map(id => pick(SS.documents[id])).join(', ')}`),
-          h('ol', {}, pick(scheme.steps).map(step => h('li', {}, step))));
+          h('ol', {}, pick(scheme.steps).map(step => h('li', {}, step))),
+          target && h('p', { class: 'print-link' }, `${t(target.label)}: ${target.href}`));
       }),
       h('h2', {}, t('papers_title')),
       h('ul', {}, neededPapers().map(([id]) => h('li', {}, `${app.ready.has(id) ? '☑' : '☐'} ${pick(SS.documents[id])}`))));
   }
 
   /* ---------- scheme details ---------- */
+
+  // Opens a new issue on GitHub. The title names the scheme and nothing else:
+  // nothing the person said ever goes into the link.
+  const reportLink = scheme => h('a', {
+    class: 'report',
+    href: ISSUES + '?title=' + encodeURIComponent(`Wrong information: ${scheme.name.en} (${scheme.id})`),
+    target: '_blank',
+    rel: 'noopener noreferrer'
+  }, t('report_wrong'));
 
   function renderDetail() {
     const scheme = schemeById(app.openId);
@@ -824,6 +914,7 @@
     };
     showProgress();
     const stateWord = { pass: 'met', unknown: 'unknown', fail: 'unmet' };
+    const target = result.status !== 'not' && applyTarget(scheme);
 
     show($('#detail'),
       h('div', { class: 'detail-head cat-' + scheme.cat },
@@ -834,6 +925,7 @@
           stamp(result.status))),
       h('button', { type: 'button', class: 'icon-button', 'aria-label': t('close'), onclick: () => $('#detail').close() }, icon('close')),
       h('div', { class: 'detail-body' },
+        target && h('div', { class: 'apply-panel' }, applyLink(target, scheme, 'big'), h('p', {}, t(target.note))),
         h('section', {}, h('p', {}, pick(scheme.line)), listenButton('detail'), voiceNote('detail')),
         h('section', {},
           h('h3', {}, t('d_benefit')),
@@ -860,7 +952,7 @@
             h('span', {}, pick(SS.documents[id])))))),
           progress),
         h('section', {},
-          h('h3', {}, t('d_steps')),
+          h('h3', { id: 'detail-steps', tabindex: '-1' }, t('d_steps')),
           h('ol', { class: 'steps' }, pick(scheme.steps).map(step => h('li', {}, step)))),
         h('div', { class: 'actions' },
           scheme.url && h('a', { class: 'primary', href: scheme.url, target: '_blank', rel: 'noopener' }, t('d_official')),
@@ -868,22 +960,25 @@
         h('p', { class: 'checked' },
           t('d_checked', { date: today(new Date(SS.CHECKED_ON + 'T00:00:00')) }), ' ',
           h('a', { href: scheme.source, target: '_blank', rel: 'noopener' }, t('d_source')),
-          !scheme.official && h('strong', {}, ' ' + t('d_unofficial')))));
+          !scheme.official && h('strong', {}, ' ' + t('d_unofficial'))),
+        h('p', { class: 'report-line' }, reportLink(scheme))));
   }
 
-  function openDetail(id) {
+  function openDetail(id, atSteps = false) {
     stopReading();
     app.openId = id;
     app.noVoice = null;
     renderDetail();
     $('#detail').showModal();
     $('#detail').scrollTop = 0;
+    if (atSteps) $('#detail-steps').focus(); // focusing it also scrolls it into view
   }
 
   /* ---------- start ---------- */
 
   function render() {
     renderStatic();
+    renderTrust();
     renderPersonas();
     renderProfile();
     renderThread();
@@ -920,6 +1015,12 @@
     drawFields();
     $('#listen-mic').innerHTML = $('#hero-mic').innerHTML;
 
+    const languages = Object.entries(SS.LANGS);
+    $('#lang-select').replaceChildren(...languages.map(([code, { name }]) => h('option', { value: code, lang: code }, name)));
+    $('#orbit').replaceChildren(...languages.map(([code, { name }]) =>
+      h('button', { type: 'button', lang: code, 'data-lang': code, onclick: () => setLanguage(code) }, name)));
+    $('#lang-select').addEventListener('change', event => setLanguage(event.target.value));
+
     $$('[data-mic]').forEach(button => button.addEventListener('click', openListening));
     $$('form[data-ask]').forEach(form => form.addEventListener('submit', event => {
       event.preventDefault();
@@ -936,10 +1037,6 @@
       if (!app.speak) stopReading();
       renderStatic();
     });
-    $$('.lang-switch button').forEach(button => {
-      button.addEventListener('click', () => setLanguage(button.dataset.lang));
-    });
-
     const listen = $('#listen');
     listen.addEventListener('close', cancelListening);
     $('#listen-mic').addEventListener('click', () => (app.listening ? app.listening.stop() : openListening()));
@@ -963,7 +1060,8 @@
 
     window.addEventListener('beforeprint', fillPrintSheet);
     render();
-    SS.api.catalog().catch(() => {}); // loaded early; the first question tries again if this failed
+    // Loaded early; the first question tries again if this failed.
+    SS.api.catalog().then(renderTrust, () => {});
   }
 
   start();

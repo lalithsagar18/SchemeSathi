@@ -1,0 +1,99 @@
+"""Every scheme must be complete: all six languages, an official source, somewhere to go and real ids."""
+
+import copy
+import unittest
+from urllib.parse import urlsplit
+
+from backend import catalog
+from backend.rules import RULES
+
+LANGUAGES = ("en", "hi", "te", "kn", "ta", "ml")
+# Official portals that are not on a .gov.in or .nic.in address.
+OFFICIAL_HOSTS = {"www.jansamarth.in", "www.udyamimitra.in", "maandhan.in", "pfrda.org.in"}
+
+
+def is_text(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def is_link(value):
+    return isinstance(value, str) and value.startswith("https://") and " " not in value
+
+
+def is_official(value):
+    """A government page, so no blog or news site can creep in as a source or a place to apply."""
+    host = (urlsplit(value).hostname or "") if is_link(value) else ""
+    return host.endswith((".gov.in", ".nic.in")) or host in OFFICIAL_HOSTS
+
+
+def problems(data):
+    """Everything wrong or missing in a catalog, as readable lines."""
+    found = []
+    if not is_text(data.get("checked_on")):
+        found.append("checked_on is missing")
+
+    documents = data.get("documents") or {}
+    for key, names in [*documents.items(), *((s["id"], s) for s in data.get("states") or [])]:
+        found += [f"{key}: no {lang} name" for lang in LANGUAGES if not is_text(names.get(lang))]
+
+    for scheme in data.get("schemes") or []:
+        where = scheme.get("id", "a scheme with no id")
+        for lang in LANGUAGES:
+            found += [f"{where}: no {lang} {field}" for field in ("name", "line", "note")
+                      if not is_text((scheme.get(field) or {}).get(lang))]
+            for field in ("benefit", "steps"):
+                items = (scheme.get(field) or {}).get(lang)
+                if not items or not all(map(is_text, items)):
+                    found.append(f"{where}: no {lang} {field}")
+            stub = scheme.get("stub") or []
+            if len(stub) != 2 or not all(is_text(part.get(lang)) for part in stub):
+                found.append(f"{where}: no {lang} stub")
+        if not is_link(scheme.get("source")):
+            found.append(f"{where}: no source link")
+        if not (is_link(scheme.get("url")) or is_text(scheme.get("helpline"))):
+            found.append(f"{where}: neither a website nor a helpline")
+        apply = scheme.get("apply")
+        forms = (apply or {}).get("forms") or {}
+        if apply is not None and not (apply.get("url") or forms.get("en")):
+            found.append(f"{where}: apply needs a url, or forms with an English one")
+        links = [scheme.get("source"), scheme.get("url"), (apply or {}).get("url"), *forms.values()]
+        found += [f"{where}: not an official address: {link}" for link in links if link and not is_official(link)]
+        found += [f"{where}: unknown paper {doc}" for doc in scheme.get("docs") or [] if doc not in documents]
+        if not scheme.get("docs"):
+            found.append(f"{where}: no papers listed")
+        found += [f"{where}: unknown rule {rule}" for rule in scheme.get("rules") or []
+                  if rule not in RULES and rule != "age_70_or_listed"]
+        if not scheme.get("rules"):
+            found.append(f"{where}: no rules")
+    return found
+
+
+class Catalog(unittest.TestCase):
+    def test_every_scheme_is_complete(self):
+        self.assertEqual(problems(catalog.load()), [])
+
+    def test_gaps_are_noticed(self):
+        """The check above is only worth something if it fails on a broken catalog."""
+        breakages = {
+            "checked_on": lambda d: d.pop("checked_on"),
+            "no hi name": lambda d: d["schemes"][0]["name"].pop("hi"),
+            "no te steps": lambda d: d["schemes"][0]["steps"].update(te=[]),
+            "no te benefit": lambda d: d["schemes"][0].pop("benefit"),
+            "no hi note": lambda d: d["schemes"][0]["note"].update(hi=" "),
+            "no te line": lambda d: d["schemes"][0]["line"].pop("te"),
+            "no source link": lambda d: d["schemes"][0].update(source=None),
+            "neither a website nor a helpline": lambda d: d["schemes"][0].update(url=None, helpline=None),
+            "unknown paper": lambda d: d["schemes"][0]["docs"].append("passport"),
+            "unknown rule": lambda d: d["schemes"][0]["rules"].append("rich"),
+            "not an official address": lambda d: d["schemes"][0].update(source="https://blog.example.com/gov.in"),
+            "apply needs a url": lambda d: d["schemes"][0].update(apply={"forms": {"hi": "https://x.gov.in"}}),
+        }
+        for expected, break_it in breakages.items():
+            with self.subTest(expected):
+                data = copy.deepcopy(catalog.load())
+                break_it(data)
+                self.assertIn(expected, " | ".join(problems(data)))
+
+
+if __name__ == "__main__":
+    unittest.main()

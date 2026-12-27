@@ -1,4 +1,5 @@
-"""Picks out what a sentence says about the speaker, in English, Hindi or Telugu.
+"""Picks out what a sentence says about the speaker, in English, Hindi, Telugu,
+Kannada, Tamil or Malayalam.
 
 This is pattern matching, not a language model: it knows the words listed here.
 backend/ai.py can ask Claude instead when an API key is configured.
@@ -8,17 +9,21 @@ import re
 import unicodedata
 from functools import lru_cache
 
+LANGUAGES = ("en", "hi", "te", "kn", "ta", "ml")
 ACRES_PER_HECTARE = 2.471
 GUNTAS_PER_ACRE = 40
 CENTS_PER_ACRE = 100
 
-# Devanagari and Telugu digits become 0-9.
-_DIGITS = {base + n: str(n) for base in (0x0966, 0x0C66) for n in range(10)}
+# Devanagari, Telugu, Kannada, Tamil and Malayalam digits become 0-9.
+_DIGITS = {base + n: str(n) for base in (0x0966, 0x0C66, 0x0CE6, 0x0BE6, 0x0D66) for n in range(10)}
+# Malayalam's final consonants can arrive spelled two ways; keep the single letters.
+_CHILLU = {"ണ": "ൺ", "ന": "ൻ", "ര": "ർ", "ല": "ൽ", "ള": "ൾ", "ക": "ൿ"}
 
 
 def _plain(text):
     """NFC without the nukta and joiners, so both spellings of a word match."""
     text = unicodedata.normalize("NFC", text)
+    text = re.sub("([ണനരലളക])\u0d4d\u200d", lambda m: _CHILLU[m[1]], text)
     return text.replace("\u093c", "").replace("\u200c", "").replace("\u200d", "")
 
 
@@ -35,6 +40,9 @@ def _words(pattern):
 # Indian words take endings, so these only insist on where a word starts.
 _HI = r"(?<![\u0900-\u097f])"
 _TE = r"(?<![\u0c00-\u0c7f])"
+_KN = r"(?<![\u0c80-\u0cff])"
+_TA = r"(?<![\u0b80-\u0bff])"
+_ML = r"(?<![\u0d00-\u0d7f])"
 
 NUMBER_WORDS = {_plain(word): number for word, number in {
     "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
@@ -45,20 +53,39 @@ NUMBER_WORDS = {_plain(word): number for word, number in {
     "ఒక": 1, "ఒకటి": 1, "రెండు": 2, "మూడు": 3, "నాలుగు": 4, "ఐదు": 5, "అయిదు": 5,
     "ఆరు": 6, "ఏడు": 7, "ఎనిమిది": 8, "తొమ్మిది": 9, "పది": 10,
     "అర": 0.5, "ఒకటిన్నర": 1.5, "రెండున్నర": 2.5,
+    "ಒಂದು": 1, "ಎರಡು": 2, "ಮೂರು": 3, "ನಾಲ್ಕು": 4, "ಐದು": 5,
+    "ಆರು": 6, "ಏಳು": 7, "ಎಂಟು": 8, "ಒಂಬತ್ತು": 9, "ಹತ್ತು": 10,
+    "ಅರ್ಧ": 0.5, "ಒಂದೂವರೆ": 1.5, "ಎರಡೂವರೆ": 2.5,
+    "ஒரு": 1, "ஒன்று": 1, "இரண்டு": 2, "ரெண்டு": 2, "மூன்று": 3, "மூணு": 3, "நான்கு": 4, "நாலு": 4,
+    "ஐந்து": 5, "அஞ்சு": 5, "ஆறு": 6, "ஏழு": 7, "எட்டு": 8, "ஒன்பது": 9, "ஒம்பது": 9, "பத்து": 10,
+    "அரை": 0.5, "ஒன்றரை": 1.5, "ஒன்னரை": 1.5, "இரண்டரை": 2.5, "ரெண்டரை": 2.5,
+    "ഒരു": 1, "ഒന്ന്": 1, "രണ്ട്": 2, "മൂന്ന്": 3, "നാല്": 4, "അഞ്ച്": 5,
+    "ആറ്": 6, "ഏഴ്": 7, "എട്ട്": 8, "ഒമ്പത്": 9, "ഒൻപത്": 9, "പത്ത്": 10,
+    "അര": 0.5, "ഒന്നര": 1.5, "രണ്ടര": 2.5,
 }.items()}
 
-# Telugu often joins the number to the word for acre: రెండు + ఎకరాలు -> రెండెకరాలు.
-JOINED_ACRES = {
-    "ఒకె": 1, "రెండె": 2, "మూడె": 3, "నాలుగె": 4, "ఐదె": 5, "అయిదె": 5,
-    "ఆరె": 6, "ఏడె": 7, "ఎనిమిదె": 8, "తొమ్మిదె": 9, "పదె": 10,
-}
+# The southern languages often join the number to the word for acre: రెండు + ఎకరాలు -> రెండెకరాలు.
+# (word start, {how the joined number begins: number}, rest of "acre", "acre" written on its own)
+_JOINED_ACRES = [
+    (_TE, {"ఒకటిన్నరె": 1.5, "రెండున్నరె": 2.5, "ఒకె": 1, "రెండె": 2, "మూడె": 3, "నాలుగె": 4, "ఐదె": 5, "అయిదె": 5,
+           "ఆరె": 6, "ఏడె": 7, "ఎనిమిదె": 8, "తొమ్మిదె": 9, "పదె": 10}, "కర", "ఎకర"),
+    (_KN, {"ಒಂದೂವರೆ": 1.5, "ಎರಡೂವರೆ": 2.5, "ಒಂದೆ": 1, "ಎರಡೆ": 2, "ಮೂರೆ": 3, "ನಾಲ್ಕೆ": 4, "ಐದೆ": 5,
+           "ಆರೆ": 6, "ಏಳೆ": 7, "ಎಂಟೆ": 8, "ಒಂಬತ್ತೆ": 9, "ಹತ್ತೆ": 10}, "ಕರೆ", "ಎಕರೆ"),
+    (_TA, {"ஒன்றரையே": 1.5, "ஒன்னரையே": 1.5, "இரண்டரையே": 2.5, "ரெண்டரையே": 2.5, "அரையே": 0.5, "ஒரே": 1, "ரெண்டே": 2, "இரண்டே": 2, "மூணே": 3, "மூன்றே": 3, "நாலே": 4,
+           "அஞ்சே": 5, "ஆறே": 6, "ஏழே": 7, "எட்டே": 8, "பத்தே": 10}, "க்கர", "ஏக்கர"),
+    (_ML, {"ഒന്നരയേ": 1.5, "രണ്ടരയേ": 2.5, "മൂന്നരയേ": 3.5, "അരയേ": 0.5, "ഒരേ": 1, "രണ്ടേ": 2, "മൂന്നേ": 3, "നാലേ": 4, "അഞ്ചേ": 5,
+           "ആറേ": 6, "ഏഴേ": 7, "എട്ടേ": 8, "ഒമ്പതേ": 9, "പത്തേ": 10}, "ക്ക", "ഏക്ക"),
+]
 
-_UNITS = r"(?:acres?|hectares?|gunt(?:a|ha)s?|cents?|एकड|हेक्टेयर|गुंठ|ఎకర|హెక్టార|గుంట|సెంట్)"
+_UNITS = (r"(?:acres?|hectares?|gunt(?:a|ha)s?|cents?|एकड|हेक्टेयर|गुंठ|ఎకర|హెక్టార|గుంట|సెంట్"
+          r"|ಎಕರೆ|ಎಕ್ರೆ|ಏಕರೆ|ಹೆಕ್ಟೇರ|ಗುಂಟೆ|ಸೆಂಟ|ஏக்கர|ஹெக்டேர|குண்ட|சென்ட|செண்ட|ഏക്ക|ഹെക്ട|ഗുണ്ട|സെന്റ)")
 
 
 def _number_words(text, anywhere):
     """"two acres" -> "2 acres". With anywhere=True a bare "two" is converted too."""
-    text = re.sub(f"{_TE}({'|'.join(JOINED_ACRES)})కర", lambda m: f"{JOINED_ACRES[m[1]]} ఎకర", text)
+    text = re.sub(r"(?<!\S)(?:ఒక|ಒಂದು|ஒரு|ഒരു)\s+(?=\d)", "", text)  # "about 35", not "one 35"
+    for start, joined, rest, unit in _JOINED_ACRES:
+        text = re.sub(f"{start}({'|'.join(joined)}){rest}", lambda m: f"{joined[m[1]]} {unit}", text)
     follow = "" if anywhere else rf"(?=\s+(?:and a half\s+)?{_UNITS})"
     text = re.sub(
         r"([^\s.,!?।]+)" + follow,
@@ -69,10 +96,19 @@ def _number_words(text, anywhere):
     return re.sub(r"\bhalf (?:an? )?(?=acre|hectare)", "0.5 ", text)
 
 
-NOT_FARMER = _words(r"not a farmer|not farming|किसान नहीं|खेती नहीं|రైతును కాదు|వ్యవసాయం చేయను")
+NOT_FARMER = _words(
+    r"not a farmer|not farming|किसान नहीं|खेती नहीं|రైతును కాదు|వ్యవసాయం చేయను"
+    r"|ರೈತ(?:ನ|ಳ)?(?:\s+ಅ)?ಲ್ಲ(?![\u0c80-\u0cff])|(?:ಕೃಷಿ|ಬೇಸಾಯ) (?:ಕೆಲಸ )?ಮಾಡ(?:ುವುದಿಲ್ಲ|ೋದಿಲ್ಲ|ಲ್ಲ|ುತ್ತಿಲ್ಲ)|(?:ಕೃಷಿ|ಬೇಸಾಯ) ಇಲ್ಲ(?![\u0c80-\u0cff])"
+    r"|விவசாயி (?:இல்ல|அல்ல)|விவசாயம் (?:செய்ய|பண்ண)(?:வில்லை|லை|ல(?![\u0b80-\u0bff]))|விவசாயம் செய்வதில்லை|விவசாயம் இல்ல(?:ை)?(?![\u0b80-\u0bff])"
+    r"|(?:കർഷക|കൃഷിക്കാര)(?:ൻ\s+|ന|യ|ി|\s+)?(?:അ)?ല്ല(?![\u0d00-\u0d7f])|കൃഷി (?:ചെയ്യുന്നില്ല|ചെയ്യാറില്ല|ഇല്ല(?![\u0d00-\u0d7f]))"
+)
 FARMER = _words(
     r"farmer|farming|\bfarm\b|agricultur|cultivat|\bcrops?\b|kisan|kheti|rythu|raithu|raitu"
     r"|किसान|खेती|रैतु|రైతు|వ్యవసాయ|సేద్యం|పొలం"
+    rf"|{_KN}(?:ರೈತ|ಕೃಷಿ|ಬೇಸಾಯ|ವ್ಯವಸಾಯ|ಒಕ್ಕಲು|ಹೊಲ(?![\u0cbc-\u0ccd])|ತೋಟ(?![\u0cbc-\u0ccd]))"  # not ಹೊಲಿಗೆ, stitching
+    rf"|{_TA}(?:விவசாய|உழவ|வேளாண்|கிசான்|பயிர்|வயலில்|வயல்)"
+    r"|കർഷക|കൃഷി"  # Malayalam compounds: നെൽകൃഷി, rice farming
+    rf"|{_ML}(?:കിസാൻ|പാടം|പാടത്ത|തോട്ടം|തോട്ടമ)"
 )
 ARTISAN = _words(
     r"\b(?:artisan|craftsman|craftswoman|craftsperson|carpenter|blacksmith|goldsmith|locksmith"
@@ -82,20 +118,36 @@ ARTISAN = _words(
     r"|नाई(?![\u0900-\u097f]))"
     rf"|{_TE}(?:చేతివృత్తి|వడ్రంగి|కమ్మరి|కుమ్మరి|కంసాలి|స్వర్ణకార|దర్జీ|టైలర్|కార్పెంటర్|కుట్టు"
     r"|మంగలి|క్షురక|నాయీ|చాకలి|రజక|చెప్పులు కుట్ట|తాపీ|మేస్త్రీ)"
+    rf"|{_KN}(?:ಚರ್ಮ ?ಕುಶಲ|ಕರಕುಶಲ|ಬಡಗಿ|ಕಮ್ಮಾರ|ಕುಂಬಾರ|ಅಕ್ಕಸಾಲಿ|ದರ್ಜಿ|ಟೈಲರ|ಹೊಲಿಗೆ|ಕ್ಷೌರಿಕ|ಮಡಿವಾಳ|ಚಮ್ಮಾರ|ಚಪ್ಪಲಿ ?ಹೊಲ[ಿೀ]|ಮೇಸ್ತ್ರಿ"
+    r"|ಗಾರೆ ಕೆಲಸ|ಶಿಲ್ಪಿ|ಕಾರ್ಪೆಂಟರ)"
+    rf"|{_TA}(?:கைவினை|மண்பாண்ட|சலூன்|தச்ச|கொல்ல(?:ர்|ன்)|குயவ|பொற்கொல்ல|தட்டார|தையல்|தைக்கிற|டெய்லர|சவர|முடி ?திருத்த|பார்பர|சலவை"
+    r"|வண்ணா|செருப்பு தை|கொத்தனார|சிற்பி|கார்பெண்டர|கார்பென்டர|மேஸ்திரி)"
+    rf"|{_ML}(?:കരകൗശല|ആശാരി|മരപ്പണി|കൊല്ലൻ|കൊല്ലപ്പണി|കുശവ|മൺപാത്ര|തട്ടാൻ|സ്വർണപ്പണി|സ്വർണ്ണപ്പണി|തയ്യൽ|ടെയ്ല[ർറ]|ബാർബ[ർറ]"
+    r"|മുടിവെട്ട|അലക്കു|ചെരുപ്പ് ?(?:കുത്തി|നന്നാക്ക|തുന്ന)|മേസ്തിരി|കൽപ്പണി|ശില്പി|കാർപെന്റ[ർറ])"
 )
 VENDOR = _words(
     r"vendor|hawker|thela|rehri|street (?:shop|stall|seller)"
     r"|sell.*\b(?:street|road|cart)\b|\b(?:street|road|cart)\b.*sell"
-    r"|\bsell(?:s|ing)? (?:vegetables|fruits|flowers)|\b(?:vegetable|fruit|flower|tea) (?:seller|stall|cart|shop)"
-    r"|रेहडी|ठेला|ठेले|फेरी|पटरी|सडक पर|सब्जी बेच|सब्जी का ठेला|फल बेच|चाय की दुकान"
-    r"|వీధి|తోపుడు|రోడ్డు పక్క|(?:కూరగాయలు|పండ్లు|పూలు) ?అమ్"
+    r"|\bsell(?:s|ing)? (?:vegetables|fruits|flowers|fish)|\b(?:vegetable|fruit|flower|fish|tea) (?:seller|stall|cart|shop)"
+    r"|रेहडी|ठेला|ठेले|फेरी|पटरी|सडक पर|सब्जी बेच|सब्जी का ठेला|फल बेच|मछली बेच|चाय की दुकान"
+    r"|వీధి|తోపుడు|రోడ్డు పక్క|(?:కూరగాయలు|పండ్లు|పూలు|చేపలు) ?అమ్"
+    r"|ಬೀದಿ ?(?:ಬದಿ|ವ್ಯಾಪಾರ)|ಬೀದಿ.{0,40}ಮಾರ|ತಳ್ಳು(?:ವ)? ?ಗಾಡಿ|ರಸ್ತೆ ?ಬದಿ|(?:ತರಕಾರಿ|ಹಣ್ಣಿನ|ಹೂವಿನ|ಮೀನಿನ)\S* ಗಾಡಿ|(?:ತರಕಾರಿ|ಹಣ್ಣು|ಹೂ|ಹೂವು|ಮೀನು)\S* (?:ಮಾರ|ವ್ಯಾಪಾರ)"
+    r"|(?:ಚಹಾ|ಟೀ) ಅಂಗಡಿ"
+    r"|தள்ளுவண்டி|சாலையோர|தெருவோர|நடைபாதை|தெரு ?வியாபார|தெரு.{0,40}(?:விற்|விக்)"
+    r"|(?:காய்கறி|காய்|பழம்|பழ|பூக்கள்|பூ|மீன்) ?(?:விற்|விக்|வியாபார|கடை)|பூக்கடை|டீ ?கடை"
+    r"|ഉന്തുവണ്ടി|വഴിയോര|തെരുവ്? ?കച്ചവട|(?:പച്ചക്കറി|പഴം|പഴ|പൂ|മീൻ|മീന)\S* ?(?:വിൽ|വിറ്റ|കച്ചവട)|ചായക്കട|തട്ടുകട"
 )
 
-_AGE_BEFORE = _words(r"(\d{1,3})\s*-?\s*(?:years?\b|yrs?\b|साल|वर्ष|बरस|ఏళ్ల|ఏళ్ళ|ఏండ్ల|సంవత్సర)")
-_AGE_AFTER = _words(r"(?:\baged?\b|उम्र|उमर|आयु|వయస్సు|వయసు)\D{0,15}(\d{1,3})")
+_AGE_BEFORE = _words(
+    r"(\d{1,3})\s*-?\s*(?:years?\b|yrs?\b|साल|वर्ष|बरस|ఏళ్ల|ఏళ్ళ|ఏండ్ల|సంవత్సర"
+    r"|ವರ್ಷ|ವಯಸ್ಸ|ವಯಸ|ಪ್ರಾಯ|வயது|வயசு|வயதா|வயசா|വയസ്സ|വയസ|പ്രായ)"
+)
+_AGE_AFTER = _words(
+    r"(?:\baged?\b|उम्र|उमर|आयु|వయస్సు|వయసు|ವಯಸ್ಸು|ವಯಸು|ಪ್ರಾಯ|வயது|வயசு|വയസ്സ്|വയസ്|പ്രായം)\D{0,15}(\d{1,3})"
+)
 _AGE_I_AM = _words(
-    r"(?:\b(?:i am|i'm|im|my age is)|मैं) (\d{1,3})\b"
-    r"(?!\.?\d| ?(?:acres?|hectares?|gunt|cents?|years?|yrs?|एकड|हेक्टेयर|साल|वर्ष|बरस))"
+    r"(?:\b(?:i am|i'm|im|my age is)|मैं|నేను|ನಾನು|நான்|ഞാൻ) (\d{1,3})\b"
+    rf"(?!\.?\d| ?(?:{_UNITS}|years?|yrs?|साल|वर्ष|बरस|సంవత్సర|ఏళ్ల|ఏళ్ళ|ఏండ్ల|ವರ್ಷ|வருஷ|வருட|ஆண்ட|വർഷ|കൊല്ല))"
 )
 # "farming for 10 years" and "10 साल से" say how long, not how old.
 _DURATION_BEFORE = _words(r"\b(?:for|since|last|past)\s+(?:the\s+(?:last|past)\s+)?(?:about\s+|around\s+|over\s+)?$")
@@ -103,36 +155,69 @@ _DURATION_AFTER = _words(
     r"\s*(?:of\s+)?(?:experience|farming|ago)\b"
     r"|[\u0900-\u097f]*\s*(?:से|पहले|का अनुभव|के अनुभव)(?![\u0900-\u097f])"
     r"|[\u0c00-\u0c7f]*?(?:గా(?![\u0c00-\u0c7f])|\s*(?:నుంచి|నుండి|క్రితం|అనుభవం))"
+    r"|[\u0c80-\u0cff]*?(?:ಿಂದ|\s*ಇಂದ|\s*ಹಿಂದೆ|\s*ಅನುಭವ)(?![\u0c80-\u0cff])"
 )
 
-_ACRES = _words(r"(\d+(?:\.\d+)?)\s*(?:acres?\b|एकड|ఎకర)")
-_GUNTAS = _words(r"(\d+(?:\.\d+)?)\s*(?:gunt(?:a|ha)s?\b|गुंठ|గుంట)")
-_CENTS = _words(r"(\d+(?:\.\d+)?)\s*(?:cents?\b|సెంట్)")
-_HECTARES = _words(r"(\d+(?:\.\d+)?)\s*(?:hectares?\b|हेक्टेयर|హెక్టార)")
+_ACRES = _words(r"(\d+(?:\.\d+)?)\s*(?:acres?\b|एकड|ఎకర|ಎಕರೆ|ಎಕ್ರೆ|ಏಕರೆ|ஏக்கர|ஏக்கா|ഏക്ക)")
+_GUNTAS = _words(r"(\d+(?:\.\d+)?)\s*(?:gunt(?:a|ha)s?\b|गुंठ|గుంట|ಗುಂಟೆ|குண்ட|ഗുണ്ട)")
+_CENTS = _words(r"(\d+(?:\.\d+)?)\s*(?:cents?\b|సెంట్|ಸೆಂಟ|சென்ட|செண்ட|സെന്റ)")
+_HECTARES = _words(r"(\d+(?:\.\d+)?)\s*(?:hectares?\b|हेक्टेयर|హెక్టార|ಹೆಕ್ಟೇರ|ஹெக்டேர|ഹെക്ട)")
 NO_LAND = _words(
     r"\bno (?:own )?land\b|(?:don'?t|do not) (?:own|have) (?:any )?(?:own )?land|landless"
     r"|(?:जमीन|भूमि) नहीं|భూమి లేదు"
+    r"|(?:ಜಮೀನು|ಭೂಮಿ|ಹೊಲ) ಇಲ್ಲ|நிலம(?:்|ே) ?(?:எதுவும் )?(?:இல்ல|கிடையாது)|நிலமில்ல"
+    r"|(?:ഭൂമി|സ്ഥലം) ?ഇല്ല|(?:ഭൂമി|സ്ഥലമ?)യില്ല|സ്ഥലമില്ല"
+)
+# "not even one cent of land": the area named is what they do not have
+NOT_EVEN = _words(
+    rf"\bnot even (?:a |an |one |1 )?(?:\S+ )?{_UNITS}"
+    rf"|{_UNITS}\S*\s+(?:\S+\s+){{0,2}}?(?:भी|కూడా|ಕೂಡ|ಸಹ|கூட|പോലും)\s+(?:नहीं|లేదు|ಇಲ್ಲ|இல்ல|ഇല്ല)"
+    rf"|{_UNITS}\S*\s+(?:ಜಮೀನೂ|ಭೂಮಿಯೂ)\s+ಇಲ್ಲ"
 )
 TENANT = _words(
     r"\btenant\b|\bleas(?:e|ed|ing)\b|share ?crop|\brented (?:land|farm|field)"
     r"|\b(?:land|farm|field)s? (?:on|for) rent|बटाई|पट्टे पर|किराए (?:की|पर) (?:जमीन|खेत)|కౌలు"
+    r"|ಗೇಣಿ|ಬಾಡಿಗೆ (?:ಜಮೀನ|ಭೂಮಿ)|ಲೀಸ್|குத்தகை|வாடகை (?:நில|வயல்)|പാട്ടത്ത|പാട്ടഭൂമി|പാട്ടക്കൃഷി|വാടക (?:ഭൂമി|സ്ഥല)"
 )
-OWN = _words(r"\bown(?:s|ed)?\b|\bmy (?:own )?land\b|अपनी (?:जमीन|खेती)|मेरे नाम|నా పేరు|సొంత")
+OWN = _words(
+    r"\bown(?:s|ed)?\b|\bmy (?:own )?land\b|अपनी (?:जमीन|खेती)|मेरे नाम|నా పేరు|సొంత"
+    r"|ಸ್ವಂತ|ನನ್ನ (?:ಹೆಸರ|ಜಮೀನ|ಭೂಮಿ|ಹೊಲ)|சொந்த|என் பெயர|என்னோட (?:நில|பேர்)|സ്വന്ത|എന്റെ പേര"
+)
 
-TAX = _words(r"income[- ]?tax|आयकर|इनकम ?टैक्स|ఆదాయపు ?పన్ను|ఇన్కమ్ ?ట్యాక్స్")
-BPL = _words(r"\bbpl\b|below (?:the )?poverty|white (?:ration )?card|बीपीएल|गरीबी रेखा|తెల్ల రేషన్|తెల్ల కార్డు")
-NEGATION = _words(r"\b(?:no|not|don'?t|didn'?t|never|nahi|ledu)\b|नहीं|లేదు|కట్టను|కట్టలేదు|కట్టము|కట్టం")
-UNSURE = _words(r"not sure|don'?t know|do not know|no idea|पता नहीं|मालूम नहीं|తెలియదు")
+TAX = _words(
+    r"income[- ]?tax|आयकर|इनकम ?टैक्स|ఆదాయపు ?పన్ను|ఇన్కమ్ ?ట్యాక్స్"
+    r"|ಆದಾಯ ?ತೆರಿಗೆ|ಇನ್ಕಮ್ ?ಟ್ಯಾಕ್ಸ್|வருமான ?வரி|இன்கம் ?டாக்ஸ்|ആദായ ?നികുതി|ഇൻകം ?ടാക്സ്"
+)
+BPL = _words(
+    r"\bbpl\b|below (?:the )?poverty|white (?:ration )?card|बीपीएल|गरीबी रेखा|తెల్ల రేషన్|తెల్ల కార్డు"
+    r"|ಬಿಪಿಎಲ್|ಬಡತನ ರೇಖೆ|பிபிஎல்|வறுமைக் ?கோட்|ബിപിഎൽ|ദാരിദ്ര്യ ?രേഖ"
+)
+NEGATION = _words(
+    r"\b(?:no|not|don'?t|didn'?t|never|nahi|ledu)\b|नहीं|లేదు|కట్టను|కట్టలేదు|కట్టము|కట్టం"
+    r"|ಇಲ್ಲ(?![\u0cbf-\u0ccd])|ಿಲ್ಲ(?![\u0cbf-\u0ccd])|ಟ್ಟಲ್ಲ|ಅಲ್ಲ(?![\u0c80-\u0cff])"
+    r"|இல்லை|ில்லை|இல்ல(?![\u0b80-\u0bff])|ில்ல(?![\u0b80-\u0bff])|கட்டல(?![\u0b80-\u0bff])|மாட்டே|கிடையாது"
+    r"|ഇല്ല(?!ം)|(?<!ജ)ില്ല(?!േജ|റ|്)|അല്ല(?!െങ്കിൽ)"  # not ജില്ല, വില്ലേജ്, ചില്ലറ or ബില്ല്
+)
+UNSURE = _words(
+    r"not sure|don'?t know|do not know|no idea|पता नहीं|मालूम नहीं|తెలియదు"
+    r"|ಗೊತ್ತಿಲ್ಲ|ತಿಳಿದಿಲ್ಲ|ಖಚಿತವಿಲ್ಲ|தெரியாது|தெரியல|അറിയില്ല|ഉറപ്പില്ല"
+)
 SAYS_NO = _words(
     r"^\s*(?:no|nope|nahi|nahin|ledu|kaadu)\b"
     r"|^\s*नो(?![\u0900-\u097f])|^\s*నో(?![\u0c00-\u0c7f])|కాదు"
+    # The lookaheads keep "ಇಲ್ಲಿ" (here), "இல்லத்தரசி" (homemaker) and "ഇല്ലം" (house) from reading as no.
+    r"|^\s*(?:ಇಲ್ಲ(?![\u0cbf-\u0ccd])|ಅಲ್ಲ(?![\u0cbf-\u0ccd])|ನೋ(?![\u0c80-\u0cff]))"
+    r"|^\s*(?:இல்ல(?!த)|நோ(?![\u0b80-\u0bff]))|^\s*(?:ഇല്ല(?!ം)|അല്ല(?!െങ്കിൽ)|നോ(?![\u0d00-\u0d7f]))"
 )
 SAYS_YES = _words(
     r"^\s*(?:yes|yeah|yep|haan|ha|avunu|i do|i did|i pay|i have)\b"
     r"|^\s*(?:यस|है|हैं)(?![\u0900-\u097f])|^\s*ఎస్(?![\u0c00-\u0c7f])"
     r"|हां|हाँ|भरता|भरती|भरा|అవును|ఔను|ఉంది|కడతా|కట్టాను"
+    r"|^\s*(?:ಹೌದು|ಹೂಂ|ಎಸ್(?![\u0c80-\u0cff]))|ಇದೆ|ಕಟ್ಟುತ್ತೇನೆ|ಕಟ್ತೀನಿ|ಕಟ್ಟಿದ್ದೇನೆ|ಕಟ್ಟಿದೆ"
+    r"|^\s*(?:ஆமா|ஆம்|எஸ்(?![\u0b80-\u0bff]))|உண்டு(?![\u0b80-\u0bff])|இருக்கு|உள்ளது|கட்டுகிறேன்|கட்டறேன்|கட்டுறேன்"
+    r"|^\s*(?:അതെ|യെസ്)|ഉണ്ട്"
 )
-_CLAUSE = _words(r"[.,;!?।]|\band\b| और | మరియు ")
+_CLAUSE = _words(r"[.,;!?।]|\band\b| और | మరియు | ಮತ್ತು | மற்றும் | കൂടാതെ ")
 
 # Big towns and districts of the two Telugu states, where state schemes differ.
 PLACES = {
@@ -142,6 +227,9 @@ PLACES = {
         "हैदराबाद", "वारंगल", "करीमनगर", "निजामाबाद", "खम्मम", "नलगोंडा", "महबूबनगर", "आदिलाबाद",
         "హైదరాబాద్", "వరంగల్", "కరీంనగర్", "నిజామాబాద్", "ఖమ్మం", "నల్గొండ", "నల్లగొండ",
         "మహబూబ్నగర్", "ఆదిలాబాద్", "మెదక్", "సిద్దిపేట", "సంగారెడ్డి", "సూర్యాపేట",
+        "ಹೈದರಾಬಾದ್", "ವಾರಂಗಲ್", "ಕರೀಂನಗರ", "ನಿಜಾಮಾಬಾದ್", "ಖಮ್ಮಂ", "ನಲ್ಗೊಂಡ", "ಮಹಬೂಬ್ನಗರ", "ಆದಿಲಾಬಾದ್",
+        "ஹைதராபாத்", "வாரங்கல்", "கரீம்நகர்", "நிஜாமாபாத்", "கம்மம்", "நல்கொண்டா", "மகபூப்நகர்", "ஆதிலாபாத்",
+        "ഹൈദരാബാദ്", "വാറങ്കൽ", "കരിംനഗർ", "നിസാമാബാദ്", "ഖമ്മം", "നൽഗൊണ്ട", "മഹബൂബ്നഗർ", "ആദിലാബാദ്",
     ],
     "AP": [
         "vijayawada", "guntur", "visakhapatnam", "vizag", "tirupati", "kurnool", "anantapur",
@@ -150,24 +238,55 @@ PLACES = {
         "विजयवाडा", "गुंटूर", "विशाखापत्तनम", "तिरुपति", "कर्नूल", "अनंतपुर", "नेल्लोर", "कडपा",
         "విజయవాడ", "గుంటూరు", "విశాఖ", "తిరుపతి", "కర్నూలు", "అనంతపురం", "నెల్లూరు", "కడప",
         "రాజమండ్రి", "కాకినాడ", "ఒంగోలు", "శ్రీకాకుళం", "విజయనగరం", "ఏలూరు",
+        # no ವಿಜಯನಗರ: in Kannada that is usually Karnataka's Vijayanagara
+        "ವಿಜಯವಾಡ", "ಗುಂಟೂರು", "ವಿಶಾಖ", "ತಿರುಪತಿ", "ಕರ್ನೂಲು", "ಅನಂತಪುರ", "ನೆಲ್ಲೂರು", "ಕಡಪ",
+        "ರಾಜಮಂಡ್ರಿ", "ಕಾಕಿನಾಡ", "ಒಂಗೋಲ್", "ಶ್ರೀಕಾಕುಳಂ", "ಏಲೂರು",
+        "விஜயவாடா", "குண்டூர்", "விசாகப்பட்டினம்", "விசாக", "திருப்பதி", "கர்னூல்", "அனந்தபூர்", "நெல்லூர்", "கடப்பா",
+        "ராஜமுந்திரி", "காக்கிநாடா", "ஒங்கோல்", "ஸ்ரீகாகுளம்", "விஜயநகரம்", "ஏலூரு",
+        "വിജയവാഡ", "ഗുണ്ടൂർ", "വിശാഖ", "തിരുപ്പതി", "കുർണൂൽ", "അനന്തപൂർ", "നെല്ലൂർ", "കടപ്പ",
+        "രാജമുണ്ട്രി", "കാക്കിനാഡ", "ഓങ്കോൾ", "ശ്രീകാകുളം", "വിജയനഗരം", "ഏലൂരു",
     ],
+}
+# Tamil, Malayalam and Kannada change a word's last vowel before an ending
+# (தமிழ்நாடு -> தமிழ்நாட்டில்), so a long name is matched without that final mark.
+_FINAL_MARK = re.compile("[\u0b82\u0bbe-\u0bcd\u0c82\u0cbe-\u0ccd\u0d02\u0d3e-\u0d4d]$")
+# How a name's last letter can look once an ending follows: (only for names longer than this, forms).
+_ENDINGS = {
+    # த்தி and த்து only: a bare த் would turn "சிக்கித் தவிக்கிறேன்" (I am struggling) into Sikkim.
+    "ம்": (5, "(?:ம|த்தி|த்து)"),
+    "ം": (4, "(?:ം|മ|ത്തി|ത്ത്)"),
+    "ൺ": (3, "[ൺണ]"), "ൻ": (3, "[ൻന]"), "ർ": (3, "[ർരറ]"), "ൽ": (3, "[ൽല]"), "ൾ": (3, "[ൾള]"),
 }
 
 
 @lru_cache(maxsize=None)
 def _name_pattern(name):
     name = fold(name)
-    if re.fullmatch(r"[a-z ,]+", name):
-        return re.compile(rf"\b{re.escape(name)}\b", re.ASCII)
-    if "\u0900" <= name[0] <= "\u097f":
-        # Hindi adds "in" and "of" as separate words, so the name must also end.
-        return re.compile(rf"{_HI}{re.escape(name)}(?![\u0900-\u097f])")
-    return re.compile(f"{_TE}{re.escape(name)}")
+    if ord(name[0]) < 0x0900:
+        return re.compile(rf"(?<![a-z]){re.escape(name)}(?![a-z])")
+    block = ord(name[0]) & ~0x7F  # each Indian script has its own block of 128 characters
+    tail = ""
+    for ending, (longer_than, forms) in _ENDINGS.items():
+        if len(name) > longer_than and name.endswith(ending):
+            name, tail = name[: -len(ending)], forms
+            break
+    if not tail and block in (0x0B80, 0x0C80, 0x0D00) and len(name) > 5:
+        name = _FINAL_MARK.sub("", name)
+    if not tail and len(name.replace(" ", "").replace(".", "")) <= 3:  # ஏபி is Andhra Pradesh
+        # ...but not ஏபிஎல் (an APL card), ஏபிஎம்சி (a market yard) or API.
+        tail = r"(?!\s?(?:एल|ఎల్|ಎಲ್|எல்|എൽ|आई|ఐ|ಐ|ஐ|ഐ|एम\s?सी|ఎం\s?స[ిీ]|ಎಂ\s?ಸಿ|எம்\s?சி|എം\s?സി))"
+    # Hindi adds "in" and "of" as separate words, so there the name must also end.
+    end = "(?![\u0900-\u097f])" if block == 0x0900 else ""
+    return re.compile(f"(?<![{chr(block)}-{chr(block + 0x7F)}]){re.escape(name)}{tail}{end}")
+
+
+# A cyclone in the Bay of Bengal does not mean the speaker lives in West Bengal.
+_THE_BAY = _words(r"bay of bengal|बंगाल की खाड़ी|బంగాళాఖాతం|ಬಂಗಾಳ ?ಕೊಲ್ಲಿ|வங்காள விரிகுடா|ബംഗാൾ ഉൾക്കടൽ")
 
 
 def _state_names(states):
     for state in states:
-        for name in (state["en"], state["hi"], state["te"], *state["also"]):
+        for name in (*(state[lang] for lang in LANGUAGES if lang in state), *state["also"]):
             yield state["id"], name
     for code, places in PLACES.items():
         for name in places:
@@ -175,6 +294,7 @@ def _state_names(states):
 
 
 def find_state(text, states):
+    text = _THE_BAY.sub(" ", text)
     return next((code for code, name in _state_names(states) if _name_pattern(name).search(text)), None)
 
 
@@ -206,6 +326,8 @@ def _area(text):
 
 def _land(text):
     """Acres in the person's own name, or None if the sentence does not settle it."""
+    if NOT_EVEN.search(text):
+        return 0
     area = _area(text)
     tenant = TENANT.search(text)
     if area is not None and not tenant:

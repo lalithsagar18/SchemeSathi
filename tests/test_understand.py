@@ -3,7 +3,7 @@
 import unittest
 
 from backend import catalog
-from backend.understand import understand
+from backend.understand import LANGUAGES, understand
 
 STATES = catalog.load()["states"]
 
@@ -58,6 +58,27 @@ CASES = [
     ("पता नहीं", "bpl", {}),
     ("nothing", "land_acres", {"land_acres": 0}),
     ("I drive an auto", "occupation", {"occupation": "other"}),
+    # Tamil
+    ("நான் ஒரு விவசாயி, ஆந்திராவில் இருக்கிறேன், ரெண்டு ஏக்கர் நிலம், வயசு 35", None,
+     {"occupation": "farmer", "state": "AP", "land_acres": 2, "age": 35}),
+    ("நான் விவசாயி இல்ல, தையல் வேலை செய்றேன்", None, {"occupation": "artisan"}),
+    ("எனக்கு சொந்தமா நிலமே இல்ல", None, {"land_acres": 0}),
+    ("10 வருஷமா விவசாயம் பண்றேன்", None, {"occupation": "farmer"}),
+    ("ஒரு 35", "age", {"age": 35}),
+    ("இல்லை", "pays_tax", {"pays_tax": False}),
+    # Malayalam
+    ("ഞാൻ തെലങ്കാനയിലെ ഒരു കർഷകനാണ്, എനിക്ക് 40 വയസ്സ്, രണ്ട് ഏക്കർ ഭൂമിയുണ്ട്", None,
+     {"occupation": "farmer", "state": "TS", "age": 40, "land_acres": 2}),
+    ("ഞാൻ ഗുണ്ടൂരിൽ നെൽകൃഷി ചെയ്യുന്നു", None, {"state": "AP", "occupation": "farmer"}),
+    ("എനിക്ക് ഒരു സെന്റ് ഭൂമി പോലും ഇല്ല", None, {"land_acres": 0}),
+    ("ഞാൻ കൃഷിക്കാരനല്ല, റോഡരികിൽ പച്ചക്കറി വിൽക്കുകയാണ്", None, {"occupation": "vendor"}),
+    ("രണ്ടരയേക്കർ ഉണ്ട്", "land_acres", {"land_acres": 2.5}),
+    # Kannada
+    ("ನಾನು ರೈತ, ತೆಲಂಗಾಣದಲ್ಲಿ ಇದ್ದೇನೆ, ನನಗೆ ಎರಡು ಎಕರೆ ಜಮೀನಿದೆ, ವಯಸ್ಸು 35", None,
+     {"occupation": "farmer", "state": "TS", "land_acres": 2, "age": 35}),
+    ("ನಾನು ರೈತನಲ್ಲ, ಬಡಗಿ ಕೆಲಸ ಮಾಡುತ್ತೇನೆ", None, {"occupation": "artisan"}),
+    ("ಇಲ್ಲ", "bpl", {"bpl": False}),
+    ("ಹೌದು", "bpl", {"bpl": True}),
 ]
 
 
@@ -69,7 +90,7 @@ class Understanding(unittest.TestCase):
 
     def test_every_state_is_found_by_each_of_its_names(self):
         for state in STATES:
-            for name in (state["en"], state["hi"], state["te"]):
+            for name in (state[lang] for lang in LANGUAGES):
                 with self.subTest(name=name):
                     self.assertEqual(understand(name, STATES).get("state"), state["id"])
 

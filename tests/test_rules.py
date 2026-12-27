@@ -8,7 +8,7 @@ from backend import catalog
 from backend.rules import RULES, clean, evaluate
 
 DATA = catalog.load()
-LANGUAGES = ("en", "hi", "te")
+LANGUAGES = ("en", "hi", "te", "kn", "ta", "ml")
 I18N = (Path(__file__).resolve().parent.parent / "frontend" / "js" / "i18n.js").read_text(encoding="utf-8")
 
 
@@ -101,7 +101,7 @@ class SchemeData(unittest.TestCase):
         rules = {r for s in DATA["schemes"] for r in s["rules"] if r != "age_70_or_listed"} | {"age_70", "secc"}
         for rule_id in sorted(rules):
             with self.subTest(rule=rule_id):
-                self.assertEqual(len(re.findall(rf"\brule_{rule_id}:", I18N)), 3)
+                self.assertEqual(len(re.findall(rf"\brule_{rule_id}:", I18N)), len(LANGUAGES))
 
 
 if __name__ == "__main__":

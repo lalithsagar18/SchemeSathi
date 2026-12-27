@@ -3,13 +3,18 @@
   "framework": null,
   "outputDirectory": "frontend",
   "functions": {
-    "api/index.py": { "excludeFiles": "{frontend/**,tests/**}" }
+    "api/index.py": { "excludeFiles": "{frontend/**,tests/**,docs/**}" }
   },
   "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }],
   "headers": [
     {
+      "source": "/fonts/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }]
+    },
+    {
       "source": "/(.*)",
       "headers": [
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "Permissions-Policy", "value": "microphone=(self), camera=(), geolocation=()" }

@@ -1,11 +1,30 @@
 # SchemeSathi
 
-A voice-based finder for Indian government schemes. Ask in English, Hindi or Telugu, answer a
-question or two, and see which schemes you likely qualify for, which papers to keep ready and how to apply.
+A voice-based finder for Indian government schemes. Speak in English, Hindi, Telugu, Kannada, Tamil
+or Malayalam, answer a question or two, and see which schemes you likely qualify for, which papers to
+keep ready and where to apply.
 
 **Live site: <https://scheme-sathi-ashen-tau.vercel.app>** (use Chrome to speak to it)
 
 It is an independent guide, not a government service. It never asks for Aadhaar or bank numbers.
+
+![The opening screen on a computer: the sun over the fields is the microphone, with the six languages around it](docs/desktop.png)
+
+| On a phone | Speaking to it |
+|---|---|
+| ![Results on a phone: the benefit passbook and scheme tickets](docs/mobile.png) | ![A sentence is spoken and the matching schemes appear](docs/voice.gif) |
+
+The GIF was recorded with a stand-in microphone that "hears" one fixed sentence.
+
+## What it does
+
+- Listens to one or two sentences and picks out work, state, land, age, income tax and ration card.
+- Shows the schemes you likely qualify for, those that need one more check, and why.
+- Adds up yearly cash in a "benefit passbook". Loans and insurance cover are listed apart, never as cash.
+- Lists the papers to carry, to print or send on WhatsApp.
+- Each scheme you may qualify for has a How to apply button: the steps, and the official website or
+  helpline.
+- Reads answers aloud if your device has a voice for the language.
 
 ## Run it on your computer
 
@@ -39,17 +58,17 @@ Fixed rules in `backend/rules.py` decide who qualifies. No AI model decides that
 
 | Folder | What is in it |
 |---|---|
-| `frontend/` | The website: plain HTML, CSS and JavaScript |
+| `frontend/` | The website: plain HTML, CSS and JavaScript, with its own copy of the Anek fonts |
 | `backend/` | The API, the eligibility rules, sentence understanding and `catalog.json` (14 schemes) |
 | `api/` | The entry point Vercel uses |
-| `tests/` | Rules, understanding, API and the optional Claude step |
+| `tests/` | Rules, catalog, understanding, API, security header and the optional Claude step |
 
 ## API
 
 | Request | Body | Answer |
 |---|---|---|
 | `GET /api/health` | | `{ ok, understanding: "rules" or "claude", schemes, checked_on }` |
-| `GET /api/schemes` | | Schemes, documents and states in three languages |
+| `GET /api/schemes` | | Schemes, documents and states in six languages |
 | `POST /api/ask` | `{ text, profile, pending, skipped }` | `{ profile, results, question, understood_by }` |
 | `POST /api/match` | `{ profile, skipped }` | `{ profile, results, question }` |
 
@@ -59,6 +78,14 @@ results   [{ id, status: "eligible" | "check" | "not", checks: [{ id, state, fie
              value: { kind, amount } }]
 question  the profile field to ask about next, or null
 ```
+
+## Privacy and security
+
+- Nothing a person says is stored or written to logs. An error log records only where it happened.
+- The site loads nothing from other websites: fonts are served from the site itself, and a
+  Content-Security-Policy header in `vercel.json` allows only the site's own files.
+- "Report wrong information" opens a GitHub issue with the scheme's name in the title, and nothing else.
+  Writing the issue needs a GitHub account.
 
 ## Optional: better understanding with Claude
 
@@ -85,15 +112,20 @@ To deploy a copy, import the repository in Vercel and press Deploy, with no sett
 - Voice input needs an internet connection and works in Chrome, which sends the audio to Google's
   speech service. Edge has had reports of voice input failing.
 - The browser only allows the microphone on `https://` sites and on `localhost`.
-- Read-aloud uses the voices on the device. If there is no Hindi or Telugu voice, the app says so.
+- Read-aloud uses the voices on the device. If there is no voice for the chosen language, the app says so.
 
-## Before anyone relies on it
+## Known limits
 
-- Scheme details were checked on 26 December 2026, mostly against government pages found through
-  web search. Each scheme links its source.
-- Rythu Bharosa and Annadata Sukhibhava could not be confirmed on an official page. The app labels them so.
+- Only Telangana and Andhra Pradesh have state-specific schemes. Elsewhere the app shows central schemes.
+- Scheme details were checked on 26 December 2026. Each scheme links its source.
+- Annadata Sukhibhava's eligibility rules could not be confirmed on an official page, and the app says
+  its amount is to be confirmed.
 - Each scheme's rules are simplified. Exclusions that are not asked about appear as notes.
-- State schemes are covered only for Telangana and Andhra Pradesh.
-- The passbook's amounts are estimates from those rules. Loans and insurance cover are listed
-  separately and never added into the yearly figure.
-- The Hindi and Telugu wording needs review by a native speaker.
+- Passbook amounts are estimates from those rules.
+- The Hindi, Telugu, Kannada, Tamil and Malayalam wording needs review by native speakers.
+- Without a Claude key, sentence understanding knows only common words and phrasings.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The Anek fonts are by Ek Type under the SIL Open Font License, see
+[frontend/fonts/OFL.txt](frontend/fonts/OFL.txt).

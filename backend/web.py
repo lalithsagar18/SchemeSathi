@@ -1,7 +1,7 @@
 """The web app: a small JSON API, plus the frontend's files when run on your own computer.
 
     GET  /api/health    is the server up, and how does it read sentences
-    GET  /api/schemes   schemes, documents and states, in all three languages
+    GET  /api/schemes   schemes, documents and states, in all six languages
     POST /api/ask       {text, profile, pending, skipped} -> {profile, results, question}
     POST /api/match     {profile, skipped}                -> {profile, results, question}
 
@@ -10,6 +10,8 @@ It is a plain WSGI app with no framework. Nothing a person says is stored or log
 
 import json
 import logging
+import traceback
+from functools import lru_cache
 from pathlib import Path
 
 from . import ai, catalog
@@ -19,7 +21,8 @@ from .understand import understand
 MAX_BODY = 8 * 1024
 MAX_TEXT = 1000
 
-FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
+ROOT = Path(__file__).resolve().parent.parent
+FRONTEND = ROOT / "frontend"
 TYPES = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -28,6 +31,8 @@ TYPES = {
     ".svg": "image/svg+xml",
     ".png": "image/png",
     ".ico": "image/x-icon",
+    ".woff2": "font/woff2",
+    ".txt": "text/plain; charset=utf-8",
 }
 STATUS = {
     200: "200 OK",
@@ -45,6 +50,17 @@ class ApiError(Exception):
     def __init__(self, status, message):
         super().__init__(message)
         self.status = status
+
+
+@lru_cache(maxsize=None)
+def security_headers():
+    """The headers vercel.json adds on the live site, so a run on your computer behaves the same."""
+    try:
+        with (ROOT / "vercel.json").open(encoding="utf-8") as file:
+            rules = json.load(file)["headers"]
+    except FileNotFoundError:  # not shipped with the live function, where Vercel adds the headers
+        return {}
+    return {h["key"]: h["value"] for rule in rules if rule["source"] == "/(.*)" for h in rule["headers"]}
 
 
 def _read_json(environ):
@@ -165,8 +181,10 @@ def app(environ, start_response):
     except ApiError as error:
         status, kind = error.status, "application/json"
         body = json.dumps({"error": str(error)}).encode("utf-8")
-    except Exception:
-        log.exception("Could not answer %s %s", method, path)
+    except Exception as error:
+        # Where it failed and what kind of error, never its message: that could quote the request.
+        where = " ".join(f"{Path(f.filename).name}:{f.lineno}" for f in traceback.extract_tb(error.__traceback__))
+        log.error("Could not answer %s %s: %s at %s", method, path, type(error).__name__, where)
         status, kind = 500, "application/json"
         body = b'{"error": "Something went wrong on the server"}'
 
@@ -174,11 +192,13 @@ def app(environ, start_response):
         cache = "public, max-age=300"
     else:
         cache = "no-store" if is_api else "no-cache"
-    start_response(STATUS[status], [
-        ("Content-Type", kind),
-        ("Content-Length", str(len(body))),
-        ("Cache-Control", cache),
-        ("X-Content-Type-Options", "nosniff"),
-        ("Referrer-Policy", "strict-origin-when-cross-origin"),
-    ])
+    headers = {
+        "Content-Type": kind,
+        "Content-Length": str(len(body)),
+        "Cache-Control": cache,
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        **security_headers(),
+    }
+    start_response(STATUS[status], list(headers.items()))
     return [b""] if method == "HEAD" else [body]

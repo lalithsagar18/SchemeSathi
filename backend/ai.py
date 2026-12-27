@@ -23,8 +23,8 @@ _recent = []
 _client = None
 
 INSTRUCTIONS = """You read one sentence that a person in India said or typed to a government scheme finder. \
-It may be in English, Hindi or Telugu, mixed, or written in Latin letters, and it may contain \
-speech recognition mistakes.
+It may be in English, Hindi, Telugu, Kannada, Tamil or Malayalam, mixed, or written in Latin \
+letters, and it may contain speech recognition mistakes.
 
 Report only what the sentence says about the speaker, or about the relative they are asking for. \
 Use null for everything it does not say. Never guess.
