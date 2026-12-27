@@ -21,15 +21,17 @@ _CHILLU = {"ണ": "ൺ", "ന": "ൻ", "ര": "ർ", "ല": "ൽ", "ള": "ൾ",
 
 
 def _plain(text):
-    """NFC without the nukta and joiners, so both spellings of a word match."""
+    """NFC without the nukta and joiners, and with one nasal mark, so both spellings match."""
     text = unicodedata.normalize("NFC", text)
     text = re.sub("([ണനരലളക])\u0d4d\u200d", lambda m: _CHILLU[m[1]], text)
-    return text.replace("\u093c", "").replace("\u200c", "").replace("\u200d", "")
+    # Hindi writers use the two nasal marks for each other (U+0901 and U+0902: हूँ, हूं).
+    return text.replace("\u093c", "").replace("\u0901", "\u0902").replace("\u200c", "").replace("\u200d", "")
 
 
 def fold(text):
     text = _plain(text).translate(_DIGITS)
-    return text.replace("\u00a0", " ").replace("\u2019", "'").lower()
+    # The danda (U+0964) sits among the Devanagari letters, so it would hide the end of a Hindi word.
+    return text.replace("\u00a0", " ").replace("\u2019", "'").replace("\u0964", ".").lower()
 
 
 def _words(pattern):
@@ -246,14 +248,14 @@ def _number_words(text, anywhere):
 
 
 NOT_FARMER = _words(
-    r"not a farmer|not farming|किसान नहीं|खेती नहीं|రైతును కాదు|వ్యవసాయం చేయను"
+    r"not a farmer|not farming|किसान नहीं|खेती नहीं|రైతు(?:ను|ని)? (?:కాద|కాను)|వ్యవసాయం చేయను"
     r"|ರೈತ(?:ನ|ಳ)?(?:\s+ಅ)?ಲ್ಲ(?![\u0c80-\u0cff])|(?:ಕೃಷಿ|ಬೇಸಾಯ) (?:ಕೆಲಸ )?ಮಾಡ(?:ುವುದಿಲ್ಲ|ೋದಿಲ್ಲ|ಲ್ಲ|ುತ್ತಿಲ್ಲ)|(?:ಕೃಷಿ|ಬೇಸಾಯ) ಇಲ್ಲ(?![\u0c80-\u0cff])"
     r"|விவசாயி (?:இல்ல|அல்ல)|விவசாயம் (?:செய்ய|பண்ண)(?:வில்லை|லை|ல(?![\u0b80-\u0bff]))|விவசாயம் செய்வதில்லை|விவசாயம் இல்ல(?:ை)?(?![\u0b80-\u0bff])"
     r"|(?:കർഷക|കൃഷിക്കാര)(?:ൻ\s+|ന|യ|ി|\s+)?(?:അ)?ല്ല(?![\u0d00-\u0d7f])|കൃഷി (?:ചെയ്യുന്നില്ല|ചെയ്യാറില്ല|ഇല്ല(?![\u0d00-\u0d7f]))"
 )
 FARMER = _words(
     r"farmer|farming|\bfarm\b|agricultur|cultivat|\bcrops?\b|kisan|kheti|rythu|raithu|raitu"
-    r"|किसान|खेती|रैतु|రైతు|వ్యవసాయ|సేద్యం|పొలం"
+    r"|किसान|खेती|रैतु|फसल|उगाता|उगाती|उगाते|రైతు|వ్యవసాయ|సేద్యం|పొలం"
     rf"|{_KN}(?:ರೈತ|ಕೃಷಿ|ಬೇಸಾಯ|ವ್ಯವಸಾಯ|ಒಕ್ಕಲು|ಹೊಲ(?![\u0cbc-\u0ccd])|ತೋಟ(?![\u0cbc-\u0ccd]))"  # not ಹೊಲಿಗೆ, stitching
     rf"|{_TA}(?:விவசாய|உழவ|வேளாண்|கிசான்|பயிர்|வயலில்|வயல்)"
     r"|കർഷക|കൃഷി"  # Malayalam compounds: നെൽകൃഷി, rice farming
@@ -263,10 +265,11 @@ ARTISAN = _words(
     r"\b(?:artisan|craftsman|craftswoman|craftsperson|carpenter|blacksmith|goldsmith|locksmith"
     r"|potter|tailor|barber|washerman|cobbler|mason|sculptor)s?\b"
     r"|\b(?:stitch(?:es|ing)?|sewing)\b|\b(?:basket|mat|broom|toy|garland|boat) maker|fishing net"
+    r"|\bmak(?:e|es|ing) (?:clay |earthen )?pot(?:s|tery)?\b|\bpottery\b"
     rf"|{_HI}(?:कारीगर|बढई|लोहार|कुम्हार|सुनार|दर्जी|धोबी|मोची|राजमिस्त्री|मूर्तिकार|सिलाई|टेलर|कारपेंटर"
-    r"|नाई(?![\u0900-\u097f]))"
+    r"|नाई(?![\u0900-\u097f])|मिट्टी के (?:बर्तन|घडे|दीये))"
     rf"|{_TE}(?:చేతివృత్తి|వడ్రంగి|కమ్మరి|కుమ్మరి|కంసాలి|స్వర్ణకార|దర్జీ|టైలర్|కార్పెంటర్|కుట్టు"
-    r"|మంగలి|క్షురక|నాయీ|చాకలి|రజక|చెప్పులు కుట్ట|తాపీ|మేస్త్రీ)"
+    r"|మంగలి|క్షురక|నాయీ|చాకలి|రజక|చెప్పులు కుట్ట|బట్టలు కుట్ట|తాపీ|మేస్త్రీ)"
     rf"|{_KN}(?:ಚರ್ಮ ?ಕುಶಲ|ಕರಕುಶಲ|ಬಡಗಿ|ಕಮ್ಮಾರ|ಕುಂಬಾರ|ಅಕ್ಕಸಾಲಿ|ದರ್ಜಿ|ಟೈಲರ|ಹೊಲಿಗೆ|ಕ್ಷೌರಿಕ|ಮಡಿವಾಳ|ಚಮ್ಮಾರ|ಚಪ್ಪಲಿ ?ಹೊಲ[ಿೀ]|ಮೇಸ್ತ್ರಿ"
     r"|ಗಾರೆ ಕೆಲಸ|ಶಿಲ್ಪಿ|ಕಾರ್ಪೆಂಟರ)"
     rf"|{_TA}(?:கைவினை|மண்பாண்ட|சலூன்|தச்ச|கொல்ல(?:ர்|ன்)|குயவ|பொற்கொல்ல|தட்டார|தையல்|தைக்கிற|டெய்லர|சவர|முடி ?திருத்த|பார்பர|சலவை"
@@ -276,15 +279,30 @@ ARTISAN = _words(
 )
 VENDOR = _words(
     r"vendor|hawker|thela|rehri|street (?:shop|stall|seller)"
-    r"|sell.*\b(?:street|road|cart)\b|\b(?:street|road|cart)\b.*sell"
-    r"|\bsell(?:s|ing)? (?:vegetables|fruits|flowers|fish)|\b(?:vegetable|fruit|flower|fish|tea) (?:seller|stall|cart|shop)"
+    r"|sell.*\b(?:street|road|roadside|footpath|pavement|cart)\b|\b(?:street|road|roadside|footpath|pavement|cart)\b.*sell"
+    r"|\bsell(?:s|ing)? (?:vegetables|fruits|flowers|fish|tea|chai|snacks)\b|\b(?:vegetable|fruit|flower|fish|tea) (?:seller|stall|cart|shop)"
     r"|रेहडी|ठेला|ठेले|फेरी|पटरी|सडक पर|सब्जी बेच|सब्जी का ठेला|फल बेच|मछली बेच|चाय की दुकान"
     r"|వీధి|తోపుడు|రోడ్డు పక్క|(?:కూరగాయలు|పండ్లు|పూలు|చేపలు) ?అమ్"
     r"|ಬೀದಿ ?(?:ಬದಿ|ವ್ಯಾಪಾರ)|ಬೀದಿ.{0,40}ಮಾರ|ತಳ್ಳು(?:ವ)? ?ಗಾಡಿ|ರಸ್ತೆ ?ಬದಿ|(?:ತರಕಾರಿ|ಹಣ್ಣಿನ|ಹೂವಿನ|ಮೀನಿನ)\S* ಗಾಡಿ|(?:ತರಕಾರಿ|ಹಣ್ಣು|ಹೂ|ಹೂವು|ಮೀನು)\S* (?:ಮಾರ|ವ್ಯಾಪಾರ)"
     r"|(?:ಚಹಾ|ಟೀ) ಅಂಗಡಿ"
+    r"|(?:టీ|చాయ్|టిఫిన్|ఇడ్లీ|బజ్జీల|జ్యూస్|పండ్ల|పూల|కూరగాయల) బండి"
     r"|தள்ளுவண்டி|சாலையோர|தெருவோர|நடைபாதை|தெரு ?வியாபார|தெரு.{0,40}(?:விற்|விக்)"
     r"|(?:காய்கறி|காய்|பழம்|பழ|பூக்கள்|பூ|மீன்) ?(?:விற்|விக்|வியாபார|கடை)|பூக்கடை|டீ ?கடை"
     r"|ഉന്തുവണ്ടി|വഴിയോര|തെരുവ്? ?കച്ചവട|(?:പച്ചക്കറി|പഴം|പഴ|പൂ|മീൻ|മീന)\S* ?(?:വിൽ|വിറ്റ|കച്ചവട)|ചായക്കട|തട്ടുകട"
+)
+
+# Named work that is none of the four. A teacher or nurse counts only as "I am", because people
+# also speak of their teacher or the nurse.
+OTHER_WORK = _words(
+    r"\b(?:security guard|daily[- ]wage|domestic (?:work|worker|help))\b|\bdrive (?:an? )?(?:auto|taxi|cab|truck|lorry|bus|rickshaw)\b"
+    r"|\b(?:i am|i'm|im|work(?:s|ing)? as|job as) (?:an? )?(?:\S+ )?(?:guard|watchman|driver|labou?rer|coolie|maid|teacher|nurse"
+    r"|peon|clerk|sweeper|cleaner|electrician|plumber|painter|welder|mechanic|engineer)\b"
+    rf"|{_HI}(?:चौकीदार|गार्ड(?![\u0900-\u097f])|ड्राइवर|(?:ऑटो|रिक्शा|टैक्सी|गाडी|ट्रक|बस) चला|मजदूर|दिहाडी|झाडू(?! बना)|पोंछा|पोछा"
+    r"|घरों में काम|बर्तन धो|(?:शिक्षक|टीचर|नर्स) हूं|चपरासी|सफाई कर|नौकरी करत)"
+    rf"|{_TE}(?:సెక్యూరిటీ గార్డ|వాచ్మన్|డ్రైవర్|ఆటో (?:నడ|తోల)|కూలి (?:పని|పనుల)|కూలీ|ఇళ్లలో పని|పాచి పని|(?:టీచర్|నర్స్)గా|ఉద్యోగం చేస్)"
+    rf"|{_KN}(?:ಸೆಕ್ಯೂರಿಟಿ ಗಾರ್ಡ|ವಾಚ್ಮನ್|ಡ್ರೈವರ್|ಆಟೋ ಓಡಿಸ|ಕೂಲಿ ಕೆಲಸ|ದಿನಗೂಲಿ|ಮನೆಗೆಲಸ)"
+    rf"|{_TA}(?:செக்யூரிட்டி (?:கார்ட|வேலை)|வாட்ச்மேன்|டிரைவர்|ஓட்டுனர்|ஆட்டோ ஓட்ட|கூலி(?:த்)? ?வேலை|வீட்டு வேலை)"
+    rf"|{_ML}(?:സെക്യൂരിറ്റി (?:ഗാർഡ|ജോലി)|വാച്ച്മാൻ|ഡ്രൈവർ|ഓട്ടോ ഓടി|കൂലിപ്പണി|വീട്ടുജോലി)"
 )
 
 _AGE_BEFORE = _words(
@@ -299,6 +317,14 @@ _AGE_AFTER = _words(
 _AGE_I_AM = _words(
     r"(?:\b(?:i am|i'm|im|my age is)|मैं|నేను|ನಾನು|நான்|ഞാൻ) (\d{1,3})\b"
     rf"(?!\.?\d| ?(?:{_UNITS}|{_OTHER_AMOUNTS}|years?|yrs?|साल|वर्ष|बरस|సంవత్సర|ఏళ్ల|ఏళ్ళ|ఏండ్ల|ವರ್ಷ|வருஷ|வருட|ஆண்ட|വർഷ|കൊല്ല))"
+)
+# "65 का हो गया हूं", "पटना का 40 का हूं": a man or woman saying how old they are.
+_AGE_HINDI_SELF = _words(
+    r"(?<!वार्ड )(?<!सेक्टर )(?<!नंबर )\b(\d\d) (?:का|की) (?:हो (?:गया|गई|गयी|चुका|चुकी) )?हूं"
+)
+# "male, 23" and "23, male": how people list themselves.
+_AGE_LISTED = _words(
+    rf"\b(?:male|female|man|woman),\s*(\d\d)\b(?!\.?\d| ?(?:{_UNITS}|{_OTHER_AMOUNTS}))|\b(\d\d),\s*(?:male|female)\b"
 )
 # "farming for 10 years" and "10 साल से" say how long, not how old.
 _DURATION_BEFORE = _words(
@@ -389,7 +415,10 @@ SAYS_YES = _words(
     r"|^\s*(?:ஆமா|ஆம்|எஸ்(?![\u0b80-\u0bff]))|உண்டு(?![\u0b80-\u0bff])|இருக்கு|உள்ளது|கட்டுகிறேன்|கட்டறேன்|கட்டுறேன்"
     r"|^\s*(?:അതെ|യെസ്)|ഉണ്ട്"
 )
-_CLAUSE = _words(r"[.,;!?।]|\band\b| और | మరియు | ಮತ್ತು | மற்றும் | കൂടാതെ ")
+_CLAUSE = _words(
+    r"[.,;!?।]|\band\b| और | మరియు | ಮತ್ತು | மற்றும் | കൂടാതെ "
+    r"|\bbut\b| (?:लेकिन|मगर|కానీ|ಆದರೆ|ஆனால்|പക്ഷേ|പക്ഷെ) "
+)
 
 # "My mother is a widow" says nothing about the speaker.
 RELATIVE = _words(
@@ -420,8 +449,11 @@ BABY = _words(r"\b(?:baby|babies|newborn|toddler|infant)\b")
 _SELF = _words(r"\bi(?: am|'m)\b|\bim\b|\bmy age\b|मैं|मेरी (?:उम्र|आयु)|నేను|నా వయ|ನಾನು|ನನ್ನ ವಯ|நான்|என் வய|ഞാൻ|എന്റെ പ്രായ")
 STUDENT = _words(
     r"\bstudent\b|\bi(?: am|'m) (?:now )?studying\b|\bi study\b"
-    rf"|{_HI}(?:विद्यार्थी|छात्र|पढता हूं|पढती हूं|पढाई कर)"
-    rf"|{_TE}(?:విద్యార్థి|స్టూడెంట్|చదువుతున్నా|చదువుకుంటున్నా)"
+    r"|\b(?:doing|pursuing|studying) (?:my )?(?:b\.?tech|m\.?tech|b\.?sc|b\.?com|b\.?a|degree|intermediate|inter|diploma|iti"
+    r"|engineering|mbbs|polytechnic|graduation|(?:first|second|third|final|1st|2nd|3rd) year)\b"
+    rf"|{_HI}(?:विद्यार्थी|छात्र|पढता हूं|पढती हूं|पढ रहा हूं|पढ रही हूं|पढाई कर)"
+    # Telugu: "I am studying", not "he is studying" (చదువుతున్నాడు).
+    rf"|{_TE}(?:విద్యార్థి|స్టూడెంట్|చదువు(?:తున్న|కుంటున్న)(?:ాను|ాం|ాము|ా(?![\u0c00-\u0c7f])| (?:అమ్మాయిని|అబ్బాయిని|వాడిని|దాన్ని)))"
     rf"|{_KN}(?:ವಿದ್ಯಾರ್ಥಿ|ಸ್ಟೂಡೆಂಟ್|ಓದುತ್ತಿದ್ದೇನೆ|ಓದುತ್ತಿದ್ದೀನಿ|ಓದ್ತಿದ್ದೀನಿ|ಓದ್ತಾ ಇದ್ದೀನಿ)"
     rf"|{_TA}(?:மாணவ|ஸ்டூடண்ட|ஸ்டூடெண்ட|படிக்கிறேன்|படிச்சிட்டு)"
     rf"|{_ML}(?:വിദ്യാർത്ഥി|വിദ്യാർഥി|സ്റ്റുഡന്റ|പഠിക്കുകയാണ്|പഠിക്കുന്നു)"
@@ -431,7 +463,7 @@ TRANSGENDER = _words(
     r"|திருநங்கை|திருநம்பி|ട്രാൻസ് ?ജെൻഡർ"
 )
 WOMAN = _words(
-    r"\b(?:woman|female|housewife|home ?maker|lady|girl)\b"
+    r"\b(?:woman|female|housewife|home ?maker|lady|girl)\b|\bladies\b(?=\s*(?:[.,!?]|$))"
     rf"|{_HI}(?:महिला|औरत|स्त्री|गृहिणी|लडकी|छात्रा)"
     # "నేను విద్యార్థిని" can be a man saying he is a student, so only the longer forms count.
     rf"|{_TE}(?:మహిళ|స్త్రీ|ఆడవా|ఆడ మనిషి|ఆడపిల్ల|గృహిణి|విద్యార్థినిని|విద్యార్థినిగా)"
@@ -440,12 +472,38 @@ WOMAN = _words(
     rf"|{_ML}(?:സ്ത്രീ|വനിത|വീട്ടമ്മ|പെൺ|വിദ്യാർത്ഥിനി|വിദ്യാർഥിനി)"
 )
 MAN = _words(
-    r"\bi(?: am|'m) (?:a )?(?:man|boy|gentleman)\b|\bmale\b"
+    r"\bi(?: am|'m) (?:a )?(?:man|boy|gentleman)\b|\bmale\b|\bgents\b(?=\s*(?:[.,!?]|$))"
     rf"|{_HI}(?:पुरुष|मैं (?:एक )?आदमी)"
     rf"|{_TE}(?:పురుషు|మగవా|మగ మనిషి|మగాడి)"
     rf"|{_KN}(?:ಪುರುಷ|ಗಂಡಸ)"
     rf"|{_TA}(?:ஆண்(?![\u0b80-\u0bff])|ஆம்பள)"
     rf"|{_ML}പുരുഷ"
+)
+# Said of oneself, whoever else the clause names: "I'm her dad", Hindi's verbs (करती हूं is a
+# woman speaking, करता हूं a man) and Telugu's "చదువుతున్న అమ్మాయిని".
+IS_WOMAN = _words(
+    r"\bi(?: am|'m) (?:her|his|their|the|a) (?:single )?(?:mom|mum|mother|wife)\b"
+    r"|(?:^|[.!?]\s*)(?:woman|female),\s*\d\d\b"
+    rf"|{_HI}(?!(?:नाती|भर्ती|गुजराती|देहाती) )\S*(?:ती|रही|गई|गयी|चुकी|आई|हुई|वाली|की|बेटी|बहू|पत्नी|विधवा|बेवा|मां|दादी|नानी) हूं(?![\u0900-\u097f])"
+    rf"|{_TE}(?:నేనైతే|నేను|చదువుతున్న|చదువుకుంటున్న) (?:ఒక )?(?:అమ్మాయిని|ఆడపిల్లని|ఆడపిల్లను|ఆడదాన్ని)"
+    rf"|{_TE}నేను (?!మా |నా )(?:\S+ )?తల్లిని"
+)
+IS_MAN = _words(
+    r"\bi(?: am|'m) (?:her|his|their|the|a) (?:single )?(?:dad|daddy|father|husband)\b"
+    r"|(?:^|[.!?]\s*)man,\s*\d\d\b"
+    # माता (mother), नेता (leader), मतदाता (voter) and the like end like a man's verb and are not one.
+    rf"|{_HI}(?!(?:माता|दाता|अन्नदाता|मतदाता|नेता|विजेता|श्रोता|उपभोक्ता|वक्ता) )\S*(?:ता|रहा|गया|चुका|आया|हुआ|वाला|का|बेटा|पति|विधुर|बाप|दादा|नाना) हूं(?![\u0900-\u097f])"
+    rf"|{_TE}(?:నేనైతే|నేను|చదువుతున్న|చదువుకుంటున్న) (?:ఒక )?(?:అబ్బాయిని|మగపిల్లాడిని|మగాడిని|వాడిని)"
+    rf"|{_TE}నేను (?!మా |నా )(?:\S+ )?తండ్రిని"
+)
+# Someone who speaks of their wife or husband is taken to be the other one.
+HAS_WIFE = _words(
+    r"\bmy wife\b|मेरी (?:पत्नी|बीवी)|(?:మా|నా) (?:ఆవిడ|భార్య)|ನನ್ನ (?:ಹೆಂಡತಿ|ಪತ್ನಿ)"
+    r"|(?:என்|என்னோட|எங்க) (?:மனைவி|பொண்டாட்டி)|എന്റെ ഭാര്യ"
+)
+HAS_HUSBAND = _words(
+    r"\bmy husband\b|(?:मेरे|मेरा) पति|(?:మా|నా) (?:ఆయన|భర్త)|ನನ್ನ (?:ಗಂಡ(?![\u0cb8])|ಪತಿ)"
+    r"|(?:என்|என்னோட|எங்க) (?:கணவ|வீட்டுக்காரர்)|എന്റെ ഭർത്താ"
 )
 # A one-word answer to "are you a woman or a man?"
 WOMAN_REPLY = _words(
@@ -458,7 +516,7 @@ MAN_REPLY = _words(
 HUSBAND_DIED = _words(
     r"husband (?:has |had )?(?:died|passed|expired|is no more|is dead)|lost my husband"
     r"|पति (?:का |की )?(?:देहांत|निधन|मौत|मृत्यु)|पति (?:गुजर|नहीं रहे)"
-    r"|భర్త (?:చనిపోయ|లేరు|లేడు|మరణించ|కాలం చేశ)"
+    r"|భర్త (?:చనిపోయ|లేరు|లేడు|మరణించ|కాలం చేశ)|(?:మా|నా) ఆయన (?:గారు )?(?:చనిపోయ|మరణించ|కాలం చేశ)"
     r"|ಗಂಡ (?:ತೀರಿಕೊಂಡ|ತೀರಿ ?ಹೋ|ಸತ್ತ|ಇಲ್ಲ(?![\u0cbf-\u0ccd]))|ಪತಿ (?:ನಿಧನ|ತೀರಿ)"
     r"|(?:கணவர்|கணவன்|வீட்டுக்காரர்) (?:இறந்த|இறந்துட்ட|தவறிட்ட|காலமா|இல்ல(?![\u0b80-\u0bff]))"
     r"|ഭർത്താവ് (?:മരിച്ച|മരണപ്പെട്ട|ഇല്ല(?!ം))"
@@ -512,8 +570,8 @@ LISTED_GAS = _words(
 _SENTENCE = _words(r"[.;!?।]")
 PREGNANT = _words(
     r"\b(?:pregnant|pregnancy|expecting a baby|gave birth|delivered a baby|new ?born baby)\b"
-    r"|गर्भवती|गर्भावस्था|गर्भ से|बच्चे को जन्म"
-    r"|గర్భిణి|గర్భవతి|ప్రసవం"
+    r"|गर्भवती|गर्भावस्था|गर्भ से|पेट से हूं|बच्चे को जन्म"
+    r"|గర్భిణి|గర్భవతి|ప్రసవం|కాన్పు"
     r"|ಗರ್ಭಿಣಿ|ಗರ್ಭವತಿ|ಹೆರಿಗೆ"
     r"|கர்ப்பிணி|கர்ப்பமா|கர்ப்பம்|பிரசவம்"
     r"|ഗർഭിണി|ഗർഭവതി|പ്രസവം"
@@ -536,11 +594,12 @@ LOST_EARNER = _words(
     r"|(?:അച്ഛൻ|പിതാവ്) മരി"
 )
 
-# Big towns and districts of the two Telugu states, where state schemes differ.
+# Big towns and districts of the two Telugu states, where state schemes differ. Gaya is also
+# the Hindi for "went", so it counts only with words that mark a place.
 PLACES = {
     "TS": [
         "hyderabad", "warangal", "karimnagar", "nizamabad", "khammam", "nalgonda", "mahbubnagar",
-        "mahabubnagar", "adilabad", "medak", "siddipet", "sangareddy", "suryapet",
+        "mahabubnagar", "adilabad", "medak", "siddipet", "sangareddy", "suryapet", "sircilla", "सिरसिल्ला", "సిరిసిల్ల",
         "हैदराबाद", "वारंगल", "करीमनगर", "निजामाबाद", "खम्मम", "नलगोंडा", "महबूबनगर", "आदिलाबाद",
         "హైదరాబాద్", "వరంగల్", "కరీంనగర్", "నిజామాబాద్", "ఖమ్మం", "నల్గొండ", "నల్లగొండ",
         "మహబూబ్నగర్", "ఆదిలాబాద్", "మెదక్", "సిద్దిపేట", "సంగారెడ్డి", "సూర్యాపేట",
@@ -548,6 +607,7 @@ PLACES = {
         "ஹைதராபாத்", "வாரங்கல்", "கரீம்நகர்", "நிஜாமாபாத்", "கம்மம்", "நல்கொண்டா", "மகபூப்நகர்", "ஆதிலாபாத்",
         "ഹൈദരാബാദ്", "വാറങ്കൽ", "കരിംനഗർ", "നിസാമാബാദ്", "ഖമ്മം", "നൽഗൊണ്ട", "മഹബൂബ്നഗർ", "ആദിലാബാദ്",
     ],
+    "BR": ["गया जिले के", "गया जिले में", "गया शहर"],
     "AP": [
         "vijayawada", "guntur", "visakhapatnam", "vizag", "tirupati", "kurnool", "anantapur",
         "anantapuramu", "nellore", "kadapa", "rajahmundry", "kakinada", "ongole", "srikakulam",
@@ -699,6 +759,13 @@ def _age(text):
     for match in (*_AGE_AFTER.finditer(text), *_AGE_I_AM.finditer(text)):
         if not _relatives_age(text, match.start(1)):
             return int(match[1])
+    mine = _AGE_HINDI_SELF.search(text)  # हूं says whose age it is, even in "65 का हूं बेटा"
+    if mine:
+        return int(mine[1])
+    for match in _AGE_LISTED.finditer(text):
+        before = _SENTENCE.split(text[:match.start()])[-1]
+        if not (RELATIVE.search(before) or OTHER_PEOPLE.search(before)):
+            return int(match[1] or match[2])
     return None
 
 
@@ -812,6 +879,16 @@ def _says(text, pattern):
     return not NEGATION.search(pattern.sub(" ", clause))
 
 
+def _someone_else(clause):
+    """A clause about another person and not the speaker: "my kid is a student", "మా ఆవిడ గర్భిణి"."""
+    return bool(clause and OTHER_PEOPLE.search(clause) and not _SELF.search(clause))
+
+
+def _speaker_says(text, pattern):
+    """_says, also leaving out what is said of a child, a spouse known by another word, and so on."""
+    return _says(text, pattern) and not _someone_else(_own_clause(text, pattern))
+
+
 def _listed_after_have(text):
     """Whether a gas connection is one item in a list of things the speaker has."""
     for sentence in _SENTENCE.split(text):
@@ -826,8 +903,11 @@ def _listed_after_have(text):
 def _personal(text, age):
     """Gender, marital status, disability and a gas connection, where the sentence states them."""
     found = {}
+    woman, man = bool(IS_WOMAN.search(text)), bool(IS_MAN.search(text))
     if _says(text, TRANSGENDER):
         found["gender"] = "transgender"
+    elif woman != man:  # a verb or a role in the first person outweighs a noun
+        found["gender"] = "woman" if woman else "man"
     elif _says(text, WOMAN):
         found["gender"] = "woman"
     elif _says(text, MAN):
@@ -859,7 +939,7 @@ def _personal(text, age):
         elif HAVE.search(clause) or _listed_after_have(text):
             found["lpg"] = True
 
-    if _says(text, PREGNANT):
+    if _speaker_says(text, PREGNANT):
         found.update(pregnant=True, gender="woman")
     elif _own_clause(text, PREGNANT) and NEGATION.search(_own_clause(text, PREGNANT)):
         found["pregnant"] = False
@@ -877,6 +957,13 @@ def _personal(text, age):
     clause = _clause_about(text, LOST_EARNER)
     if clause and not UNSURE.search(clause):
         found["lost_earner"] = True
+
+    # Not when pregnancy is mentioned: asking for a wife keeps the maternity schemes open.
+    if "gender" not in found and not PREGNANT.search(text):
+        if HAS_WIFE.search(text):
+            found["gender"] = "man"
+        elif HAS_HUSBAND.search(text):
+            found["gender"] = "woman"
     return found
 
 
@@ -887,7 +974,7 @@ def understand(sentence, states, pending=None):
 
     rest = NOT_FARMER.sub(" ", text)
     not_farmer = rest != text
-    if _says(text, STUDENT):  # a farmer's child who is studying is asking as a student
+    if _speaker_says(text, STUDENT):  # a farmer's child who is studying is asking as a student
         found["occupation"] = "student"
     elif not not_farmer and FARMER.search(rest):
         found["occupation"] = "farmer"
@@ -895,6 +982,8 @@ def understand(sentence, states, pending=None):
         found["occupation"] = "artisan"
     elif VENDOR.search(rest):
         found["occupation"] = "vendor"
+    elif _speaker_says(rest, OTHER_WORK):
+        found["occupation"] = "other"
     elif not_farmer:
         found["occupation"] = "other"
 

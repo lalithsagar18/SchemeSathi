@@ -146,6 +146,13 @@ def _owns_land(profile):
     return ("pass" if owned else "unknown"), "land_owned"
 
 
+def _land_or_ccrc(profile):
+    """Annadata Sukhibhava: the state's 2024-25 survey counts tenant farmers who hold a CCRC
+    card. The app does not ask about the card, so on rented land the office has to check."""
+    state, field = _owns_land(profile)
+    return ("unknown", None) if state == "fail" else (state, field)
+
+
 def _jsy_group(profile):
     """Elsewhere only BPL, SC and ST women: the app does not ask the caste."""
     if profile.get("state") in JSY_ALL_WOMEN or profile.get("bpl") is True:
@@ -170,6 +177,7 @@ RULES = {
     "business": ("occupation", lambda p: p["occupation"] in ("vendor", "artisan")),
     "student": ("occupation", lambda p: p["occupation"] == "student"),
     "owns_land": (None, _owns_land),
+    "land_or_ccrc": (None, _land_or_ccrc),
     "small_land": ("land_acres", lambda p: p["land_acres"] <= TWO_HECTARES_IN_ACRES),
     "state_ts": ("state", lambda p: p["state"] == "TS"),
     "state_ap": ("state", lambda p: p["state"] == "AP"),

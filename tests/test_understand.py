@@ -36,14 +36,14 @@ CASES = [
     ("उम्र नहीं पता, बीस एकड़ ज़मीन है", None, {"land_acres": 20}),
     ("I have twenty five acres", None, {"land_acres": 25}),
     ("నేను ఇరవై ఐదెకరాలు ఉన్న రైతుని", None, {"occupation": "farmer", "land_acres": 25}),
-    ("मैं बीस बीघा में खेती करता हूँ", None, {"occupation": "farmer"}),
-    ("मैं 20 बीघा में खेती करता हूँ", None, {"occupation": "farmer"}),
+    ("मैं बीस बीघा में खेती करता हूँ", None, {"occupation": "farmer", "gender": "man"}),
+    ("मैं 20 बीघा में खेती करता हूँ", None, {"occupation": "farmer", "gender": "man"}),
     ("बीस बीघा", "land_acres", {}),
     ("पच्चीस एकड़", "land_acres", {"land_acres": 25, "land_owned": True}),
     ("I have twenty five acres", "age", {"land_acres": 25}),
     ("I am seventy two years old", "land_acres", {"age": 72}),
     # nor is a sum of money
-    ("मैं पचास हज़ार कमाता हूँ", None, {}),
+    ("मैं पचास हज़ार कमाता हूँ", None, {"gender": "man"}),
     ("I am fifty thousand rupees in debt", None, {}),
     ("నేను ఇరవై వేలు సంపాదిస్తాను", None, {}),
     # ages said in words
@@ -65,7 +65,7 @@ CASES = [
     ("అరవై ఐదు", "age", {"age": 65}),
     ("one hundred", "age", {"age": 100}),
     # how long, in words
-    ("मैं बीस साल से खेती कर रहा हूँ", None, {"occupation": "farmer"}),
+    ("मैं बीस साल से खेती कर रहा हूँ", None, {"occupation": "farmer", "gender": "man"}),
     ("खेती करते बीस साल हो गए", None, {"occupation": "farmer"}),
     ("వ్యవసాయం మొదలుపెట్టి ఇరవై ఏళ్లయింది", None, {"occupation": "farmer"}),
     ("I started farming twenty years back", None, {"occupation": "farmer"}),
@@ -78,8 +78,8 @@ CASES = [
     ("I am twenty five with a daughter", None, {"age": 25, "girl_child": True}),
     # cities outside Telangana and Andhra Pradesh
     ("We're from Patna", None, {"state": "BR"}),
-    ("selling chai near Nagpur station", None, {"state": "MH"}),
-    ("लखनऊ में ठेले पर सब्ज़ी बेचती हूँ", None, {"occupation": "vendor", "state": "UP"}),
+    ("selling chai near Nagpur station", None, {"occupation": "vendor", "state": "MH"}),
+    ("लखनऊ में ठेले पर सब्ज़ी बेचती हूँ", None, {"occupation": "vendor", "state": "UP", "gender": "woman"}),
     ("నేను నాగ్‌పూర్‌లో ఉంటాను", None, {"state": "MH"}),
     ("ನಾನು ಬೆಂಗಳೂರಿನಲ್ಲಿದ್ದೇನೆ", None, {"state": "KA"}),
     ("நான் ஈரோட்டில் இருக்கேன்", None, {"state": "TN"}),
@@ -103,21 +103,21 @@ CASES = [
     ("I live in Aurangabad", None, {}),
     ("I live in Udaipur", None, {}),
     ("I sell Mysore pak", None, {}),
-    ("मैं शिमला मिर्च बेचता हूँ", None, {}),
+    ("मैं शिमला मिर्च बेचता हूँ", None, {"gender": "man"}),
     ("I have an account in Bank of Mysore", None, {}),
     ("నాకు జైపూర్ ఫుట్ ఉంది", None, {}),
     ("నేను నాగ్‌పూర్‌లో రోడ్డు పక్కన కూరగాయలు అమ్ముతాను", None, {"occupation": "vendor", "state": "MH"}),
-    ("मैं मुंबई फुटपाथ पर रहता हूँ", None, {"state": "MH"}),
+    ("मैं मुंबई फुटपाथ पर रहता हूँ", None, {"state": "MH", "gender": "man"}),
     # a mother's own age beside her baby, and how old a house is
     ("I am pregnant with my first baby at age twenty five", None, {"pregnant": True, "gender": "woman", "age": 25}),
     ("my baby is 1 year old", None, {}),
     ("मेरा घर बीस साल पुराना है", None, {}),
     # how long is not how old
     ("I have been farming for 10 years", None, {"occupation": "farmer"}),
-    ("मैं 10 साल से खेती कर रहा हूँ", None, {"occupation": "farmer"}),
+    ("मैं 10 साल से खेती कर रहा हूँ", None, {"occupation": "farmer", "gender": "man"}),
     ("10 సంవత్సరాలుగా వ్యవసాయం చేస్తున్నాను", None, {"occupation": "farmer"}),
     ("I am 35 years old and have been farming for 10 years", None, {"occupation": "farmer", "age": 35}),
-    ("मैं 45 साल का हूँ", None, {"age": 45}),
+    ("मैं 45 साल का हूँ", None, {"age": 45, "gender": "man"}),
     ("నాకు 40 ఏళ్లు", None, {"age": 40}),
     # land in other units and words
     ("రెండెకరాలు పొలం ఉంది", None, {"occupation": "farmer", "land_acres": 2}),
@@ -231,6 +231,16 @@ CASES = [
     ("రెండు గుంటలు", None, {"land_acres": 0.05}),
     # a sum of money or a unit that is not converted is no answer to "how many acres?"
     ("20 bighas", "land_acres", {}),
+    # gender from a Hindi verb or a role, and nouns that only look like one
+    ("मैं खेतों में मज़दूरी करती हूँ।", None, {"occupation": "other", "gender": "woman"}),
+    ("मैं अन्नदाता हूँ", None, {}),
+    ("मैं अस्पताल में भर्ती हूँ", None, {}),
+    ("I'm her dad, a carpenter in Jaipur", None, {"occupation": "artisan", "state": "RJ", "gender": "man"}),
+    ("Man, forty eight.", None, {"age": 48, "gender": "man"}),
+    # what is said of a child or a wife is not said of the speaker
+    ("My kid is a student and I drive an auto", None, {"occupation": "other"}),
+    ("మా ఆవిడ గర్భిణి", None, {}),
+    ("నేను రైతును కాదండీ, ఆటో నడుపుతాను", None, {"occupation": "other"}),
     ("2 lakh", "land_acres", {}),
 ]
 

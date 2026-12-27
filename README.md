@@ -218,8 +218,11 @@ python tools/record_voice.py
   and city names that are also other words; the app then asks.
 - A 4-digit PIN stops a casual look, not someone who has the phone and knows computers. A forgotten PIN
   cannot be recovered.
-- Whether tenant farmers can get Annadata Sukhibhava (with a CCRC card) and Rythu Bharosa could not be
-  confirmed from an official rule, so the app does not count them for rented land.
+- Andhra Pradesh's Socio Economic Survey 2024-25 says tenant farmers with a CCRC card can get
+  Annadata Sukhibhava, but no page read so far sets out the conditions, so on rented land the app
+  lists it as needing one more check and does not add it to the total.
+- No official rule was found for tenant farmers under Rythu Bharosa, so it is not counted for
+  rented land.
 
 ## License
 

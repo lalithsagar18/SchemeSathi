@@ -1993,7 +1993,7 @@
       "rules": [
         "farmer",
         "state_ap",
-        "owns_land",
+        "land_or_ccrc",
         "no_tax"
       ],
       "name": {

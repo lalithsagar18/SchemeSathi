@@ -1,6 +1,6 @@
 # Eligibility test report
 
-Made by `npm run eval` on 27 December 2026. It is overwritten each run.
+Made by `npm run eval` on 28 December 2026. It is overwritten each run.
 
 **Verified: 0 of 100 personas.** Only verified personas count in the final numbers.
 
