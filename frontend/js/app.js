@@ -9,6 +9,9 @@
   const ISSUES = 'https://github.com/lalithsagar18/SchemeSathi/issues/new';
 
   const FIELDS = ['occupation', 'state', 'land_acres', 'age', 'pays_tax', 'bpl'];
+  // iPhones and iPads: voice is Safari's there, and other browsers often cannot use it.
+  const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const BROWSER = IOS ? 'Safari' : 'Chrome';
   const MIC_ERRORS = {
     'no-speech': 'err_nospeech',
     network: 'err_network',
@@ -21,7 +24,7 @@
     mic_unsupported: { help: 'help_open', address: true },
     err_denied: { help: 'help_denied' },
     err_dismissed: { help: 'help_dismissed' },
-    err_service: { help: 'help_service' }
+    err_service: { help: IOS ? 'help_service_ios' : 'help_service' }
   };
   // Voice needs a web address, so a page opened as a file points at the local server.
   const APP_URL = location.protocol === 'file:' ? 'http://localhost:8765' : location.origin;
@@ -290,11 +293,13 @@
   }
 
   // The browser only says "not allowed", so work out what would actually help.
-  async function refusalReason() {
+  async function refusalReason(error) {
     const state = await SS.voice.permission();
     if (SS.voice.inApp) return 'voice_inapp';
     if (state === 'denied') return 'err_denied';
-    return state === 'prompt' ? 'err_dismissed' : 'err_service';
+    // "service-not-allowed" is the device's speech service saying no (an iPhone with
+    // Dictation off, say), so asking the person to choose Allow would not help.
+    return state === 'prompt' && error === 'not-allowed' ? 'err_dismissed' : 'err_service';
   }
 
   // Said under the sun before anyone taps it, so a blocked window is no surprise.
@@ -357,7 +362,7 @@
             return;
           }
           const refused = error === 'not-allowed' || error === 'service-not-allowed';
-          const reason = refused ? await refusalReason() : MIC_ERRORS[error] || (error ? 'err_other' : 'err_nospeech');
+          const reason = refused ? await refusalReason(error) : MIC_ERRORS[error] || (error ? 'err_other' : 'err_nospeech');
           if (token === app.listenToken) listenError(reason);
         }
       });
@@ -369,8 +374,8 @@
   function listenError(key) {
     const { help, address } = VOICE_HELP[key] || {};
     $('#listen').classList.add('is-error');
-    $('#listen-status').textContent = t(key);
-    $('#listen-hint').textContent = help ? t(help) : '';
+    $('#listen-status').textContent = t(key, { browser: BROWSER });
+    $('#listen-hint').textContent = help ? t(help, { browser: BROWSER }) : '';
     $('#listen-address').textContent = APP_URL;
     $('#listen-address').hidden = !address;
     $('#listen-copy').textContent = t('copy_link');
@@ -1061,6 +1066,8 @@
     });
 
     window.addEventListener('beforeprint', fillPrintSheet);
+    // When the microphone is switched on in the browser's settings, say so at once.
+    navigator.permissions?.query({ name: 'microphone' }).then(status => { status.onchange = showVoiceStatus; }, () => {});
     render();
     // Loaded early; the first question tries again if this failed.
     SS.api.catalog().then(renderTrust, () => {});

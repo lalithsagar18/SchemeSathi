@@ -112,6 +112,8 @@ To deploy a copy, import the repository in Vercel and press Deploy, with no sett
 - Voice input needs an internet connection and works in Chrome, which sends the audio to Google's
   speech service. Edge has had reports of voice input failing.
 - The browser only allows the microphone on `https://` sites and on `localhost`.
+- On iPhone, use Safari, with Siri and Dictation turned on in Settings.
+- Links opened inside apps such as Instagram cannot use the microphone; the app says to open them in a browser.
 - Read-aloud uses the voices on the device. If there is no voice for the chosen language, the app says so.
 
 ## Known limits
