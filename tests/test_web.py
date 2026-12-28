@@ -106,9 +106,9 @@ class RequestLimit(unittest.TestCase):
         web._recent.clear()
         self.addCleanup(web._recent.clear)
 
-    def test_sixty_a_minute_then_a_minute_of_waiting(self):
+    def test_120_a_minute_then_a_minute_of_waiting(self):
         with mock.patch.object(web.time, "monotonic", return_value=1000.0):
-            self.assertEqual({call(*self.MATCH)[0] for _ in range(60)}, {200})
+            self.assertEqual({call(*self.MATCH)[0] for _ in range(120)}, {200})
             status, headers, data = call(*self.MATCH)
             self.assertEqual((status, data), (429, {"error": "Too many requests. Please wait a minute."}))
             self.assertEqual(headers["Retry-After"], "60")
@@ -132,7 +132,7 @@ class RequestLimit(unittest.TestCase):
             self.assertEqual(web._client({"HTTP_X_FORWARDED_FOR": address}), expected)
         self.assertEqual(web._client({"HTTP_X_REAL_IP": "203.0.113.9", "REMOTE_ADDR": "10.0.0.1"}), "203.0.113.9")
         self.assertEqual(web._client({"REMOTE_ADDR": "198.51.100.4"}), "198.51.100.4")
-        self.assertEqual([web._over_limit("a") for _ in range(61)][-1], True)
+        self.assertEqual([web._over_limit("a") for _ in range(121)][-2:], [False, True])
         self.assertFalse(web._over_limit("b"))
 
 

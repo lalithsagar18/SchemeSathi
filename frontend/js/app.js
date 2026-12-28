@@ -68,6 +68,7 @@
     reading: null,       // 'reply' or 'detail' while reading aloud
     readToken: 0,
     noVoice: null,
+    unreachable: false,  // the last request could not reach the server
     ...blank()
   };
 
@@ -299,6 +300,7 @@
     app.request++;
     stopReading();
     cancelListening();
+    forgetLast();
     Object.assign(app, blank(), { noVoice: null });
     await withTransition(() => {
       document.body.dataset.view = 'start';
@@ -524,6 +526,9 @@
     $$('[data-mic]').forEach(button => button.setAttribute('aria-label', t('mic_start')));
     $('#listen-mic').setAttribute('aria-label', t('mic_stop'));
     nameCopyButton(t('copy_link'));
+    const report = $('[data-report]');
+    report.href = reportHref();
+    if (!reportTarget()) report.removeAttribute('target');
     $('#lang-select').value = app.lang;
     $('#orbit').setAttribute('aria-label', t('language'));
     $$('#orbit button').forEach(button => {
@@ -1016,12 +1021,21 @@
 
   /* ---------- scheme details ---------- */
 
-  // Opens a new issue on GitHub. The title names the scheme and nothing else:
-  // nothing the person said ever goes into the link.
+  // Where a wrong fact is reported: the link set in config.js, else a new GitHub issue. It
+  // names the scheme and nothing else: nothing the person said ever goes into it.
+  function reportHref(scheme) {
+    const about = scheme ? `${scheme.name.en} (${scheme.id})` : '';
+    if (SS.REPORT_LINK) return SS.REPORT_LINK.replaceAll('{scheme}', encodeURIComponent(about));
+    return ISSUES + '?title=' + encodeURIComponent(scheme ? `Wrong information: ${about}` : 'Wrong information');
+  }
+
+  // An email link opens the mail app, so it needs no new tab.
+  const reportTarget = () => (SS.REPORT_LINK.startsWith('mailto:') ? null : '_blank');
+
   const reportLink = (scheme, words = 'report_wrong') => h('a', {
     class: 'report',
-    href: ISSUES + '?title=' + encodeURIComponent(`Wrong information: ${scheme.name.en} (${scheme.id})`),
-    target: '_blank',
+    href: reportHref(scheme),
+    target: reportTarget(),
     rel: 'noopener noreferrer',
     'aria-label': `${t(words)}: ${pick(scheme.name)}`
   }, t(words));
@@ -1115,18 +1129,74 @@
     if (atSteps) $('#detail-steps').focus(); // focusing it also scrolls it into view
   }
 
+  /* ---------- without internet ---------- */
+
+  // The last answers and results of someone who has not signed in, so they can be shown when
+  // the site is opened without internet. Never the words. "Start over" removes them.
+  const LAST = 'schemesathi-last';
+  const offline = () => !navigator.onLine || app.unreachable;
+
+  function forgetLast() {
+    try { localStorage.removeItem(LAST); } catch { /* storage may be blocked */ }
+  }
+
+  function readLast() {
+    try {
+      const last = JSON.parse(localStorage.getItem(LAST));
+      return last?.profile && Array.isArray(last.results) ? last : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function renderOffline() {
+    $('#offline-note').textContent = offline() ? t(app.results ? 'offline_last' : 'offline') : '';
+  }
+
+  // Opened without internet: put the last answers and results back on screen.
+  async function showLast() {
+    const last = readLast();
+    if (!last) return;
+    try {
+      await SS.api.catalog(); // from the copy the browser kept
+    } catch {
+      return;
+    }
+    if (!offline() || app.thread.length > 0) return; // there is internet, or they have already begun
+    Object.assign(app, {
+      profile: last.profile,
+      skipped: last.skipped || [],
+      ready: new Set(last.ready),
+      results: last.results.filter(r => schemeById(r.id)),
+      question: last.question,
+      celebrated: true
+    });
+    app.thread.push({ who: 'sathi', noted: [], added: [], count: eligibleResults().length, question: app.question });
+    document.body.dataset.view = 'results';
+    render();
+  }
+
   /* ---------- sign-in: details kept on this device ---------- */
 
   const ERRORS = { name_taken: 'err_name_taken', wrong_pin: 'err_pin', no_name: 'err_no_name', google: 'err_google' };
   // What the sheet shows besides its form: the name chosen, a note, an error, a delete to confirm.
   let sheet = {};
 
-  // What is kept for someone who signs in: their answers, never the words they said.
-  const snapshot = () => ({ profile: app.profile, skipped: app.skipped, ready: [...app.ready], lang: app.lang });
+  // What is kept: the answers and the results they gave, never the words a person said.
+  const snapshot = () => ({
+    profile: app.profile, skipped: app.skipped, ready: [...app.ready], lang: app.lang,
+    results: app.results, question: app.question
+  });
 
   function keep() {
     // An empty screen (after "Start over") must not wipe what was saved.
-    if (SS.account.current() && Object.keys(app.profile).length > 0) SS.account.save(snapshot()).catch(() => {});
+    if (Object.keys(app.profile).length === 0) return;
+    if (SS.account.current()) {
+      forgetLast(); // a signed-in person's answers are kept only in their locked record
+      SS.account.save(snapshot()).catch(() => {});
+    } else if (app.results) {
+      try { localStorage.setItem(LAST, JSON.stringify(snapshot())); } catch { /* storage may be blocked */ }
+    }
   }
 
   function renderAccountButton() {
@@ -1147,7 +1217,11 @@
     Object.assign(app, blank(), { noVoice: null, lang, skipped: saved.skipped || [], ready: new Set(saved.ready || []) });
     const profile = saved.profile;
     const said = welcome ? { who: 'welcome', name: SS.account.current().name } : null;
-    await turn(said, () => SS.api.match({ profile, skipped: app.skipped }));
+    await turn(said, () => SS.api.match({ profile, skipped: app.skipped }).catch(error => {
+      // Without internet, show the results that were saved with the answers.
+      if (!error.unreachable || !saved.results) throw error;
+      return { profile, results: saved.results.filter(r => schemeById(r.id)), question: saved.question };
+    }));
   }
 
   // Signed in: bring back what was saved, or start saving what is on the screen.
@@ -1361,6 +1435,7 @@
     renderStatement();
     renderSchemes();
     renderPapers();
+    renderOffline();
   }
 
   function setLanguage(lang) {
@@ -1442,6 +1517,14 @@
     });
 
     window.addEventListener('beforeprint', fillPrintSheet);
+    SS.api.heard = reached => {
+      app.unreachable = !reached;
+      renderOffline();
+    };
+    window.addEventListener('offline', renderOffline);
+    window.addEventListener('online', () => SS.api.heard(true));
+    // Keeps a copy of the site for opening without internet. A browser that cannot goes without.
+    window.addEventListener('load', () => navigator.serviceWorker?.register('sw.js').catch(() => {}));
     // When the microphone is switched on in the browser's settings, say so at once.
     navigator.permissions?.query({ name: 'microphone' }).then(status => { status.onchange = showVoiceStatus; }, () => {});
     render();
@@ -1450,7 +1533,10 @@
     // Back from Google, or a link straight to sign-in (.../#signin).
     const back = SS.account.available && SS.account.googleReturn();
     if (back) finishGoogle(back);
-    else if (location.hash === '#signin' && SS.account.available) openAccount();
+    else {
+      if (location.hash === '#signin' && SS.account.available) openAccount();
+      showLast(); // only does something without internet
+    }
   }
 
   start();

@@ -5,7 +5,7 @@
     POST /api/ask       {text, profile, pending, skipped} -> {profile, results, question}
     POST /api/match     {profile, skipped}                -> {profile, results, question}
 
-One address may call /api/ask and /api/match 60 times a minute in all, then gets 429.
+One address may call /api/ask and /api/match 120 times a minute in all, then gets 429.
 
 It is a plain WSGI app with no framework. Nothing a person says is stored or logged.
 """
@@ -26,7 +26,7 @@ from .understand import understand
 MAX_BODY = 8 * 1024
 MAX_TEXT = 1000
 LIMITED = ("/api/ask", "/api/match")
-LIMIT, WINDOW = 60, 60.0  # requests, seconds
+LIMIT, WINDOW = 120, 60.0  # requests, seconds
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND = ROOT / "frontend"

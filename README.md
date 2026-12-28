@@ -1,108 +1,218 @@
 # SchemeSathi
 
-A voice-based finder for Indian government schemes. Speak in English, Hindi, Telugu, Kannada, Tamil
-or Malayalam, answer a question or two, and see which schemes you likely qualify for, which papers to
-keep ready and where to apply.
+A voice-based finder for Indian government schemes. Say what work you do, where you live and your age
+in English, Hindi, Telugu, Kannada, Tamil or Malayalam, answer a question or two, and see which schemes
+you likely qualify for, which papers to keep ready and where to apply.
 
 **Live site: <https://scheme-sathi-ashen-tau.vercel.app>** (use Chrome to speak to it)
 
-It covers 43 schemes: central ones (farm, pension, insurance, health, mothers, girls, disability,
-scholarships, housing, gas, ration and more), and Telangana's and Andhra Pradesh's own pensions,
-health cover, free bus travel, cooking gas, rice, housing and scholarships.
+It covers 43 schemes: central ones (farming, pensions, insurance, health, mothers, girls, disability,
+scholarships, housing, cooking gas, ration and more) and Telangana's and Andhra Pradesh's own. It is an
+independent guide, not a government service.
 
-It is an independent guide, not a government service. It never asks for Aadhaar or bank numbers.
+![The opening screen: the sun over the fields is the microphone, with the six languages around it](docs/desktop.jpg)
 
-![The opening screen on a computer: the sun over the fields is the microphone, with the six languages around it](docs/desktop.png)
+| Results on a phone | Dark theme | Speaking to it |
+|---|---|---|
+| ![The benefit passbook on a phone](docs/mobile.jpg) | ![Scheme cards in the dark theme](docs/mobile-dark.jpg) | ![A sentence is spoken and the matching schemes appear](docs/voice.gif) |
 
-| On a phone | Speaking to it |
-|---|---|
-| ![Results on a phone: the benefit passbook and scheme tickets](docs/mobile.png) | ![A sentence is spoken and the matching schemes appear](docs/voice.gif) |
-
-The GIF was recorded with a stand-in microphone that "hears" one fixed sentence.
+The GIF is from an earlier version, recorded with a stand-in microphone that "hears" one fixed sentence.
 
 ## What it does
 
-- Listens to one or two sentences and picks out work, state, land, age, income tax and ration card, and,
-  where you say them, gender, marital status, disability, a cooking gas connection, a pregnancy, a girl
-  under 10 and the loss of an earning member.
-- Asks only what could change the answer. Every question can be skipped. A farmer is asked whether the
-  farm land is in their name. On rented land PM-KISAN is not counted, and Rythu Bharosa is shown as
-  needing one more check.
-- Shows the schemes you likely qualify for, those that need one more check, and why. Each likely scheme
-  has a "Why you match" line written from its rules, and schemes that fit your life come first, with
-  general insurance under "Also available".
-- Each scheme shows the day its official source was last read, or says it was not individually checked,
-  links that source and has a "Report wrong info" link.
-- Opens in the browser's language the first time (English if it is not one of the six), and remembers
-  the language you choose.
-- Optionally, sign in (with Google, or a name and a PIN of 4 to 8 digits) to see your answers again next time.
-- Adds up yearly cash in a "benefit passbook", counting only the largest pension. Pensions, one-time
-  money, study and house help, free things, savings and loans and cover are listed apart.
-- Lists the papers to carry, to print or send on WhatsApp.
-- Where a scheme has an official online or printable form, an Apply button opens it on the government's
-  own website. Otherwise a How to apply button shows the steps.
-- Reads aloud in all six languages. In Hindi, Telugu, Tamil, Kannada and Malayalam the questions,
-  replies and scheme names are recorded (ElevenLabs voice), so they play on any device.
+- Picks out the details you state in a sentence or two: work, state, land, age, income tax, ration card,
+  gender, marital status, disability, cooking gas, pregnancy, a girl under 10, the loss of an earning member.
+- Asks only what could change the answer. Every question can be skipped.
+- Sorts schemes into likely eligible, needs one more check and not eligible, with a "Why you match" line on
+  each likely one.
+- Adds up the yearly cash in a "benefit passbook", counting only the largest pension.
+- Lists the papers to carry, and shows an Apply button where the government has an online or printable form.
+- Shows when each scheme's official source was last read (or says it was not), links it, and has a
+  "Report wrong info" link.
+- Reads aloud in all six languages.
+- Opens without internet with your last results, and follows your device's dark theme.
+- Optionally keeps your answers for next time: sign in with a name and PIN, or with Google.
 
-## Run it on your computer
+## Architecture
 
-You need Python 3.12 or newer. Nothing else to install, and no build step.
-
-```powershell
-python run.py
-```
-
-Then open <http://localhost:8765> in Chrome. On Windows you can double-click `start-schemesathi.bat` instead.
-
-Run the tests with:
-
-```powershell
-python -m unittest
-```
-
-## Accuracy tests
-
-`eval/` holds 100 made-up people with the schemes each should be shown, and 60 sentences in English,
-Hindi and Telugu with what should be read from each. They are drafts: every entry is marked
-`"verified": false` until someone checks it against the official rules, and only verified entries count
-in the final numbers.
-
-```powershell
-npm run eval
-```
-
-```powershell
-npm run eval:sentences
-```
-
-The first writes [eval/REPORT.md](eval/REPORT.md) and the second [eval/SENTENCES.md](eval/SENTENCES.md).
-They need Node (for `npm`) and Python, and nothing to install.
-
-## How it works
-
-```text
-you speak or type  ->  browser (speech to text)  ->  POST /api/ask
-                                                        |
-                     understand.py picks out the details you stated (work, state, land, age ...)
-                                                        |
-                     rules.py checks every scheme's rules and picks the next question
-                                                        |
-                     results, amounts, papers and steps  ->  the screens
+```mermaid
+flowchart TB
+  subgraph device["On the phone or computer (frontend)"]
+    speak["You speak or type"] --> words["The browser turns speech into words"]
+    words --> app["The screens (app.js)"]
+    worker[("Offline copy of the site<br/>and scheme list (sw.js)")] -.-> app
+    saved[("Last results, or a locked<br/>record when signed in")] <--> app
+  end
+  subgraph server["On Vercel (api and backend, Python with no packages)"]
+    web["web.py: the API<br/>120 calls a minute per address"]
+    understand["understand.py<br/>reads the details you stated"]
+    rules["rules.py<br/>decides who qualifies"]
+    catalog[("catalog.json<br/>43 schemes")]
+    web -- "words" --> understand --> rules
+    web -- "answers" --> rules
+    catalog --> rules
+  end
+  app -- "POST /api/ask or /api/match" --> web
+  web -- "results and the next question" --> app
 ```
 
 Fixed rules in `backend/rules.py` decide who qualifies. No AI model decides that.
 
 | Folder | What is in it |
 |---|---|
-| `frontend/` | The website: plain HTML, CSS and JavaScript, with its own copy of the Anek fonts |
-| `eval/` | Test personas and sentences, and the scripts that score the rules and the sentence reading |
-| `backend/` | The API, the eligibility rules, sentence understanding and `catalog.json` (43 schemes) |
+| `frontend/` | The website: plain HTML, CSS and JavaScript, its fonts, recordings and offline worker |
+| `backend/` | The API, the rules, sentence reading and `catalog.json` |
 | `api/` | The entry point Vercel uses |
-| `frontend/audio/` | Recorded lines, one MP3 each, named after the text |
-| `tools/` | `record_voice.py`, which records the lines again after a text change |
-| `tests/` | Rules, catalog, understanding, API, recordings, security header and the optional Claude step |
+| `tests/` | Unit tests, and `match_profiles.py` |
+| `eval/` | Draft test people and sentences, and the scripts that score them |
+| `tools/` | `record_voice.py`, which records the spoken lines |
 
-## API
+## Run it
+
+You need Python 3.12 or newer. There is nothing to install and no build step.
+
+```powershell
+python run.py
+```
+
+Open <http://localhost:8765> in Chrome. On Windows you can double-click `start-schemesathi.bat` instead.
+
+Run the unit tests (a few also use Node, and are skipped without it):
+
+```powershell
+python -m unittest
+```
+
+Check the matching against your own sample people:
+
+```powershell
+python tests/match_profiles.py profiles.json
+```
+
+The script prints how many get exactly the schemes you expected, and lists every miss. Add
+`--url https://scheme-sathi-ashen-tau.vercel.app` to ask the live site instead. The file looks like this:
+
+```json
+[
+  { "id": "p001", "about": "Telangana farmer of 35 with 2 acres",
+    "profile": { "occupation": "farmer", "state": "TS", "age": 35, "land_owned": true, "land_acres": 2 },
+    "expected": ["rythu-bharosa", "kcc"] }
+]
+```
+
+`expected` lists every scheme the person should see as likely, including those under "Also available".
+Scheme ids are in `backend/catalog.json`. Leave out whatever the person has not said.
+
+| Profile field | Values |
+|---|---|
+| `occupation` | `farmer`, `vendor`, `artisan`, `student`, `other` |
+| `state` | Two letters, such as `TS` or `AP` |
+| `age` | A whole number from 1 to 120 |
+| `land_acres` | A number |
+| `gender` | `woman`, `man`, `transgender` |
+| `marital` | `married`, `widowed`, `single` |
+| `land_owned`, `pays_tax`, `bpl`, `disability`, `lpg`, `pregnant`, `girl_child`, `lost_earner` | `true` or `false` |
+
+## Privacy
+
+**Nothing you say or type is stored or logged on SchemeSathi's server, your saved answers stay in your own
+browser, and the site never asks for Aadhaar or bank numbers.** Your browser turns speech into words with its maker's service
+(Google's, in Chrome). "Start over" removes the saved answers and results, so press it on a shared phone.
+The full page is [frontend/privacy.html](frontend/privacy.html).
+
+## Limits
+
+- Only Telangana and Andhra Pradesh have state schemes. Elsewhere the app shows central ones.
+- The rules are simplified, and passbook amounts are estimates. The government office decides.
+- 15 of the 43 schemes are only ever shown as "needs one more check", because they depend on things the app
+  does not ask (income, marks, social category, house and the like): the state pensions, the house schemes,
+  the scholarships, ADIP, Vayoshri, PM Matru Vandana and the self-help group.
+- Sources were read between 26 and 28 December 2026. Ten schemes say "Not individually checked": PM-KISAN,
+  PMFBY, the Kisan Credit Card, PM-KMY, PM SVANidhi, PM Vishwakarma, Mudra, the old-age pension, PMSBY and
+  PMJJBY. Apply buttons were checked on 27 December 2026.
+- One internet address can ask 120 times a minute. People on one mobile network can share an address. On
+  Vercel each running copy keeps its own count.
+- Without internet the site shows only your last results: no new questions, and recorded lines may not play.
+  With a PIN sign-in you can still unlock your results; a Google sign-in needs internet.
+- Voice input needs internet and works best in Chrome (on iPhone, Safari with Siri and Dictation on). Links
+  opened inside apps such as Instagram cannot use the microphone.
+- The question "Is the farm land in your name?" is not recorded yet, so the device's own voice reads it.
+- The Hindi, Telugu, Kannada, Tamil and Malayalam wording needs review by native speakers.
+- Sentences are read by pattern matching, which knows common words and phrasings only; the app asks when
+  it misses something.
+- A PIN stops a casual look, not someone who has the phone and knows computers. A forgotten PIN cannot be
+  recovered.
+- "Report wrong info" opens a GitHub issue, which needs a GitHub account.
+
+<details>
+<summary>What could not be confirmed on an official page</summary>
+
+- Whether Cheyutha is taking new applications (some government pages also give higher amounts than the
+  ₹2,016 and ₹4,016 shown), how many ₹500 gas refills a year Mahalakshmi gives, whether Indiramma
+  applications are open, when NTR Bharosa takes applications next, and how Andhra Pradesh students apply for
+  the scholarship.
+- Annadata Sukhibhava's eligibility rules; the app says its amount is to be confirmed. Andhra Pradesh's Socio
+  Economic Survey 2024-25 says tenant farmers with a CCRC card can get it, but no page read so far sets out
+  the conditions, so on rented land it needs one more check and is not added to the total.
+- Rythu Bharosa for tenant farmers. The government order read for this project does not say it; only some
+  district pages mention tenants. On rented land it needs one more check and is not added to the total.
+- Whether Telangana has started PM Matru Vandana and its registration deadline (its portal was down, so no
+  Apply button); the Janani Suraksha amounts in a recent order; the Sukanya Samriddhi rate after December
+  2026; the papers for a self-help group, a ration card and the NMMSS scholarship; whether Ujjwala
+  connections are being released now; the 2026-27 rules of YASASVI and whether SC and ST post-matric rates
+  have changed; parts of the PM Awas Yojana rules; whether states pay the October 2026 pension rates yet, and
+  whether one person can draw two of these pensions; and the dates of the ADIP and Vayoshri camps.
+- Schemes without a confirmed online form show their steps instead, among them Rythu Bharosa, Annadata
+  Sukhibhava, PM Vishwakarma, Atal Pension and most of the newer state schemes. PM SVANidhi's portal had a
+  revoked security certificate, so it has no Apply button. The Cheyutha button opens the state portal, where
+  you choose the form. The bank insurance forms have no current Tamil or Malayalam version.
+
+</details>
+
+## How schemes are updated
+
+Nothing updates by itself. Amounts and rules change only when someone edits the catalog:
+
+1. Read the official page or government order. The tests accept only `.gov.in` and `.nic.in` pages and a few
+   official portals.
+2. Edit `backend/catalog.json`: the rules, amounts and text in all six languages, papers, steps, apply link
+   and `sourceUrl`. Set `lastChecked` to the day you read the source, or `null` if you did not; the card then
+   says "Not individually checked".
+3. A kind of rule that does not exist yet also goes into `backend/rules.py`.
+4. Run `python -m unittest`. It fails on a missing language, source or unofficial link.
+5. If a question or a scheme name changed, record it again (see below).
+6. Push to `main`. Vercel publishes it, and phones pick it up the next time they are online.
+
+A new scheme goes in only after its amounts and rules have been read on an official page.
+
+## Accuracy test result
+
+Run on 28 December 2026 against the 100 made-up people in `eval/personas.json`.
+
+**These are draft numbers, not an accuracy claim: 0 of the 100 people have been checked against the official
+rules by a person.** The expected lists were written while building the app.
+
+| | Result |
+|---|---|
+| People shown exactly their expected list as "likely" | 68 of 100 |
+| Expected schemes shown as "likely" | 452 of 489 (92.4%) |
+| Schemes shown as "likely" that were expected | 452 of 461 (98.0%) |
+
+All 37 expected schemes not counted as "likely" were still listed, under "needs one more check"; 35 of them
+have a condition the app does not ask about. The 9 extra ones were the Kisan Credit Card (3), crop insurance
+(3), Rythu Bharosa, PM SVANidhi and Mudra (1 each).
+
+Reading 60 draft sentences in English, Hindi and Telugu (none verified) got occupation right in 58, age in
+60, state in 58 and gender in 60.
+
+The 50-profile run with `tests/match_profiles.py` has not been done yet: it waits for the profile file.
+
+To run these again (needs Node for `npm`): `npm run eval` writes [eval/REPORT.md](eval/REPORT.md), and
+`npm run eval:sentences` writes [eval/SENTENCES.md](eval/SENTENCES.md).
+
+## For developers
+
+### API
 
 | Request | Body | Answer |
 |---|---|---|
@@ -111,133 +221,63 @@ Fixed rules in `backend/rules.py` decide who qualifies. No AI model decides that
 | `POST /api/ask` | `{ text, profile, pending, skipped }` | `{ profile, results, question, understood_by }` |
 | `POST /api/match` | `{ profile, skipped }` | `{ profile, results, question }` |
 
-One internet address can make 60 calls a minute to `/api/ask` and `/api/match` together. After that
-the answer is status 429 with `{ "error": "Too many requests. Please wait a minute." }`. On Vercel each
-running copy of the function keeps its own count.
+`/api/ask` and `/api/match` together allow 120 calls a minute from one address, then answer status 429 with
+`{ "error": "Too many requests. Please wait a minute." }`.
 
-```text
-profile   { occupation, state, land_owned, land_acres, age, pays_tax, bpl,    all optional
-            gender, marital, disability, lpg, pregnant, girl_child, lost_earner }
-results   [{ id, status: "eligible" | "check" | "not", checks: [{ id, state, field, words?, min?, max? }],
-             value: { kind, amount } }]
-question  the profile field to ask about next, or null
-```
+### Offline, dark theme and the report link
 
-## Privacy and security
+- `frontend/sw.js` asks the network first and keeps a copy for when there is none. A new file the page needs
+  goes into its `FILES` list (a test checks this).
+- The dark colours are one block in `frontend/css/styles.css`, under `prefers-color-scheme: dark`.
+- To send "Report wrong info" somewhere that needs no account, set `SS.REPORT_LINK` in
+  `frontend/js/config.js`; `{scheme}` in it becomes the scheme's name. Change the privacy page and this file
+  with it.
 
-- Nothing a person says is stored or written to logs. An error log records only where it happened.
-- For the request limit, the server counts calls per internet address, in memory only.
-- The site loads nothing from other websites: fonts are served from the site itself, and a
-  Content-Security-Policy header in `vercel.json` allows only the site's own files.
-- Signing in saves only the answers (work, state, age and the like), encrypted, in that browser. Nothing
-  is sent to SchemeSathi's server, and nothing follows the person to another phone.
-- "Report wrong information" opens a GitHub issue with the scheme's name in the title, and nothing else.
-  Writing the issue needs a GitHub account.
-- `frontend/privacy.html` says all this to the people who use the site, and Google's sign-in settings link
-  to it. It also says sentences are not sent to an AI company, so change it before setting
-  `ANTHROPIC_API_KEY` on the live site.
+### Deploy
 
-## Optional: better understanding with Claude
+The live site runs on Vercel and is connected to this repository, so every push to `main` updates it. To
+deploy a copy, import the repository in Vercel and press Deploy, with no settings to change. `vercel.json`
+serves `frontend/` as the website and sends `/api/...` to `api/index.py`.
 
-Without a key, sentences are read by pattern matching. If the server has an `ANTHROPIC_API_KEY`,
-Claude (`claude-opus-5-6`) reads them instead, which copes better with free, mixed-language speech.
-Claude only reports what you said about yourself; the rules still decide. If the call fails, is
-refused or is too slow, the patterns answer.
+### Continue with Google
 
-- To turn it on, add `ANTHROPIC_API_KEY` to the server's environment (on Vercel: Project Settings,
-  Environment Variables) and redeploy. On your own computer, also run `pip install -r requirements.txt`.
-- Your sentence is then sent to Anthropic, with long numbers (Aadhaar, phone, account) removed first.
-  This model needs 30-day data retention on your Anthropic organisation.
-- Each call costs money. A server instance makes at most 30 a minute, which is not a total limit,
-  so also set a spend limit in the Claude Console.
-
-## Deploy
-
-The live site runs on Vercel and is connected to this repository, so every push to `main` updates it.
-To deploy a copy, import the repository in Vercel and press Deploy, with no settings to change.
-`vercel.json` serves `frontend/` as the website and sends `/api/...` to `api/index.py`.
-
-## Sign-in
-
-Two ways, both kept on the device (`frontend/js/account.js`): a name and a PIN of 4 to 8 digits, or Google.
-
-**To turn on "Continue with Google"** (the button stays hidden until then):
-
-1. In the [Google Cloud console](https://console.cloud.google.com/auth/clients), pick or create a project.
-   If asked, fill in the Google Auth Platform's app name, support email and audience (External), then
-   publish the app so that anyone can sign in.
+1. In the [Google Cloud console](https://console.cloud.google.com/auth/clients), pick or create a project. If
+   asked, fill in the app name, support email and audience (External), then publish the app.
 2. Clients > Create client > Web application.
-3. Under **Authorized redirect URIs** add `https://scheme-sathi-ashen-tau.vercel.app/` (with the final
-   slash), and `http://localhost:8765/` to try it on your computer.
+3. Under **Authorized redirect URIs** add `https://scheme-sathi-ashen-tau.vercel.app/` (with the final slash),
+   and `http://localhost:8765/` to try it on your computer.
 4. Put the client ID in `frontend/js/config.js`. It is public. The client secret is not used; do not add it.
 
-The button sends the browser to Google's own page and back; no Google script runs on the site. Google
-is asked for the person's name only, not the email address.
+The button sends the browser to Google's own page and back; no Google script runs on the site, and Google is
+asked for the person's name only.
 
-## Voice support
+### Recording the spoken lines
 
-- Voice input needs an internet connection and works in Chrome, which sends the audio to Google's
-  speech service. Edge has had reports of voice input failing.
-- The browser only allows the microphone on `https://` sites and on `localhost`.
-- On iPhone, use Safari, with Siri and Dictation turned on in Settings.
-- Links opened inside apps such as Instagram cannot use the microphone; the app says to open them in a browser.
-- Read-aloud plays the recording when there is one, and otherwise uses the device's voices. English
-  always uses the device's voice. A scheme's full details are read with the device's voice (Microsoft
-  Edge has voices for all these languages); if there is none, the app says so.
-- After changing any text the app reads out, record again (only new lines are sent, and never more than
-  the account has left that month):
+Only new lines are sent, and never more than the account has left that month:
 
 ```powershell
 $env:ELEVENLABS_API_KEY = "your key"
+```
+
+```powershell
 python tools/record_voice.py --dry-run
+```
+
+```powershell
 python tools/record_voice.py
 ```
 
-## Known limits
+### Optional: reading sentences with Claude
 
-- Only Telangana and Andhra Pradesh have state-specific schemes. Elsewhere the app shows central schemes.
-- Each scheme records the day its official source was read (`lastChecked` in `backend/catalog.json`),
-  between 26 and 28 December 2026. Ten say "Not individually checked": PM-KISAN, PMFBY, the Kisan
-  Credit Card, PM-KMY, PM SVANidhi, PM Vishwakarma, Mudra, the old-age pension, PMSBY and PMJJBY.
-- Apply buttons were checked on 27 December 2026. Schemes without a confirmed online form show their
-  steps instead, among them Rythu Bharosa, Annadata Sukhibhava, PM Vishwakarma, Atal Pension and most of
-  the new state schemes. PM SVANidhi's portal has a revoked security certificate, so it has no Apply
-  button yet. The Cheyutha button opens the state portal, where you choose the form.
-- The state pensions, the Telangana house scheme and both scholarships always say "please check": they
-  have income, land and other limits that the app does not ask about.
-- Not confirmed on an official page: whether Cheyutha is taking new applications (some government pages
-  also give higher amounts than the ₹2,016 and ₹4,016 shown), how many ₹500 gas refills a year
-  Mahalakshmi gives, whether Indiramma applications are open, when NTR Bharosa takes applications next,
-  and how Andhra Pradesh students apply for the scholarship.
-- The bank insurance forms have no current Tamil or Malayalam version; the English form opens.
-- Annadata Sukhibhava's eligibility rules could not be confirmed on an official page, and the app says
-  its amount is to be confirmed.
-- Not confirmed on an official page for the newer central schemes: whether Telangana has started
-  PM Matru Vandana and its registration deadline (its portal was down, so no Apply button); the
-  Janani Suraksha amounts in a recent order; the Sukanya Samriddhi rate after December 2026; the papers
-  for a self-help group, a ration card and the NMMSS scholarship; whether Ujjwala connections are being
-  released now; the 2026-27 rules of YASASVI and whether SC and ST post-matric rates have changed; parts
-  of the PM Awas Yojana rules; whether states pay the October 2026 pension rates yet, and whether one
-  person can draw two of these pensions; and the dates of the ADIP and Vayoshri camps.
-- Each scheme's rules are simplified. Exclusions that are not asked about appear as notes.
-- Passbook amounts are estimates from those rules.
-- The Hindi, Telugu, Kannada, Tamil and Malayalam wording, including the number words and city
-  spellings the app listens for, needs review by native speakers.
-- Without a Claude key, sentence understanding knows only common words and phrasings. It reads ages
-  said in words ("sixty five") and many cities, but misses some colloquial number forms, smaller towns
-  and city names that are also other words; the app then asks.
-- A PIN stops a casual look, not someone who has the phone and knows computers; a longer one is harder
-  to guess. A forgotten PIN cannot be recovered.
-- Andhra Pradesh's Socio Economic Survey 2024-25 says tenant farmers with a CCRC card can get
-  Annadata Sukhibhava, but no page read so far sets out the conditions, so on rented land the app
-  lists it as needing one more check and does not add it to the total.
-- On rented land Rythu Bharosa is shown as needing one more check, with "Ask your Agriculture Extension
-  Officer. Some districts include tenant farmers.", and is not added to the total. The government order
-  read for this project does not say that; only some district pages mention tenants.
+With an `ANTHROPIC_API_KEY` on the server, Claude (`claude-opus-5-6`) reads sentences instead of the
+patterns, which copes better with mixed-language speech. It only reports what you said about yourself; the
+rules still decide, and the patterns answer if the call fails. Your sentence is then sent to Anthropic with
+long numbers removed, so update the privacy page first. Each call costs money, so set a spend limit. On your
+own computer also run `pip install -r requirements.txt`.
 
 ## License
 
 MIT, see [LICENSE](LICENSE). The Anek fonts are by Ek Type under the SIL Open Font License, see
 [frontend/fonts/OFL.txt](frontend/fonts/OFL.txt). The recordings in `frontend/audio/` were made on
-ElevenLabs' free plan ([elevenlabs.io](https://elevenlabs.io)): they are for non-commercial use only,
-with that credit, and are not covered by the MIT licence.
+ElevenLabs' free plan ([elevenlabs.io](https://elevenlabs.io)): they are for non-commercial use only, with
+that credit, and are not covered by the MIT licence.

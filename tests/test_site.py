@@ -62,6 +62,15 @@ class SecurityHeader(unittest.TestCase):
                 self.assertNotRegex(name, r"^(https?:)?//")
                 self.assertTrue((FRONTEND / name.lstrip("/")).resolve().is_file())
 
+    def test_the_offline_copy_has_every_file_the_page_needs(self):
+        code = (FRONTEND / "sw.js").read_text(encoding="utf-8")
+        files = re.findall(r"'([^']+)'", re.search(r"const FILES = \[(.*?)\];", code, re.S).group(1))
+        for name in files:
+            with self.subTest(name=name):
+                self.assertEqual(call("GET", "/" + name.removeprefix("./"))[0], 200)
+        for name in re.findall(r'<(?:script|link)\b[^>]*?(?:src|href)="([^"]+\.(?:js|css))"', HTML):
+            self.assertIn(name, files)
+
     def test_an_unknown_address_gets_the_site_s_own_page(self):
         status, headers, data = call("GET", "/schemes/old-link")
         self.assertEqual((status, headers["Content-Type"]), (404, "text/html; charset=utf-8"))
