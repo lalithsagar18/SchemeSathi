@@ -31,6 +31,9 @@ const FILES = [
 ];
 const KEPT = new Set(FILES.map(file => new URL(file, self.location).pathname));
 const FONTS = new URL('fonts/', self.location).pathname;
+// The browser may keep the scheme list for a few minutes by itself. It is checked with the server
+// all the same: that is how the page learns that a connection which looks alive is not.
+const SCHEMES = new URL('api/schemes', self.location).pathname;
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
@@ -45,7 +48,7 @@ self.addEventListener('activate', event => {
 async function networkFirst(request, path) {
   const cache = await caches.open(CACHE);
   try {
-    const response = await fetch(request);
+    const response = await fetch(request, path === SCHEMES ? { cache: 'no-cache' } : undefined);
     // Kept by path alone, so that "?lang=te" opens the same page without internet.
     if (response.status === 200 && !response.redirected && (KEPT.has(path) || path.startsWith(FONTS))) {
       await cache.put(path, response.clone()).catch(() => {}); // a full disk must not break the page
