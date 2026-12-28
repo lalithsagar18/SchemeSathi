@@ -27,7 +27,8 @@ The GIF is from an earlier version, recorded with a stand-in microphone that "he
 - Asks only what could change the answer. Every question can be skipped.
 - Sorts schemes into likely eligible, needs one more check and not eligible, with a "Why you match" line on
   each likely one.
-- Adds up the yearly cash in a "benefit passbook", counting only the largest pension.
+- Adds up the yearly cash in a "benefit passbook", counting only the largest pension. Yearly money still
+  waiting on a check is listed under the total, not added to it.
 - Lists the papers to carry, and shows an Apply button where the government has an online or printable form.
 - Shows when each scheme's official source was last read (or says it was not), links it, and has a
   "Report wrong info" link.
@@ -132,6 +133,10 @@ The full page is [frontend/privacy.html](frontend/privacy.html).
 - Sources were read between 26 and 28 December 2026. Ten schemes say "Not individually checked": PM-KISAN,
   PMFBY, the Kisan Credit Card, PM-KMY, PM SVANidhi, PM Vishwakarma, Mudra, the old-age pension, PMSBY and
   PMJJBY. Apply buttons were checked on 27 December 2026.
+- Three Andhra Pradesh source sites had expired security certificates on 28 December 2026, and their cards
+  say so. Remove `certExpired` in `backend/catalog.json` once they are renewed.
+- No person has checked the scheme facts yet. `docs/fact-check.csv` lists every amount and rule beside its
+  official source for that (`python tools/fact_check.py` rewrites it).
 - One internet address can ask 120 times a minute. People on one mobile network can share an address. On
   Vercel each running copy keeps its own count.
 - Without internet the site shows only your last results: no new questions, and recorded lines may not play.

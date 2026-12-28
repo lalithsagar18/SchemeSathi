@@ -751,6 +751,16 @@
     .filter(r => r.value.kind === 'cash' && !isPension(r))
     .reduce((sum, r) => sum + perYear(r), Math.max(0, ...eligible.filter(isPension).map(perYear)));
 
+  // Yearly money waiting on a check that only the office can make is listed apart, so the big
+  // figure does not read as all there is: a state pension is often far larger than the central
+  // share already counted. A skipped question is left out, as it may well not apply.
+  function waiting(eligible) {
+    const counted = Math.max(0, ...eligible.filter(isPension).map(perYear));
+    return (app.results || []).filter(r => r.status === 'check'
+      && r.checks.every(c => c.state !== 'unknown' || !c.field)
+      && perYear(r) > (isPension(r) ? counted : 0));
+  }
+
   // Which part of the passbook lists a scheme. A pension paid now is apart from one
   // you pay into, and anything not named here is under "loans and cover".
   const LOANS = ['loan', 'bizloan', 'firstloan'];
@@ -802,6 +812,7 @@
     const parts = { cash: [], monthly: [], once: [], study: [], house: [], pension: [], free: [], savings: [], cover: [] };
     for (const result of eligible) parts[passbookPart(result)].push(result);
     const figure = total > 0 && h('strong', {}, money(total));
+    const later = waiting(eligible);
     show(box,
       h('div', { class: 'statement-head' },
         h('h2', { id: 'statement-title' }, t('pass_title')),
@@ -810,6 +821,11 @@
           : h('p', { class: 'sub' }, t(eligible.length ? 'pass_nocash' : 'pass_none')),
         eligible.length > 0 && h('p', { class: 'timing' }, t('pass_timing'))),
       tenantNote(),
+      later.length > 0 && h('div', { class: 'ledger-part waiting' },
+        h('h3', {}, t('group_check')),
+        h('p', { class: 'fine' }, t('pass_not_added')),
+        ledger(later),
+        later.some(isPension) && eligible.some(isPension) && h('p', { class: 'fine' }, t('pass_one_pension'))),
       parts.cash.length > 0 && ledger(parts.cash),
       ['monthly', 'once', 'study', 'house', 'pension', 'free', 'savings', 'cover'].map(part => parts[part].length > 0 && h('div', { class: 'ledger-part ' + part },
         h('h3', {}, t('pass_' + part)),
@@ -913,7 +929,8 @@
       h('p', { class: 'ticket-trust' },
         h('span', {}, scheme.lastChecked ? t('rules_checked', { date: dateLabel(scheme.lastChecked) }) : t('not_checked')),
         sourceLink(scheme),
-        reportLink(scheme, 'report_info'))));
+        reportLink(scheme, 'report_info')),
+      certWarning(scheme)));
   }
 
   // General insurance is for nearly everyone, so it sits apart and does not crowd the
@@ -1070,6 +1087,8 @@
   }, t(words));
 
   // The page the rules were read from. One that is not yet confirmed is not called official.
+  const certWarning = scheme => scheme.certExpired && h('p', { class: 'note cert-note' }, t('cert_expired'));
+
   const sourceLink = scheme => h('a', {
     class: 'source',
     href: scheme.sourceUrl,
@@ -1145,6 +1164,7 @@
           scheme.lastChecked ? t('d_checked', { date: dateLabel(scheme.lastChecked) }) : t('d_not_checked'), ' ',
           sourceLink(scheme),
           !scheme.official && h('strong', {}, ' ' + t('d_unofficial'))),
+        certWarning(scheme),
         h('p', { class: 'report-line' }, reportLink(scheme))));
   }
 

@@ -276,6 +276,20 @@ class Understanding(unittest.TestCase):
         self.assertEqual([name for name, count in Counter(listed).items() if count > 1], [])
 
 
+class FarmLabour(unittest.TestCase):
+    """Working on other people's land is not farming, so no crop insurance or farm loan comes with it."""
+
+    def test_labourers_and_maids(self):
+        for sentence in ("I am a farm labourer", "I am an agricultural labourer", "నేను వ్యవసాయ కూలీని",
+                         "நான் விவசாயக் கூலி", "naan vivasaya kooli", "I clean houses"):
+            with self.subTest(sentence=sentence):
+                self.assertEqual(understand(sentence, STATES).get("occupation"), "other")
+
+    def test_a_farmer_who_also_labours_is_still_a_farmer(self):
+        said = understand("I am a farmer and also work as a farm labourer", STATES)
+        self.assertEqual(said.get("occupation"), "farmer")
+
+
 class NumbersInWords(unittest.TestCase):
     """Every number from 11 to 99, however it is said, becomes that number in figures."""
 

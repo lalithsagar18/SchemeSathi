@@ -256,6 +256,16 @@ NOT_FARMER = _words(
     r"|vivasaa?yi (?:illa|illai|alla)\b|vivasaa?yam (?:illa|pannala|seiyala)\b|vyavasaa?yam (?:cheyanu|cheyyanu|ledu)\b"
     r"|karshakan? alla\b|krishi (?:illa|cheyyunnilla)\b"
 )
+FARM_LABOUR = _words(
+    r"\b(?:farm|agricultur(?:al|e))[- ]?(?:labou?r(?:er)?|worker|coolie)s?\b"
+    r"|\bwork(?:s|ing)? (?:on|in) (?:other|another|someone(?: else)?'?s)(?: (?:people|person)'?s?)? (?:fields?|farms?)\b"
+    r"|खेत(?:ी)? ?(?:का |की |में )?मजदूर(?:ी)?|खेतिहर मजदूर"
+    r"|వ్యవసాయ (?:కూలీ|కూలి|కార్మిక)|రైతు కూలీ"
+    r"|விவசாய(?:க்)? ?(?:கூலி|தொழிலாளி)"
+    r"|ಕೃಷಿ (?:ಕೂಲಿ|ಕಾರ್ಮಿಕ)|കർഷക ?ത്തൊഴിലാളി"
+    r"|\b(?:vyavasaa?ya|vivasaa?ya|krishi|rythu) (?:koo?lie?|coolie|ma(?:j|z)(?:doo|du)r)\b"
+    r"|\bkhet(?:i)? (?:ka |mein |me )?ma(?:j|z)(?:doo|du)ri?\b"
+)
 FARMER = _words(
     r"farmer|farming|\bfarm\b|agricultur|cultivat|\bcrops?\b|kisan|kheti|rythu|raithu|raitu"
     r"|किसान|खेती|रैतु|फसल|उगाता|उगाती|उगाते|రైతు|వ్యవసాయ|సేద్యం|పొలం"
@@ -315,6 +325,8 @@ OTHER_WORK = _words(
     r"|\b(?:ma(?:j|z)(?:doo|du)r(?:i)?|dihadi|koolie?|coolie|house ?maid)\b|\bkuli (?:pani|kelsa|kelasa|velai)\b"
     r"|\b(?:veettu velai|veettujoli|mane ?kelasa|intlo pani)\b|\bghar(?:on)? (?:mein|me) kaam\b|\bas an? maid\b"
     r"|\bwork(?:s|ing)? (?:on|in) (?:other|another|someone(?: else)?'?s)(?: (?:people|person)'?s?)? (?:fields?|farms?)\b"
+    r"|\b(?:clean(?:s|ing)? (?:(?:other )?people'?s )?(?:houses|homes)|housekeeping)\b"
+    r"|\bjhad[uo]o? (?:pocha|poncha|katka)\b|\bbartan (?:dho|manj)|ಮನೆ ?(?:ಗೆ)?ಕೆಲಸ"
 )
 
 _AGE_BEFORE = _words(
@@ -1047,6 +1059,9 @@ def understand(sentence, states, pending=None):
 
     rest = NOT_FARMER.sub(" ", text)
     not_farmer = rest != text
+    # Work on other people's land is not farming: no crop insurance or farm loan comes with it.
+    labourer = _speaker_says(rest, FARM_LABOUR)
+    rest = FARM_LABOUR.sub(" ", rest)
     if _speaker_says(text, STUDENT):  # a farmer's child who is studying is asking as a student
         found["occupation"] = "student"
     elif not not_farmer and FARMER.search(rest):
@@ -1057,7 +1072,7 @@ def understand(sentence, states, pending=None):
         found["occupation"] = "vendor"
     elif _speaker_says(rest, OTHER_WORK):
         found["occupation"] = "other"
-    elif not_farmer:
+    elif not_farmer or labourer:
         found["occupation"] = "other"
 
     age = _age(text)
