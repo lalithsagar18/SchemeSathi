@@ -3,9 +3,9 @@
    Nothing here is sent to SchemeSathi's server. What is saved is the answers (work, age,
    state and the like), never the words a person typed or said. It is encrypted with a key
    made from their PIN or, for a Google sign-in, from their Google account's id, which is
-   not stored. A four digit PIN keeps others from opening the details in the app, but it
-   would not stop someone who takes the phone and knows computers, so nothing secret
-   belongs here. */
+   not stored. A PIN of 4 to 8 digits keeps others from opening the details in the app,
+   but a short one would not stop someone who takes the phone and knows computers, so
+   nothing secret belongs here. */
 (function () {
   'use strict';
   const SS = (window.SS = window.SS || {});

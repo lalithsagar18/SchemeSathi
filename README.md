@@ -26,12 +26,16 @@ The GIF was recorded with a stand-in microphone that "hears" one fixed sentence.
   where you say them, gender, marital status, disability, a cooking gas connection, a pregnancy, a girl
   under 10 and the loss of an earning member.
 - Asks only what could change the answer. Every question can be skipped. A farmer is asked whether the
-  farm land is in their name before Rythu Bharosa or PM-KISAN is counted; rented land is not counted.
+  farm land is in their name. On rented land PM-KISAN is not counted, and Rythu Bharosa is shown as
+  needing one more check.
 - Shows the schemes you likely qualify for, those that need one more check, and why. Each likely scheme
   has a "Why you match" line written from its rules, and schemes that fit your life come first, with
   general insurance under "Also available".
-- Each scheme shows when its rules were checked, links the official source and has a "Report wrong info" link.
-- Optionally, sign in (with Google, or a name and a 4-digit PIN) to see your answers again next time.
+- Each scheme shows the day its official source was last read, or says it was not individually checked,
+  links that source and has a "Report wrong info" link.
+- Opens in the browser's language the first time (English if it is not one of the six), and remembers
+  the language you choose.
+- Optionally, sign in (with Google, or a name and a PIN of 4 to 8 digits) to see your answers again next time.
 - Adds up yearly cash in a "benefit passbook", counting only the largest pension. Pensions, one-time
   money, study and house help, free things, savings and loans and cover are listed apart.
 - Lists the papers to carry, to print or send on WhatsApp.
@@ -107,6 +111,10 @@ Fixed rules in `backend/rules.py` decide who qualifies. No AI model decides that
 | `POST /api/ask` | `{ text, profile, pending, skipped }` | `{ profile, results, question, understood_by }` |
 | `POST /api/match` | `{ profile, skipped }` | `{ profile, results, question }` |
 
+One internet address can make 60 calls a minute to `/api/ask` and `/api/match` together. After that
+the answer is status 429 with `{ "error": "Too many requests. Please wait a minute." }`. On Vercel each
+running copy of the function keeps its own count.
+
 ```text
 profile   { occupation, state, land_owned, land_acres, age, pays_tax, bpl,    all optional
             gender, marital, disability, lpg, pregnant, girl_child, lost_earner }
@@ -118,6 +126,7 @@ question  the profile field to ask about next, or null
 ## Privacy and security
 
 - Nothing a person says is stored or written to logs. An error log records only where it happened.
+- For the request limit, the server counts calls per internet address, in memory only.
 - The site loads nothing from other websites: fonts are served from the site itself, and a
   Content-Security-Policy header in `vercel.json` allows only the site's own files.
 - Signing in saves only the answers (work, state, age and the like), encrypted, in that browser. Nothing
@@ -150,7 +159,7 @@ To deploy a copy, import the repository in Vercel and press Deploy, with no sett
 
 ## Sign-in
 
-Two ways, both kept on the device (`frontend/js/account.js`): a name and a 4-digit PIN, or Google.
+Two ways, both kept on the device (`frontend/js/account.js`): a name and a PIN of 4 to 8 digits, or Google.
 
 **To turn on "Continue with Google"** (the button stays hidden until then):
 
@@ -187,8 +196,9 @@ python tools/record_voice.py
 ## Known limits
 
 - Only Telangana and Andhra Pradesh have state-specific schemes. Elsewhere the app shows central schemes.
-- Scheme details were checked on 26 December 2026, and the 17 central schemes added later on
-  27 December 2026. Each scheme links its source.
+- Each scheme records the day its official source was read (`lastChecked` in `backend/catalog.json`),
+  between 26 and 28 December 2026. Ten say "Not individually checked": PM-KISAN, PMFBY, the Kisan
+  Credit Card, PM-KMY, PM SVANidhi, PM Vishwakarma, Mudra, the old-age pension, PMSBY and PMJJBY.
 - Apply buttons were checked on 27 December 2026. Schemes without a confirmed online form show their
   steps instead, among them Rythu Bharosa, Annadata Sukhibhava, PM Vishwakarma, Atal Pension and most of
   the new state schemes. PM SVANidhi's portal has a revoked security certificate, so it has no Apply
@@ -216,13 +226,14 @@ python tools/record_voice.py
 - Without a Claude key, sentence understanding knows only common words and phrasings. It reads ages
   said in words ("sixty five") and many cities, but misses some colloquial number forms, smaller towns
   and city names that are also other words; the app then asks.
-- A 4-digit PIN stops a casual look, not someone who has the phone and knows computers. A forgotten PIN
-  cannot be recovered.
+- A PIN stops a casual look, not someone who has the phone and knows computers; a longer one is harder
+  to guess. A forgotten PIN cannot be recovered.
 - Andhra Pradesh's Socio Economic Survey 2024-25 says tenant farmers with a CCRC card can get
   Annadata Sukhibhava, but no page read so far sets out the conditions, so on rented land the app
   lists it as needing one more check and does not add it to the total.
-- No official rule was found for tenant farmers under Rythu Bharosa, so it is not counted for
-  rented land.
+- On rented land Rythu Bharosa is shown as needing one more check, with "Ask your Agriculture Extension
+  Officer. Some districts include tenant farmers.", and is not added to the total. The government order
+  read for this project does not say that; only some district pages mention tenants.
 
 ## License
 

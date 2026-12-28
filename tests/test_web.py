@@ -8,6 +8,7 @@ from unittest import mock
 from wsgiref.util import setup_testing_defaults
 from wsgiref.validate import validator
 
+from backend import web
 from backend.web import MAX_BODY, app
 
 
@@ -38,6 +39,9 @@ def call(method, path, body=None):
 
 @mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": ""})
 class Api(unittest.TestCase):
+    def setUp(self):
+        web._recent.clear()
+
     def test_health(self):
         status, _, data = call("GET", "/api/health")
         self.assertEqual((status, data["ok"], data["understanding"]), (200, True, "rules"))
@@ -93,6 +97,43 @@ class Api(unittest.TestCase):
                 status, _, data = call(method, path, body)
                 self.assertEqual(status, expected)
                 self.assertIn("error", data)
+
+
+class RequestLimit(unittest.TestCase):
+    MATCH = ("POST", "/api/match", {"profile": {}, "skipped": []})
+
+    def setUp(self):
+        web._recent.clear()
+        self.addCleanup(web._recent.clear)
+
+    def test_sixty_a_minute_then_a_minute_of_waiting(self):
+        with mock.patch.object(web.time, "monotonic", return_value=1000.0):
+            self.assertEqual({call(*self.MATCH)[0] for _ in range(60)}, {200})
+            status, headers, data = call(*self.MATCH)
+            self.assertEqual((status, data), (429, {"error": "Too many requests. Please wait a minute."}))
+            self.assertEqual(headers["Retry-After"], "60")
+            # The limit is shared by the two endpoints, and leaves the others alone.
+            self.assertEqual(call("POST", "/api/ask", {"text": "Telangana"})[0], 429)
+            self.assertEqual(call("GET", "/api/health")[0], 200)
+            self.assertEqual(call("GET", "/api/schemes")[0], 200)
+        with mock.patch.object(web.time, "monotonic", return_value=1061.0):
+            self.assertEqual(call(*self.MATCH)[0], 200)
+
+    def test_quiet_addresses_are_forgotten(self):
+        with mock.patch.object(web, "_swept", 0.0):
+            with mock.patch.object(web.time, "monotonic", return_value=1000.0):
+                web._over_limit("a")
+            with mock.patch.object(web.time, "monotonic", return_value=1100.0):
+                web._over_limit("b")
+            self.assertEqual(list(web._recent), ["b"])
+
+    def test_each_address_has_its_own_count(self):
+        for address, expected in [("203.0.113.1", "203.0.113.1"), ("203.0.113.2, 10.0.0.1", "203.0.113.2")]:
+            self.assertEqual(web._client({"HTTP_X_FORWARDED_FOR": address}), expected)
+        self.assertEqual(web._client({"HTTP_X_REAL_IP": "203.0.113.9", "REMOTE_ADDR": "10.0.0.1"}), "203.0.113.9")
+        self.assertEqual(web._client({"REMOTE_ADDR": "198.51.100.4"}), "198.51.100.4")
+        self.assertEqual([web._over_limit("a") for _ in range(61)][-1], True)
+        self.assertFalse(web._over_limit("b"))
 
 
 class Files(unittest.TestCase):

@@ -51,7 +51,8 @@ class SecurityHeader(unittest.TestCase):
         self.assertEqual(call("GET", "/privacy.html")[0], 200)
 
     def test_everything_the_page_loads_is_in_the_site(self):
-        loaded = re.findall(r'<(?:script|link|img)\b[^>]*?(?:src|href)="([^"]+)"', "".join(PAGES.values()))
+        loaded = re.findall(r'<(?:script|link|img)\b(?![^>]*rel="canonical")[^>]*?(?:src|href)="([^"]+)"',
+                            "".join(PAGES.values()))
         for css in (FRONTEND / "css").glob("*.css"):
             loaded += [f"css/{url}" for url in re.findall(r'url\("?([^")]+)"?\)', css.read_text(encoding="utf-8"))
                        if not url.startswith("#")]
@@ -59,7 +60,25 @@ class SecurityHeader(unittest.TestCase):
         for name in loaded:
             with self.subTest(name=name):
                 self.assertNotRegex(name, r"^(https?:)?//")
-                self.assertTrue((FRONTEND / name).resolve().is_file())
+                self.assertTrue((FRONTEND / name.lstrip("/")).resolve().is_file())
+
+    def test_an_unknown_address_gets_the_site_s_own_page(self):
+        status, headers, data = call("GET", "/schemes/old-link")
+        self.assertEqual((status, headers["Content-Type"]), (404, "text/html; charset=utf-8"))
+        self.assertIn(b"Go to home", data)
+
+    def test_sharing_and_install_files(self):
+        for path, kind in [("/manifest.webmanifest", "application/manifest+json"), ("/sitemap.xml", "application/xml"),
+                           ("/robots.txt", "text/plain"), ("/preview.png", "image/png")]:
+            with self.subTest(path=path):
+                status, headers, _ = call("GET", path)
+                self.assertEqual(status, 200)
+                self.assertTrue(headers["Content-Type"].startswith(kind))
+        manifest = json.loads((FRONTEND / "manifest.webmanifest").read_text(encoding="utf-8"))
+        self.assertEqual((manifest["name"], manifest["theme_color"], manifest["display"]),
+                         ("SchemeSathi", "#11163f", "standalone"))
+        for icon in manifest["icons"]:
+            self.assertTrue((FRONTEND / icon["src"].lstrip("/")).is_file(), icon["src"])
 
 
 if __name__ == "__main__":

@@ -14,7 +14,11 @@
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(20000)
     });
-    if (!response.ok) throw new Error(`${path} answered ${response.status}`);
+    if (!response.ok) {
+      const error = new Error(`${path} answered ${response.status}`);
+      error.tooMany = response.status === 429;
+      throw error;
+    }
     return response.json();
   }
 

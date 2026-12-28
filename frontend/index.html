@@ -7,7 +7,27 @@
   <!-- Proves to Google Search Console who owns this site. Keep it, or the proof lapses. -->
   <meta name="google-site-verification" content="5zMyzAAPOiu6-Fxi1HcKGOUUv_8QbDPWM-MyZTCM7as">
   <title>SchemeSathi</title>
+  <meta name="description" content="Find government schemes you may qualify for by speaking or typing in English, Hindi, Telugu, Kannada, Tamil or Malayalam.">
+  <link rel="canonical" href="https://scheme-sathi-ashen-tau.vercel.app/">
+  <!-- What a shared link shows. These need full addresses, not paths. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SchemeSathi">
+  <meta property="og:title" content="SchemeSathi: find government schemes by voice">
+  <meta property="og:description" content="Find government schemes you may qualify for by speaking or typing in English, Hindi, Telugu, Kannada, Tamil or Malayalam.">
+  <meta property="og:url" content="https://scheme-sathi-ashen-tau.vercel.app/">
+  <meta property="og:image" content="https://scheme-sathi-ashen-tau.vercel.app/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SchemeSathi. Find government schemes by voice.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SchemeSathi: find government schemes by voice">
+  <meta name="twitter:description" content="Find government schemes you may qualify for by speaking or typing in English, Hindi, Telugu, Kannada, Tamil or Malayalam.">
+  <meta name="twitter:url" content="https://scheme-sathi-ashen-tau.vercel.app/">
+  <meta name="twitter:image" content="https://scheme-sathi-ashen-tau.vercel.app/preview.png">
+  <meta name="twitter:image:alt" content="SchemeSathi. Find government schemes by voice.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="fonts/anek-latin-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/styles.css">
@@ -176,7 +196,7 @@
     <p id="listen-hint" class="listen-hint"></p>
     <p id="listen-address" class="listen-address" hidden></p>
     <div class="listen-actions">
-      <button type="button" id="listen-copy" class="ghost solid" hidden></button>
+      <button type="button" id="listen-copy" class="ghost solid" aria-label="Copy link" hidden>Copy link</button>
       <button type="button" id="listen-retry" class="ghost" data-i18n="try_again" hidden>Try again</button>
       <button type="button" id="listen-type" class="ghost" data-i18n="type_instead">Type instead</button>
       <button type="button" id="listen-close" class="ghost" data-i18n="close">Close</button>

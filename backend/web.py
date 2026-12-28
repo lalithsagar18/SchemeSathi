@@ -5,12 +5,17 @@
     POST /api/ask       {text, profile, pending, skipped} -> {profile, results, question}
     POST /api/match     {profile, skipped}                -> {profile, results, question}
 
+One address may call /api/ask and /api/match 60 times a minute in all, then gets 429.
+
 It is a plain WSGI app with no framework. Nothing a person says is stored or logged.
 """
 
 import json
 import logging
+import threading
+import time
 import traceback
+from collections import deque
 from functools import lru_cache
 from pathlib import Path
 
@@ -20,6 +25,8 @@ from .understand import understand
 
 MAX_BODY = 8 * 1024
 MAX_TEXT = 1000
+LIMITED = ("/api/ask", "/api/match")
+LIMIT, WINDOW = 60, 60.0  # requests, seconds
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND = ROOT / "frontend"
@@ -34,6 +41,8 @@ TYPES = {
     ".woff2": "font/woff2",
     ".mp3": "audio/mpeg",
     ".txt": "text/plain; charset=utf-8",
+    ".xml": "application/xml",
+    ".webmanifest": "application/manifest+json",
 }
 STATUS = {
     200: "200 OK",
@@ -41,10 +50,41 @@ STATUS = {
     404: "404 Not Found",
     405: "405 Method Not Allowed",
     413: "413 Content Too Large",
+    429: "429 Too Many Requests",
     500: "500 Internal Server Error",
 }
 
 log = logging.getLogger(__name__)
+
+# Address -> times of its requests in the last minute. Held in memory only: never written or logged.
+# On the live site each running copy of the function keeps its own count.
+_recent = {}
+_lock = threading.Lock()
+_swept = 0.0
+
+
+def _client(environ):
+    """The caller's address. The live site's host puts it in x-real-ip, which a visitor cannot fake there."""
+    forwarded = environ.get("HTTP_X_REAL_IP") or environ.get("HTTP_X_FORWARDED_FOR", "").split(",")[0]
+    return forwarded.strip() or environ.get("REMOTE_ADDR", "")
+
+
+def _over_limit(address):
+    """True if this address has already made its requests for this minute. Refused ones do not count."""
+    global _swept
+    now = time.monotonic()
+    with _lock:
+        if now - _swept >= WINDOW:  # once a minute, forget the addresses that have gone quiet
+            for quiet in [key for key, times in _recent.items() if now - times[-1] >= WINDOW]:
+                del _recent[quiet]
+            _swept = now
+        times = _recent.setdefault(address, deque())
+        while times and now - times[0] >= WINDOW:
+            times.popleft()
+        if len(times) >= LIMIT:
+            return True
+        times.append(now)
+        return False
 
 
 class ApiError(Exception):
@@ -153,9 +193,12 @@ ROUTES = {
 
 
 def _api(method, path, environ):
-    route = ROUTES.get(path.rstrip("/"))
+    path = path.rstrip("/")
+    route = ROUTES.get(path)
     if not route:
         raise ApiError(404, "There is no such endpoint")
+    if path in LIMITED and _over_limit(_client(environ)):
+        raise ApiError(429, "Too many requests. Please wait a minute.")
     allowed, handler = route
     if method != allowed and not (method == "HEAD" and allowed == "GET"):
         raise ApiError(405, f"Use {allowed}")
@@ -187,8 +230,11 @@ def app(environ, start_response):
         else:
             kind, body = _file(method, path)
     except ApiError as error:
-        status, kind = error.status, "application/json"
-        body = json.dumps({"error": str(error)}).encode("utf-8")
+        status = error.status
+        if status == 404 and not is_api:  # the site's own page, as Vercel serves it on the live site
+            kind, body = TYPES[".html"], (FRONTEND / "404.html").read_bytes()
+        else:
+            kind, body = "application/json", json.dumps({"error": str(error)}).encode("utf-8")
     except Exception as error:
         # Where it failed and what kind of error, never its message: that could quote the request.
         where = " ".join(f"{Path(f.filename).name}:{f.lineno}" for f in traceback.extract_tb(error.__traceback__))
@@ -208,5 +254,7 @@ def app(environ, start_response):
         "Referrer-Policy": "strict-origin-when-cross-origin",
         **security_headers(),
     }
+    if status == 429:
+        headers["Retry-After"] = str(int(WINDOW))
     start_response(STATUS[status], list(headers.items()))
     return [b""] if method == "HEAD" else [body]

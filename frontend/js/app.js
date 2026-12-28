@@ -188,12 +188,13 @@
     try {
       await SS.api.catalog(); // the screens need the schemes before they can show an answer
       response = await request();
-    } catch {
+    } catch (error) {
       if (id !== app.request) return;
       app.busy = false;
-      app.thread.push({ who: 'sathi', failed: true, said, request });
+      const reason = error.tooMany ? 'err_busy' : 'err_server';
+      app.thread.push({ who: 'sathi', failed: true, reason, said, request });
       render();
-      $('#announcer').textContent = t('err_server');
+      $('#announcer').textContent = t(reason);
       return;
     }
     if (id !== app.request) return; // a newer message replaced this one
@@ -208,10 +209,14 @@
       .filter(f => app.profile[f] !== undefined && app.profile[f] !== before.profile[f])
       .map(f => [f, app.profile[f]]);
     const eligible = eligibleResults().map(r => r.id);
+    // The same question is still open after what they typed. Age is the one with no options to pick.
+    const unanswered = Boolean(said?.text) && pending && app.question === pending;
+    const offList = Boolean(unanswered && pending !== 'age');
     app.thread.push({
       who: 'sathi',
       noted: said?.text ? noted : [],
-      missed: Boolean(said?.text) && noted.length === 0 && app.question === pending,
+      offList,
+      missed: Boolean(unanswered && !offList && noted.length === 0),
       count: eligible.length,
       added: before.eligible ? eligible.filter(e => !before.eligible.includes(e)) : [],
       question: app.question
@@ -219,7 +224,7 @@
 
     render();
     keep();
-    $('#announcer').textContent = [leadText(app.thread.at(-1)), app.question ? t('q_' + app.question) : ''].join(' ');
+    $('#announcer').textContent = [offList ? t('pick_option') : leadText(app.thread.at(-1)), app.question ? t('q_' + app.question) : ''].join(' ');
     moveOn(fromBar, fromHere);
     if (eligible.length && !app.celebrated) {
       app.celebrated = true;
@@ -399,16 +404,23 @@
     $('#listen-hint').textContent = help ? t(help, { browser: BROWSER }) : '';
     $('#listen-address').textContent = APP_URL;
     $('#listen-address').hidden = !address;
-    $('#listen-copy').textContent = t('copy_link');
+    nameCopyButton(t('copy_link'));
     $('#listen-copy').hidden = !address;
     // Trying again cannot help where the window itself rules voice out.
     $('#listen-retry').hidden = Boolean(address);
   }
 
+  // The words change after copying, so the button's spoken name is kept the same as what it shows.
+  function nameCopyButton(words) {
+    const button = $('#listen-copy');
+    button.textContent = words;
+    button.setAttribute('aria-label', words);
+  }
+
   async function copyAddress() {
     try {
       await navigator.clipboard.writeText(APP_URL);
-      $('#listen-copy').textContent = t('copied');
+      nameCopyButton(t('copied'));
     } catch {
       getSelection().selectAllChildren($('#listen-address')); // ready for Ctrl+C
     }
@@ -511,6 +523,7 @@
     $$('[data-query]').forEach(input => { input.placeholder = t('type_placeholder'); });
     $$('[data-mic]').forEach(button => button.setAttribute('aria-label', t('mic_start')));
     $('#listen-mic').setAttribute('aria-label', t('mic_stop'));
+    nameCopyButton(t('copy_link'));
     $('#lang-select').value = app.lang;
     $('#orbit').setAttribute('aria-label', t('language'));
     $$('#orbit button').forEach(button => {
@@ -625,9 +638,10 @@
         fieldControl(editing, value => setField(editing, value), 'p')));
   }
 
-  function askBlock(field) {
+  function askBlock(field, offList) {
     return h('div', { class: 'ask-block' },
       h('h3', { id: 'question-text', tabindex: '-1' }, t('q_' + field)),
+      offList && h('p', { class: 'pick-one' }, t('pick_option')),
       fieldControl(field, value => setField(field, value), 'q'),
       h('button', { type: 'button', class: 'link-button', onclick: () => skip(field) }, t('skip')),
       h('p', { class: 'hint' }, t('answer_hint')));
@@ -642,7 +656,7 @@
     return h('div', { class: 'bubble sathi' },
       h('span', { class: 'avatar', 'aria-hidden': 'true' }),
       h('div', { class: 'sathi-body' },
-        h('p', { class: 'lead' }, t('err_server')),
+        h('p', { class: 'lead' }, t(message.reason || 'err_server')),
         newest && h('div', { class: 'bubble-actions' },
           h('button', { type: 'button', class: 'secondary small', onclick: () => retry(message) }, t('try_again')))));
   }
@@ -659,7 +673,7 @@
         h('p', { class: 'lead' }, leadText(message)),
         message.added.length > 0 && h('ul', { class: 'added' },
           message.added.map(id => h('li', {}, icon('pass'), pick(schemeById(id).name)))),
-        message.question && (newest ? askBlock(message.question) : h('p', { class: 'asked' }, t('q_' + message.question))),
+        message.question && (newest ? askBlock(message.question, message.offList) : h('p', { class: 'asked' }, t('q_' + message.question))),
         newest && h('div', { class: 'bubble-actions' },
           listenButton('reply'),
           message.count > 0 && h('button', {
@@ -730,7 +744,8 @@
       h('dt', {}, pick(scheme.name)),
       h('dd', {}, worth(scheme, result),
         scheme.money.centreOnly && h('small', {}, t('centre_share')),
-        !scheme.official && h('small', {}, t('to_confirm'))));
+        !scheme.official && h('small', {}, t('to_confirm'))),
+      scheme.payment_note && h('dd', { class: 'pay-note' }, pick(scheme.payment_note)));
   }));
 
   function countUp(el, from, to) {
@@ -795,9 +810,13 @@
     return scheme.stub.map(pick);
   }
 
+  // Rythu Bharosa on land that is not in the person's name: not ruled out, the officer decides.
+  const askOfficer = check => check.id === 'land_or_officer' && check.state === 'unknown' && !check.field;
+
   // A rule in words. The words and the numbers in them come from the rule data, so a card
   // cannot say one thing while rules.py decides another.
-  const ruleText = check => t('rule_' + (check.words || check.id), { min: check.min, max: check.max, acres: check.acres });
+  const ruleText = check => (askOfficer(check) ? t('ask_officer')
+    : t('rule_' + (check.words || check.id), { min: check.min, max: check.max, acres: check.acres }));
   const rulesIn = (result, state) => result.checks.filter(c => c.state === state).map(ruleText);
 
   // "You farm, you live in Telangana, and farm land is in your name"
@@ -830,7 +849,12 @@
     const scheme = schemeById(result.id);
     const [big, small] = stubText(scheme, result);
     let why = null;
-    if (result.status === 'check') why = t('still_need', { what: rulesIn(result, 'unknown').join(', ') });
+    if (result.status === 'check') {
+      const unknown = result.checks.filter(c => c.state === 'unknown');
+      const others = unknown.filter(c => !askOfficer(c)).map(ruleText);
+      why = [unknown.some(askOfficer) && t('ask_officer'), others.length > 0 && t('still_need', { what: others.join(', ') })]
+        .filter(Boolean).join(' ');
+    }
     if (result.status === 'not') why = t('needs_this', { what: rulesIn(result, 'fail').join(', ') });
     const met = result.status === 'eligible' ? rulesIn(result, 'pass') : [];
     const open = result.status !== 'not';
@@ -851,6 +875,7 @@
       h('span', { class: 'ticket-body' },
         h('span', { class: 'ticket-name' }, pick(scheme.name)),
         h('span', { class: 'ticket-line' }, pick(scheme.line)),
+        scheme.payment_note && open && h('span', { class: 'ticket-line pay-note' }, pick(scheme.payment_note)),
         why && h('span', { class: 'ticket-why' }, why),
         met.length > 0 && h('span', { class: 'ticket-match' }, t('why_match', { why: joined(met) })),
         h('span', { class: 'ticket-foot' },
@@ -867,7 +892,7 @@
           onclick: () => openDetail(scheme.id, true)
         }, t('d_steps'))),
       h('p', { class: 'ticket-trust' },
-        h('span', {}, t('rules_checked', { month: monthLabel(scheme.lastChecked) })),
+        h('span', {}, scheme.lastChecked ? t('rules_checked', { date: dateLabel(scheme.lastChecked) }) : t('not_checked')),
         sourceLink(scheme),
         reportLink(scheme, 'report_info'))));
   }
@@ -1010,13 +1035,11 @@
     'aria-label': `${t(scheme.official ? 'official_source' : 'd_source')}: ${pick(scheme.name)}`
   }, t(scheme.official ? 'official_source' : 'd_source'));
 
-  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-  // "Dec 2026" in the data, written the way this language writes it.
-  function monthLabel(checked) {
-    const [month, year] = checked.split(' ');
-    return new Intl.DateTimeFormat(SS.LANGS[app.lang].html, { month: 'short', year: 'numeric' })
-      .format(new Date(Number(year), MONTHS.indexOf(month), 1));
+  // "2026-12-27" in the data, written the way this language writes it.
+  function dateLabel(checked) {
+    const [year, month, day] = checked.split('-').map(Number);
+    return new Intl.DateTimeFormat(SS.LANGS[app.lang].html, { day: 'numeric', month: 'short', year: 'numeric' })
+      .format(new Date(year, month - 1, day));
   }
 
   function renderDetail() {
@@ -1039,7 +1062,8 @@
         h('h2', { id: 'detail-title' }, pick(scheme.name)),
         h('div', { class: 'detail-amount' },
           h('p', {}, h('strong', {}, big), ' ', small),
-          stamp(result.status))),
+          stamp(result.status)),
+        scheme.payment_note && result.status !== 'not' && h('p', { class: 'pay-note' }, pick(scheme.payment_note))),
       h('button', { type: 'button', class: 'icon-button', 'aria-label': t('close'), onclick: () => $('#detail').close() }, icon('close')),
       h('div', { class: 'detail-body' },
         target && h('div', { class: 'apply-panel' }, applyLink(target, scheme, 'big'), h('p', {}, t(target.note))),
@@ -1075,7 +1099,7 @@
           scheme.url && h('a', { class: 'primary', href: scheme.url, target: '_blank', rel: 'noopener' }, t('d_official')),
           scheme.helpline && h('a', { class: 'secondary', href: 'tel:' + scheme.helpline }, t('d_helpline', { n: scheme.helpline }))),
         h('p', { class: 'checked' },
-          t('d_checked', { month: monthLabel(scheme.lastChecked) }), ' ',
+          scheme.lastChecked ? t('d_checked', { date: dateLabel(scheme.lastChecked) }) : t('d_not_checked'), ' ',
           sourceLink(scheme),
           !scheme.official && h('strong', {}, ' ' + t('d_unofficial'))),
         h('p', { class: 'report-line' }, reportLink(scheme))));
@@ -1139,8 +1163,22 @@
     keep();
   }
 
+  // Shows what went wrong under the form, with the cursor back where it is put right.
+  function signInError(error, name) {
+    sheet = { ...sheet, name, error };
+    renderAccount();
+    $(error === 'err_pin' ? '#account-pin' : '#account-person')?.focus();
+  }
+
+  let signingIn = false; // a second tap while the first is working must not save the name twice
+
   async function pinSignIn(name, pin, isNew) {
-    if (!name) return;
+    if (signingIn) return;
+    if (!name) {
+      signInError('err_name_empty', name);
+      return;
+    }
+    signingIn = true;
     try {
       if (isNew) {
         await SS.account.create(name, pin, snapshot());
@@ -1151,8 +1189,9 @@
       if (!account) throw new Error('no_name');
       await signedIn(await SS.account.signIn(account.id, pin));
     } catch (error) {
-      sheet = { ...sheet, name, error: ERRORS[error.message] || 'err_storage' };
-      renderAccount();
+      signInError(ERRORS[error.message] || 'err_storage', name);
+    } finally {
+      signingIn = false;
     }
   }
 
@@ -1235,8 +1274,8 @@
   function signInForm() {
     const saved = SS.account.list();
     const picked = saved.find(a => a.id === sheet.picked);
-    const name = h('input', { id: 'account-person', type: 'text', required: true, maxlength: 30, autocomplete: 'off', value: picked ? picked.name : sheet.name || '' });
-    const pin = h('input', { id: 'account-pin', type: 'password', required: true, inputmode: 'numeric', pattern: '[0-9]{4}', minlength: 4, maxlength: 4, autocomplete: 'off' });
+    const name = h('input', { id: 'account-person', type: 'text', required: true, maxlength: 30, autocomplete: 'off', value: sheet.name ?? (picked ? picked.name : '') });
+    const pin = h('input', { id: 'account-pin', type: 'password', required: true, inputmode: 'numeric', pattern: '[0-9]{4,8}', minlength: 4, maxlength: 8, autocomplete: 'off', title: t('pin_label') });
 
     const google = SS.GOOGLE_CLIENT_ID && h('button', { type: 'button', class: 'google-button', onclick: startGoogle },
       googleMark(), h('span', {}, t('google_continue')));
@@ -1270,6 +1309,7 @@
           name,
           h('label', { for: 'account-pin' }, t('pin_label')),
           pin,
+          h('p', { class: 'hint' }, t('pin_safer')),
           h('p', { class: 'hint' }, t('pin_hint')),
           sheet.error && !googleFailed && h('p', { class: 'error', role: 'alert' }, t(sheet.error)),
           h('div', { class: 'actions' },
@@ -1344,10 +1384,7 @@
   }
 
   function start() {
-    const fromUrl = new URLSearchParams(location.search).get('lang');
-    let saved = null;
-    try { saved = localStorage.getItem('schemesathi-lang'); } catch { /* storage may be blocked */ }
-    app.lang = [fromUrl, saved].find(l => l && Object.hasOwn(SS.LANGS, l)) || 'en';
+    app.lang = SS.firstLanguage();
 
     drawFields();
     $('#listen-mic').innerHTML = $('#hero-mic').innerHTML;

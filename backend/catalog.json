@@ -1836,7 +1836,7 @@
       },
       "helpline": "155261",
       "sourceUrl": "https://pmkisan.gov.in/Documents/RevisedPM-KISANOperationalGuidelines(English).pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": null,
       "official": true,
       "cat": "cash",
       "money": {
@@ -1868,7 +1868,7 @@
       "rules": [
         "farmer",
         "state_ts",
-        "owns_land"
+        "land_or_officer"
       ],
       "name": {
         "en": "Rythu Bharosa (Telangana)",
@@ -1920,6 +1920,14 @@
         "ml": "Bhu Bharati-യിൽ നിങ്ങളുടെ പേരിൽ ചേർത്തിട്ടുള്ള കൃഷി ചെയ്യാൻ പറ്റുന്ന ഭൂമി മാത്രമേ കണക്കിലെടുക്കൂ. ഭൂവുടമകൾക്കുള്ളതാണ് സർക്കാർ ഉത്തരവ്; വനാവകാശ (RoFR) പട്ടയം ഉള്ളവരും അതിൽ പെടും. ചില ജില്ലാ പേജുകളിൽ പാട്ടകർഷകരെയും പറയുന്നുണ്ട്, അതുകൊണ്ട് നിങ്ങളുടെ അഗ്രികൾച്ചർ എക്സ്റ്റൻഷൻ ഓഫീസറോട് ചോദിക്കൂ.",
         "kn": "ಭೂ ಭಾರತಿಯಲ್ಲಿ ನಿಮ್ಮ ಹೆಸರಲ್ಲಿ ದಾಖಲಾಗಿರೋ, ಸಾಗುವಳಿ ಮಾಡಬಹುದಾದ ಜಮೀನು ಮಾತ್ರ ಲೆಕ್ಕಕ್ಕೆ ಬರುತ್ತೆ. ಸರ್ಕಾರಿ ಆದೇಶ ಜಮೀನು ಮಾಲೀಕರಿಗೆ ಅನ್ವಯಿಸುತ್ತೆ, ಅರಣ್ಯ ಹಕ್ಕು (RoFR) ಪಟ್ಟಾ ಇರೋರಿಗೂ ಸಹ. ಕೆಲವು ಜಿಲ್ಲಾ ಪೇಜ್‌ಗಳು ಗೇಣಿ ರೈತರ ಬಗ್ಗೆಯೂ ಹೇಳುತ್ತವೆ, ಆದ್ದರಿಂದ ನಿಮ್ಮ ಕೃಷಿ ವಿಸ್ತರಣಾ ಅಧಿಕಾರಿಯನ್ನು ಕೇಳಿ."
       },
+      "payment_note": {
+        "en": "Payment dates can change. Please check with your Agriculture Officer.",
+        "hi": "भुगतान की तारीख़ बदल सकती है। कृपया अपने कृषि अधिकारी से पता करें।",
+        "te": "చెల్లింపు తేదీలు మారవచ్చు. దయచేసి మీ వ్యవసాయ అధికారిని అడిగి తెలుసుకోండి.",
+        "ta": "பணம் வரும் தேதிகள் மாறலாம். உங்க விவசாய அலுவலரிடம் கேட்டுத் தெரிஞ்சுக்கோங்க.",
+        "ml": "പണം വരുന്ന തീയതികൾ മാറിയേക്കാം. ദയവായി നിങ്ങളുടെ കൃഷി ഓഫീസറോട് ചോദിച്ച് ഉറപ്പാക്കൂ.",
+        "kn": "ಹಣ ಬರುವ ದಿನಾಂಕಗಳು ಬದಲಾಗಬಹುದು. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಕೃಷಿ ಅಧಿಕಾರಿಯನ್ನು ಕೇಳಿ ತಿಳಿದುಕೊಳ್ಳಿ."
+      },
       "docs": [
         "aadhaar",
         "land",
@@ -1960,7 +1968,7 @@
       "url": "https://rythubharosa.telangana.gov.in/",
       "helpline": null,
       "sourceUrl": "https://rythubharosa.telangana.gov.in/assets/files/GO%20Rt%20No.%2018_%20Rythu%20Bharosa%20Scheme%202025.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "cash",
       "money": {
@@ -2086,7 +2094,7 @@
       "url": null,
       "helpline": "1800-180-1551",
       "sourceUrl": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2318911&reg=3&lang=1",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-28",
       "official": false,
       "cat": "cash",
       "money": {
@@ -2219,7 +2227,7 @@
       },
       "helpline": "14447",
       "sourceUrl": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/aug/doc_9735_20260829_18493301.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": null,
       "official": true,
       "cat": "crop",
       "money": {
@@ -2350,7 +2358,7 @@
       },
       "helpline": null,
       "sourceUrl": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2238004&reg=3&lang=1",
-      "lastChecked": "Dec 2026",
+      "lastChecked": null,
       "official": true,
       "cat": "loan",
       "money": {
@@ -2485,7 +2493,7 @@
       },
       "helpline": null,
       "sourceUrl": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2309204",
-      "lastChecked": "Dec 2026",
+      "lastChecked": null,
       "official": true,
       "cat": "pension",
       "money": {
@@ -2614,7 +2622,7 @@
       "url": "https://pmsvanidhi.mohua.gov.in",
       "helpline": null,
       "sourceUrl": "https://www.mohua.gov.in/static/uploads/2026/01/a3a17370145e0870a79df74bfbab766f.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": null,
       "official": true,
       "cat": "vendor",
       "money": {
@@ -2756,7 +2764,7 @@
       "url": "https://pmvishwakarma.gov.in",
       "helpline": null,
       "sourceUrl": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/sep/doc2025916638501.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": null,
       "official": true,
       "cat": "craft",
       "money": {
@@ -2894,7 +2902,7 @@
       },
       "helpline": null,
       "sourceUrl": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2069170",
-      "lastChecked": "Dec 2026",
+      "lastChecked": null,
       "official": true,
       "cat": "loan",
       "money": {
@@ -3019,7 +3027,7 @@
       },
       "helpline": "14555",
       "sourceUrl": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2053881",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "health",
       "money": {
@@ -3150,7 +3158,7 @@
       },
       "helpline": null,
       "sourceUrl": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/nov/doc2025117686801.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": null,
       "official": true,
       "cat": "pension",
       "money": {
@@ -3289,7 +3297,7 @@
       "url": "https://pfrda.org.in/web/pfrda/schemes/atal-pension-yojana-apy",
       "helpline": "1800110069",
       "sourceUrl": "https://pfrda.org.in/web/pfrda/schemes/atal-pension-yojana-apy",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-26",
       "official": true,
       "cat": "pension",
       "money": {
@@ -3425,7 +3433,7 @@
       },
       "helpline": null,
       "sourceUrl": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2259251",
-      "lastChecked": "Dec 2026",
+      "lastChecked": null,
       "official": true,
       "cat": "accident",
       "money": {
@@ -3560,7 +3568,7 @@
       },
       "helpline": null,
       "sourceUrl": "https://jansuraksha.gov.in/Files/PMJJBY/English/Rules.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": null,
       "official": true,
       "cat": "accident",
       "money": {
@@ -3681,7 +3689,7 @@
       "url": "https://rajivaarogyasri.telangana.gov.in/ASRI2.0/",
       "helpline": "104",
       "sourceUrl": "https://www.telangana.gov.in/wp-content/uploads/2026/08/Socio-Economic-Outlook-2026.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "health",
       "money": {
@@ -3822,7 +3830,7 @@
       },
       "helpline": null,
       "sourceUrl": "https://tslsa.telangana.gov.in/pdf/poverty-alleviation-govt-schemes.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "pension",
       "money": {
@@ -3943,7 +3951,7 @@
       "url": "https://www.tgsrtc.telangana.gov.in/",
       "helpline": null,
       "sourceUrl": "https://mulugu.telangana.gov.in/schemes/",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "bus",
       "money": {
@@ -4065,7 +4073,7 @@
       "url": "https://civilsupplies.telangana.gov.in/",
       "helpline": null,
       "sourceUrl": "https://www.telangana.gov.in/wp-content/uploads/2026/08/Socio-Economic-Outlook-2026.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "gas",
       "money": {
@@ -4190,7 +4198,7 @@
       },
       "helpline": null,
       "sourceUrl": "https://suryapet.telangana.gov.in/scheme/food-security-card/",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "food",
       "money": {
@@ -4314,7 +4322,7 @@
       "url": "https://indirammaindlu.telangana.gov.in/",
       "helpline": "1800-599-5991",
       "sourceUrl": "https://indirammaindlu.telangana.gov.in/getPostDynamicData?optionId=4&type=2",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "house",
       "money": {
@@ -4447,7 +4455,7 @@
       },
       "helpline": null,
       "sourceUrl": "https://telanganaepass.cgg.gov.in/",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "study",
       "money": {
@@ -4568,7 +4576,7 @@
       "url": "https://drntrvaidyaseva.ap.gov.in/",
       "helpline": "104",
       "sourceUrl": "https://drntrvaidyaseva.ap.gov.in/faq",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "health",
       "money": {
@@ -4701,7 +4709,7 @@
       "url": "https://sspensions.ap.gov.in/SSP",
       "helpline": null,
       "sourceUrl": "https://sspensions.ap.gov.in/SSP/Documents/GO%20MS%2043%2013.06.2024.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "pension",
       "money": {
@@ -4822,7 +4830,7 @@
       "url": "https://www.apsrtc.ap.gov.in/",
       "helpline": null,
       "sourceUrl": "https://www.apsrtc.ap.gov.in/coverage.php",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "bus",
       "money": {
@@ -4944,7 +4952,7 @@
       "url": "https://westgodavari.ap.gov.in/civil-supplies/",
       "helpline": null,
       "sourceUrl": "https://westgodavari.ap.gov.in/civil-supplies/",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "gas",
       "money": {
@@ -5066,7 +5074,7 @@
       "url": "https://tirupati.ap.gov.in/social-welfare/",
       "helpline": null,
       "sourceUrl": "https://tirupati.ap.gov.in/social-welfare/",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "study",
       "money": {
@@ -5193,7 +5201,7 @@
       "url": "https://wcd.gov.in/",
       "helpline": null,
       "sourceUrl": "https://wcd.gov.in/images/uploaded/1710098119_HDEXdpWMb1.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "health",
       "money": {
@@ -5322,7 +5330,7 @@
       "url": "https://nhm.gov.in/index1.php?lang=1&level=3&sublinkid=841&lid=309",
       "helpline": null,
       "sourceUrl": "https://nhm.gov.in/index1.php?lang=1&level=3&sublinkid=841&lid=309",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "health",
       "money": {
@@ -5449,7 +5457,7 @@
       "url": "https://www.nsiindia.gov.in/",
       "helpline": null,
       "sourceUrl": "https://www.nsiindia.gov.in/writereaddata/SchemeRules/SukanyaSamriddhiAccountSchemeRule.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "study",
       "money": {
@@ -5570,7 +5578,7 @@
       "url": "https://www.dord.gov.in/",
       "helpline": null,
       "sourceUrl": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2024/aug/doc2024829382701.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "loan",
       "money": {
@@ -5701,7 +5709,7 @@
       },
       "helpline": "1800-233-3555",
       "sourceUrl": "https://www.pmuy.gov.in/faq.html",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "gas",
       "money": {
@@ -5820,7 +5828,7 @@
       "url": "https://dfpd.gov.in/",
       "helpline": "1967",
       "sourceUrl": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2179504&reg=48&lang=2",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "food",
       "money": {
@@ -5940,7 +5948,7 @@
       },
       "helpline": null,
       "sourceUrl": "https://scholarships.gov.in/public/schemeGuidelines/NMMSSGuidelines.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "study",
       "money": {
@@ -6065,7 +6073,7 @@
       "url": "https://scholarships.gov.in",
       "helpline": null,
       "sourceUrl": "https://scholarships.gov.in/public/schemeGuidelines/Manipur_state_scheme/manipur_3032_G.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "study",
       "money": {
@@ -6190,7 +6198,7 @@
       "url": "https://scholarships.gov.in",
       "helpline": null,
       "sourceUrl": "https://scholarships.gov.in/public/schemeGuidelines/POST_MATRIC_OBC_GUIDELINES.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "study",
       "money": {
@@ -6316,7 +6324,7 @@
       },
       "helpline": null,
       "sourceUrl": "https://scholarships.gov.in/public/schemeGuidelines/CSSS_GUIDLINES_07022024_updated.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "study",
       "money": {
@@ -6439,7 +6447,7 @@
       "url": "https://pmayg.dord.gov.in",
       "helpline": null,
       "sourceUrl": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2024/nov/doc20241119437801.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "house",
       "money": {
@@ -6565,7 +6573,7 @@
       },
       "helpline": null,
       "sourceUrl": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/sep/doc_9883_20260916_13045001.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "house",
       "money": {
@@ -6699,7 +6707,7 @@
       },
       "helpline": null,
       "sourceUrl": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/oct/doc_10326_20261031_09462801.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "pension",
       "money": {
@@ -6841,7 +6849,7 @@
       },
       "helpline": null,
       "sourceUrl": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/oct/doc_10326_20261031_09462801.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "pension",
       "money": {
@@ -6976,7 +6984,7 @@
       "url": "https://nsap.dord.gov.in",
       "helpline": null,
       "sourceUrl": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/oct/doc_10326_20261031_09462801.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "accident",
       "money": {
@@ -7099,7 +7107,7 @@
       "url": "https://adip.depwd.gov.in/",
       "helpline": null,
       "sourceUrl": "https://adip.depwd.gov.in/files/ADIP_English.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "health",
       "money": {
@@ -7221,7 +7229,7 @@
       "url": "https://adip.depwd.gov.in/",
       "helpline": "14567",
       "sourceUrl": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/oct/doc_10272_20261027_10553801.pdf",
-      "lastChecked": "Dec 2026",
+      "lastChecked": "2026-12-27",
       "official": true,
       "cat": "health",
       "money": {

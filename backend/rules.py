@@ -61,6 +61,7 @@ RULE_WORDS = {
     "pension_ts": {"min": PENSION_TS_AGE},
     "pension_ap": {"min": PENSION_AP_AGE},
     "small_land": {"acres": math.floor(TWO_HECTARES_IN_ACRES * 10) / 10},
+    "land_or_officer": {"words": "owns_land"},
 }
 
 
@@ -146,9 +147,11 @@ def _owns_land(profile):
     return ("pass" if owned else "unknown"), "land_owned"
 
 
-def _land_or_ccrc(profile):
-    """Annadata Sukhibhava: the state's 2024-25 survey counts tenant farmers who hold a CCRC
-    card. The app does not ask about the card, so on rented land the office has to check."""
+def _land_or_office(profile):
+    """Land that is not in the person's own name does not rule them out: the office has to check.
+
+    Rythu Bharosa: some district pages also mention tenant farmers. Annadata Sukhibhava: the
+    state's 2024-25 survey counts tenant farmers who hold a CCRC card, which the app does not ask."""
     state, field = _owns_land(profile)
     return ("unknown", None) if state == "fail" else (state, field)
 
@@ -177,7 +180,8 @@ RULES = {
     "business": ("occupation", lambda p: p["occupation"] in ("vendor", "artisan")),
     "student": ("occupation", lambda p: p["occupation"] == "student"),
     "owns_land": (None, _owns_land),
-    "land_or_ccrc": (None, _land_or_ccrc),
+    "land_or_officer": (None, _land_or_office),
+    "land_or_ccrc": (None, _land_or_office),
     "small_land": ("land_acres", lambda p: p["land_acres"] <= TWO_HECTARES_IN_ACRES),
     "state_ts": ("state", lambda p: p["state"] == "TS"),
     "state_ap": ("state", lambda p: p["state"] == "AP"),

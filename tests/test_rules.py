@@ -108,9 +108,18 @@ class LandOwnership(unittest.TestCase):
 
     def test_rented_land(self):
         found, response = statuses({**self.FARMER, "land_owned": False})
-        self.assertLessEqual({"pm-kisan", "rythu-bharosa", "pm-kmy"}, found["not"])
+        self.assertLessEqual({"pm-kisan", "pm-kmy"}, found["not"])
         self.assertLessEqual({"pmfby", "kcc"}, found["eligible"])
         self.assertNotEqual(response["question"], "land_acres")
+
+    def test_rented_land_leaves_rythu_bharosa_to_the_officer(self):
+        for acres in (2, 0):
+            found, response = statuses({**self.FARMER, "land_owned": False, "land_acres": acres})
+            self.assertIn("rythu-bharosa", found["check"])
+            rythu = next(r for r in response["results"] if r["id"] == "rythu-bharosa")
+            land = next(c for c in rythu["checks"] if c["id"] == "land_or_officer")
+            self.assertEqual((land["state"], land["field"], land["words"]), ("unknown", None, "owns_land"))
+            self.assertNotEqual(response["question"], "land_owned")
 
     def test_andhra_tenants_are_told_to_check_annadata(self):
         found, response = statuses({**self.FARMER, "state": "AP", "land_owned": False})

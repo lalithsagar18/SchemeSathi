@@ -3,6 +3,7 @@
 import copy
 import re
 import unittest
+from datetime import date
 from urllib.parse import urlsplit
 
 from backend import catalog
@@ -15,6 +16,13 @@ OFFICIAL_HOSTS = {"www.jansamarth.in", "www.udyamimitra.in", "maandhan.in", "pfr
 
 def is_text(value):
     return isinstance(value, str) and bool(value.strip())
+
+
+def is_day(value):
+    try:
+        return bool(re.fullmatch(r"20\d\d-\d\d-\d\d", value)) and bool(date.fromisoformat(value))
+    except (TypeError, ValueError):
+        return False
 
 
 def is_link(value):
@@ -51,8 +59,12 @@ def problems(data):
                 found.append(f"{where}: no {lang} stub")
         if not is_link(scheme.get("sourceUrl")):
             found.append(f"{where}: no source link")
-        if not is_text(scheme.get("lastChecked")) or not re.fullmatch(r"[A-Z][a-z]{2} 20\d\d", scheme["lastChecked"]):
-            found.append(f"{where}: lastChecked is not like Dec 2026")
+        # A real day, or None for a scheme whose source was not individually checked.
+        if "lastChecked" not in scheme or (scheme["lastChecked"] is not None and not is_day(scheme["lastChecked"])):
+            found.append(f"{where}: lastChecked is not a date like 2026-12-27")
+        note = scheme.get("payment_note")
+        if note is not None:
+            found += [f"{where}: no {lang} payment note" for lang in LANGUAGES if not is_text(note.get(lang))]
         if not isinstance(scheme.get("priority"), int):
             found.append(f"{where}: no priority")
         if not (is_link(scheme.get("url")) or is_text(scheme.get("helpline"))):
@@ -90,7 +102,8 @@ class Catalog(unittest.TestCase):
             "no hi note": lambda d: d["schemes"][0]["note"].update(hi=" "),
             "no te line": lambda d: d["schemes"][0]["line"].pop("te"),
             "no source link": lambda d: d["schemes"][0].update(sourceUrl=None),
-            "lastChecked is not like": lambda d: d["schemes"][0].update(lastChecked="2026"),
+            "lastChecked is not a date": lambda d: d["schemes"][0].update(lastChecked="2026-13-01"),
+            "no kn payment note": lambda d: d["schemes"][0].update(payment_note={lang: "x" for lang in LANGUAGES if lang != "kn"}),
             "no priority": lambda d: d["schemes"][0].pop("priority"),
             "neither a website nor a helpline": lambda d: d["schemes"][0].update(url=None, helpline=None),
             "unknown paper": lambda d: d["schemes"][0]["docs"].append("passport"),
