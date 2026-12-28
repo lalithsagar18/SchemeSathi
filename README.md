@@ -149,6 +149,7 @@ The full page is [frontend/privacy.html](frontend/privacy.html).
 - The Hindi, Telugu, Kannada, Tamil and Malayalam wording needs review by native speakers.
 - Sentences are read by pattern matching, which knows common words and phrasings only, and fewer of them
   typed in English letters. A reply to "What work do you do?" that it cannot read is noted as "Other work".
+  A relative's job ("my husband is a farmer") is told apart from your own only in common phrasings.
 - A PIN stops a casual look, not someone who has the phone and knows computers. A forgotten PIN cannot be
   recovered.
 - "Report wrong info" opens a GitHub issue, which needs a GitHub account.

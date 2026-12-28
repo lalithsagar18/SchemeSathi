@@ -359,5 +359,36 @@ class TypedInEnglishLetters(unittest.TestCase):
                 self.assertNotIn(field, understand(sentence, STATES))
 
 
+class Work(unittest.TestCase):
+    def check(self, occupation, *sentences, pending=None):
+        for sentence in sentences:
+            with self.subTest(sentence=sentence):
+                self.assertEqual(understand(sentence, STATES, pending).get("occupation"), occupation)
+
+    def test_running_the_home_answers_the_work_question(self):
+        self.check("other", "housewife", "house wife", "I am a homemaker", "गृहिणी", "मैं घर संभालती हूँ",
+                   "నేను గృహిణిని", "இல்லத்தரசி", "ಗೃಹಿಣಿ", "വീട്ടമ്മ", pending="occupation")
+        self.check("farmer", "I am a housewife but I also do farming")
+        self.check(None, "My wife is a housewife", "I am not a housewife", "నేను గృహిణిని కాదు")
+
+    def test_a_relatives_job_is_not_the_speakers(self):
+        self.check("artisan", "My husband is a farmer, I am a tailor", "my husband is a farmer I am a tailor",
+                   "मेरे पति किसान हैं, मैं सिलाई करती हूँ", "నా భర్త రైతు, నేను టైలర్ పని చేస్తాను",
+                   "என் கணவர் விவசாயி, நான் தையல் வேலை செய்கிறேன்", "ನನ್ನ ಗಂಡ ರೈತ, ನಾನು ಟೈಲರ್",
+                   "എന്റെ ഭർത്താവ് കർഷകനാണ്, ഞാൻ തയ്യൽ ചെയ്യുന്നു", "mere pati kisan hai main darzi hoon")
+        self.check("other", "My husband is a farmer and I am a housewife")
+        self.check(None, "My husband is a farmer", "My husband is a tailor", "I am a farmer's wife",
+                   "मेरे माता पिता खेती करते हैं", "నా భర్త రైతు", "my brothers are farmers")
+
+    def test_work_shared_with_a_relative_stays_the_speakers(self):
+        self.check("farmer", "Me and my wife farm on leased land", "My husband and I are farmers",
+                   "I work on my husband's farm", "I help my husband with farming", "I farm my father's land",
+                   "मैं और मेरी पत्नी खेती करते हैं", "मेरे पति के साथ खेती करती हूँ", "నా భర్తతో వ్యవసాయం చేస్తాను",
+                   "நானும் என் மனைவியும் விவசாயம் செய்கிறோம்", "ഞാനും ഭാര്യയും കൃഷി ചെയ്യുന്നു",
+                   "అక్కడ వ్యవసాయం చేస్తాను")
+        self.check("artisan", "I am a single mother doing tailoring",
+                   "my husband sells tea. I am a tailor near the main road")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -279,7 +279,7 @@ FARMER = _words(
 ARTISAN = _words(
     r"\b(?:artisan|craftsman|craftswoman|craftsperson|carpenter|blacksmith|goldsmith|locksmith"
     r"|potter|tailor|barber|washerman|cobbler|mason|sculptor)s?\b"
-    r"|\b(?:stitch(?:es|ing)?|sewing)\b|\b(?:basket|mat|broom|toy|garland|boat) maker|fishing net"
+    r"|\b(?:stitch(?:es|ing)?|sewing|tailoring|carpentry)\b|\b(?:basket|mat|broom|toy|garland|boat) maker|fishing net"
     r"|\bmak(?:e|es|ing) (?:clay |earthen )?pot(?:s|tery)?\b|\bpottery\b"
     rf"|{_HI}(?:कारीगर|बढई|लोहार|कुम्हार|सुनार|दर्जी|धोबी|मोची|राजमिस्त्री|मूर्तिकार|सिलाई|टेलर|कारपेंटर"
     r"|नाई(?![\u0900-\u097f])|मिट्टी के (?:बर्तन|घडे|दीये))"
@@ -293,9 +293,10 @@ ARTISAN = _words(
     r"|മുടിവെട്ട|അലക്കു|ചെരുപ്പ് ?(?:കുത്തി|നന്നാക്ക|തുന്ന)|മേസ്തിരി|കൽപ്പണി|ശില്പി|കാർപെന്റ[ർറ])"
     r"|\b(?:darzi|darji|kumhar|mochi|lohar|silai|vadrangi|kammari|kummari|thaiyal|thayyal)\b"
 )
+# Selling by the road: the only job words that can reach across a whole sentence.
+_ROADSIDE = r"sell.*\b(?:street|road|roadside|footpath|pavement|cart)\b|\b(?:street|road|roadside|footpath|pavement|cart)\b.*sell"
 VENDOR = _words(
-    r"vendor|hawker|thela|rehri|street (?:shop|stall|seller)"
-    r"|sell.*\b(?:street|road|roadside|footpath|pavement|cart)\b|\b(?:street|road|roadside|footpath|pavement|cart)\b.*sell"
+    r"vendor|hawker|thela|rehri|street (?:shop|stall|seller)|" + _ROADSIDE +
     r"|\bsell(?:s|ing)? (?:vegetables|fruits|flowers|fish|tea|chai|snacks)\b|\b(?:vegetable|fruit|flower|fish|tea) (?:seller|stall|cart|shop)"
     r"|रेहडी|ठेला|ठेले|फेरी|पटरी|सडक पर|सब्जी बेच|सब्जी का ठेला|फल बेच|मछली बेच|चाय की दुकान"
     r"|వీధి|తోపుడు|రోడ్డు పక్క|(?:కూరగాయలు|పండ్లు|పూలు|చేపలు) ?అమ్"
@@ -327,6 +328,17 @@ OTHER_WORK = _words(
     r"|\bwork(?:s|ing)? (?:on|in) (?:other|another|someone(?: else)?'?s)(?: (?:people|person)'?s?)? (?:fields?|farms?)\b"
     r"|\b(?:clean(?:s|ing)? (?:(?:other )?people'?s )?(?:houses|homes)|housekeeping)\b"
     r"|\bjhad[uo]o? (?:pocha|poncha|katka)\b|\bbartan (?:dho|manj)|ಮನೆ ?(?:ಗೆ)?ಕೆಲಸ"
+)
+# Running the home is none of the four, and many women give it as their work.
+HOMEMAKER = _words(
+    r"\bhouse[- ]?wi(?:fe|ves)\b|\bhome[- ]?makers?\b"
+    r"|\b(?:look(?:s|ing)? after|tak(?:e|es|ing) care of|manag(?:e|es|ing)) (?:the |my |our )?(?:house(?:hold)?|home)\b"
+    rf"|{_HI}(?:गृहिणी|गृहणी|हाउस ?वाइफ|घरेलू (?:महिला|औरत)|घर (?:संभाल|सम्भाल)|घर का काम (?:कर|देख))"
+    rf"|{_TE}(?:గృహిణి(?!(?:ని)? (?:కాద|కాను))|హౌస్ ?వైఫ్|ఇంటి (?:పని|పనులు) (?:చే|చూ))"
+    rf"|{_KN}(?:ಗೃಹಿಣಿ|ಹೌಸ್ ?ವೈಫ್)"
+    rf"|{_TA}(?:இல்லத்தரசி|குடும்பத் ?தலைவி|ஹவுஸ் ?வைஃப்)"
+    rf"|{_ML}(?:വീട്ടമ്മ|ഹൗസ് ?വൈഫ്)"
+    r"|\b(?:gruhini|grihini|illatharasi|veettamma|gharelu (?:mahila|aurat)|ghar (?:sambh?al|ka kaam (?:kar|dekh)))"
 )
 
 _AGE_BEFORE = _words(
@@ -460,11 +472,12 @@ _CLAUSE = _words(
 
 # "My mother is a widow" says nothing about the speaker.
 RELATIVE = _words(
+    r"(?<!house )(?<!house-)"  # "house wife" is the speaker's own work
     r"\b(?:mother|mom|mum|mummy|father|dad|daddy|wife|husband|son|daughter|brother|sister|grand[a-z]*"
     r"|aunt|uncle|friend|neighbou?r)(?:'s)?\b"
     rf"|{_HI}(?:मां|माँ|माता|पिता|पापा|पत्नी|बीवी|पति|बेटा|बेटे|बेटी|भाई|बहन|दादा|दादी|नाना|नानी|दोस्त|पडोसी)"
-    rf"|{_TE}(?:అమ్మ(?![\u0c3e-\u0c4d])|తల్లి|నాన్న|తండ్రి|భార్య|భర్త|కొడుకు|కూతురు|కుమారు|కుమార్తె|అన్నయ్య|తమ్ముడ|అక్క|చెల్లి|స్నేహిత)"
-    rf"|{_KN}(?:ಅಮ್ಮ(?![\u0cbe-\u0ccd])|ತಾಯಿ|ಅಪ್ಪ(?![\u0cbe-\u0ccd])|ತಂದೆ|ಹೆಂಡತಿ|ಪತ್ನಿ|ಗಂಡ(?![\u0cb8])|ಪತಿ|ಮಗ(?![\u0c80-\u0cff])|ಮಗನ|ಮಗಳ|ಅಣ್ಣ|ಅಕ್ಕ|ತಂಗಿ|ಸ್ನೇಹಿತ)"
+    rf"|{_TE}(?:అమ్మ(?![\u0c3e-\u0c4d])|తల్లి|నాన్న|తండ్రి|భార్య|భర్త|కొడుకు|కూతురు|కుమారు|కుమార్తె|అన్నయ్య|తమ్ముడ|అక్క(?!డ)|చెల్లి|స్నేహిత)"
+    rf"|{_KN}(?:ಅಮ್ಮ(?![\u0cbe-\u0ccd])|ತಾಯಿ|ಅಪ್ಪ(?![\u0cbe-\u0ccd])|ತಂದೆ|ಹೆಂಡತಿ|ಪತ್ನಿ|ಗಂಡ(?![\u0cb8])|ಪತಿ|ಮಗ(?![\u0c80-\u0cff])|ಮಗನ|ಮಗಳ|ಅಣ್ಣ|ಅಕ್ಕ(?![\u0cbf\u0caa\u0cb8])|ತಂಗಿ|ಸ್ನೇಹಿತ)"
     rf"|{_TA}(?:அம்மா|தாய்|அப்பா|தந்தை|மனைவி|கணவ|மகன்|மகள்|பையன்|அண்ண|தம்பி|அக்கா|தங்கை|நண்ப)"
     rf"|{_ML}(?:അമ്മ(?![\u0d3e-\u0d4c])|അച്ഛ|ഉമ്മ|ഭാര്യ|ഭർത്താ|മകൻ|മകൾ|മകന|മകള|സഹോദര|ചേട്ട|ചേച്ചി|അനിയ|സുഹൃത്ത)"
     r"|\b(?:mere|meri|mera|hamare|hamari|maa|naa|en|enga|ennoda|nanna|ente) (?:pati|pita|papa|mata|maa|patni"
@@ -486,6 +499,47 @@ OTHER_PEOPLE = _words(
     rf"|{_ML}(?:കുട്ടി|കുഞ്ഞ|പേരക്കുട്ടി|കൊച്ചുമ|അമ്മായി|മരുമക|എന്റെ (?:മോൻ|മോൾ|മോന|മോള))"
     r"|\b(?:meri|mera|mere) (?:ladka|ladki|ladke|bahu|damad|pota|poti|saas|sasur)\b|\bbachch[aei]n?\b"
     r"|\b(?:en|enga) (?:ponnu|pennu)\b"
+)
+# What can stand between a person and their job: "my husband is a small farmer", "पिताजी भी खेती".
+_BETWEEN = (
+    r"(?:(?:is|was|are|were|works?|working|worked|does|do|did|doing|runs?|has|a|an|the|as|also|too|now|still|only"
+    r"|small|marginal|poor|tenant|vegetable|fruit|flower|fish|tea|grows?|भी|एक|तो|जी|छोटे|కూడా|ఒక|గారు|చిన్న"
+    r"|ಕೂಡ|ಒಬ್ಬ|ಸಣ್ಣ|ஒரு|கூட|சிறு|ഒരു|ചെറുകിട|bhi|ek|ji|kuda|oka|oru) +)*"
+)
+# A job said of someone else is theirs: "my husband is a farmer, I am a tailor" is a tailor. Not so
+# when the speaker is with them or on their land: "I work on my husband's farm", "భర్తతో వ్యవసాయం".
+THEIR_JOB = _words(
+    rf"(?:{RELATIVE.pattern}|{OTHER_PEOPLE.pattern}|\b(?:sons|daughters|brothers|sisters|uncles|aunts|friends)\b)"
+    r"[^\s.,;!?]*"
+    r"(?<!తో)(?<!ுடன்)(?<!ோடு)(?<!ின்)(?<!പ്പം)(?<!ന്റെ)(?<!ಡನ)(?<!ಂದಿಗೆ)"  # "with" and "of" endings
+    r"(?:(?<!'s) +| +(?=an? )| +(?:job|work|occupation|profession) +)"
+    rf"{_BETWEEN}(?:{FARMER.pattern}|{ARTISAN.pattern}|{OTHER_WORK.pattern}|{HOMEMAKER.pattern}|"
+    # A relative's selling must not swallow what the speaker says next.
+    + VENDOR.pattern.replace(_ROADSIDE, r"sell(?:s|ing)?\b").replace(".{0,40}", "[^.,;!?]{0,40}")
+    + ")"
+)
+# The person is someone else: "my late husband", or one named where a clause starts. The speaker in
+# "I'm a single mother doing tailoring" keeps her work.
+THEIRS = _words(
+    r"(?:(?:^|[.,;!?]|\band\b|\bbut\b| और| लेकिन| మరియు| కానీ| ಮತ್ತು| ಆದರೆ| மற்றும்| ஆனால்| കൂടാതെ| പക്ഷേ)\s*"
+    r"|(?<![^\s.,;!?])(?:my|our|mera|mere|meri|hamare|maa|naa|en|enga|ennoda|nanna|ente|मेरे|मेरी|मेरा|हमारे|हमारी"
+    r"|మా|నా|ನನ್ನ|ನಮ್ಮ|என்|என்னோட|எங்க|എന്റെ) (?:[^\s.,;!?]+ )?)$"
+)
+POSSESSED = _words(r"(?:my|mera|mere|meri|maa|naa|en|enga|ennoda|nanna|ente|మా|నా|என்|எங்க) ")
+# "Me and my wife farm": a job said of the speaker and another together is the speaker's too.
+TOGETHER = _words(
+    r"(?:\b(?:me|i|myself) (?:and|&) (?:my (?:[^\s.,;!?]+ )?)?|(?:मैं|हम) (?:और|व) (?:(?:मेरी|मेरे|मेरा) (?:[^\s.,;!?]+ )?)?"
+    r"|(?:నేను|నేనూ)(?:,| మరియు)? (?:(?:నా|మా) )?|(?:ನಾನು ಮತ್ತು|ನಾನೂ) (?:ನನ್ನ )?|நானும் (?:(?:என்|என்னோட) )?"
+    r"|ഞാനും (?:എന്റെ )?|\b(?:main|mai|hum) (?:aur|or) (?:(?:meri|mera|mere) )?|\bnaanum (?:en )?|\bnjanum (?:ente )?)$"
+)
+# "I am a farmer's wife" says whose wife the speaker is, not what they do.
+OF_A_FARMER = _words(
+    r"\bfarmer'?s (?:wife|son|daughter|husband)\b|\b(?:wife|son|daughter) of (?:a )?farmer\b"
+    r"|किसान (?:की|का) (?:पत्नी|बीवी|बेटी|बेटा)"
+    # Telugu drops the "'s", so only "I am a farmer's wife" (భార్యను), not a farmer who names a wife.
+    r"|రైతు (?:భార్య|కూతురు|కుమార్తె|కొడుకు)(?:ను|ని)|రైతు కుమారుడ(?:ను|ిని)|ರೈತನ (?:ಹೆಂಡತಿ|ಪತ್ನಿ|ಮಗ)"
+    r"|விவசாயி(?:யின்)? (?:மனைவி|மகள்|மகன்)|കർഷകന്റെ (?:ഭാര്യ|മകൾ|മകൻ)"
+    r"|\bkisaa?n (?:ki|ka) (?:patni|biwi|beti|beta)\b"
 )
 # A baby is never past ten, so a larger number beside one is the mother's or father's own age.
 BABY = _words(r"\b(?:baby|babies|newborn|toddler|infant)\b")
@@ -1052,6 +1106,13 @@ def _personal(text, age):
     return found
 
 
+def _without_their_job(match):
+    """For THEIR_JOB.sub: blanks a job that is someone else's, and leaves the rest alone."""
+    before = match.string[:match.start()]
+    theirs = THEIRS.search(before) or POSSESSED.match(match[0])
+    return " " if theirs and not TOGETHER.search(before) else match[0]
+
+
 def understand(sentence, states, pending=None):
     """What the sentence says, as profile fields. `pending` is the question on screen."""
     text = _number_words(fold(sentence), pending in ("age", "land_acres"))
@@ -1062,6 +1123,8 @@ def understand(sentence, states, pending=None):
     # Work on other people's land is not farming: no crop insurance or farm loan comes with it.
     labourer = _speaker_says(rest, FARM_LABOUR)
     rest = FARM_LABOUR.sub(" ", rest)
+    rest = THEIR_JOB.sub(_without_their_job, rest)
+    rest = OF_A_FARMER.sub(" ", rest)
     if _speaker_says(text, STUDENT):  # a farmer's child who is studying is asking as a student
         found["occupation"] = "student"
     elif not not_farmer and FARMER.search(rest):
@@ -1070,7 +1133,7 @@ def understand(sentence, states, pending=None):
         found["occupation"] = "artisan"
     elif VENDOR.search(rest):
         found["occupation"] = "vendor"
-    elif _speaker_says(rest, OTHER_WORK):
+    elif _speaker_says(rest, OTHER_WORK) or _speaker_says(rest, HOMEMAKER):
         found["occupation"] = "other"
     elif not_farmer or labourer:
         found["occupation"] = "other"
