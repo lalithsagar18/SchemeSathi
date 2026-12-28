@@ -137,8 +137,9 @@ The full page is [frontend/privacy.html](frontend/privacy.html).
   say so. Remove `certExpired` in `backend/catalog.json` once they are renewed.
 - No person has checked the scheme facts yet. `docs/fact-check.csv` lists every amount and rule beside its
   official source for that (`python tools/fact_check.py` rewrites it).
-- One internet address can ask 120 times a minute. People on one mobile network can share an address. On
-  Vercel each running copy keeps its own count.
+- One internet address can ask 120 times a minute. People on one mobile network can share an address. On the
+  live site a Vercel firewall rule enforces this across all running copies. That rule is set in the Vercel
+  dashboard, not in this repository, and a very fast burst can get well past 120 before it takes effect.
 - Without internet the site shows only your last results: no new questions, and recorded lines may not play.
   With a PIN sign-in you can still unlock your results; a Google sign-in needs internet.
 - Voice input needs internet and works best in Chrome (on iPhone, Safari with Siri and Dictation on). Links
@@ -229,8 +230,9 @@ To run these again (needs Node for `npm`): `npm run eval` writes [eval/REPORT.md
 | `POST /api/ask` | `{ text, profile, pending, skipped }` | `{ profile, results, question, understood_by, understood }` |
 | `POST /api/match` | `{ profile, skipped }` | `{ profile, results, question }` |
 
-`/api/ask` and `/api/match` together allow 120 calls a minute from one address, then answer status 429 with
-`{ "error": "Too many requests. Please wait a minute." }`.
+`/api/ask` and `/api/match` together allow 120 calls a minute from one address, then answer status 429. The
+app's own answer is `{ "error": "Too many requests. Please wait a minute." }`; on the live site the firewall
+answers first, in plain text.
 
 ### Offline, dark theme and the report link
 
