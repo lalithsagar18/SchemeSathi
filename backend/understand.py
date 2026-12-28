@@ -1,5 +1,5 @@
 """Picks out what a sentence says about the speaker, in English, Hindi, Telugu,
-Kannada, Tamil or Malayalam.
+Kannada, Tamil or Malayalam, in their own letters or (the common words) typed in English letters.
 
 This is pattern matching, not a language model: it knows the words listed here.
 backend/ai.py can ask Claude instead when an API key is configured.
@@ -80,7 +80,7 @@ _JOINED_ACRES = [
 ]
 
 # Guntur is written like "gunta" plus more in three scripts, so those three look ahead.
-_UNITS = (r"(?:(?:acres?|hectares?|gunt(?:a|ha)s?|cents?)(?![a-z])|एकड|हेक्टेयर|गुंठ|ఎకర|హెక్టార|గుంట(?!ూర)|సెంట్"
+_UNITS = (r"(?:(?:acres?|hectares?|gunt(?:a|ha)s?|cents?|ek(?:k?ar(?:aa?l[au]|a|e)?|ad))(?![a-z])|एकड|हेक्टेयर|गुंठ|ఎకర|హెక్టార|గుంట(?!ూర)|సెంట్"
           r"|ಎಕರೆ|ಎಕ್ರೆ|ಏಕರೆ|ಹೆಕ್ಟೇರ|ಗುಂಟೆ|ಸೆಂಟ|ஏக்கர|ஹெக்டேர|குண்ட(?!ூர)|சென்ட|செண்ட|ഏക്ക|ഹെക്ട|ഗുണ്ട(?!ൂ)|സെന്റ)")
 
 # Figures that are neither an age nor acres: sums of money, and land or plot sizes not converted here.
@@ -252,6 +252,9 @@ NOT_FARMER = _words(
     r"|ರೈತ(?:ನ|ಳ)?(?:\s+ಅ)?ಲ್ಲ(?![\u0c80-\u0cff])|(?:ಕೃಷಿ|ಬೇಸಾಯ) (?:ಕೆಲಸ )?ಮಾಡ(?:ುವುದಿಲ್ಲ|ೋದಿಲ್ಲ|ಲ್ಲ|ುತ್ತಿಲ್ಲ)|(?:ಕೃಷಿ|ಬೇಸಾಯ) ಇಲ್ಲ(?![\u0c80-\u0cff])"
     r"|விவசாயி (?:இல்ல|அல்ல)|விவசாயம் (?:செய்ய|பண்ண)(?:வில்லை|லை|ல(?![\u0b80-\u0bff]))|விவசாயம் செய்வதில்லை|விவசாயம் இல்ல(?:ை)?(?![\u0b80-\u0bff])"
     r"|(?:കർഷക|കൃഷിക്കാര)(?:ൻ\s+|ന|യ|ി|\s+)?(?:അ)?ല്ല(?![\u0d00-\u0d7f])|കൃഷി (?:ചെയ്യുന്നില്ല|ചെയ്യാറില്ല|ഇല്ല(?![\u0d00-\u0d7f]))"
+    r"|(?:kisaa?n|kheti) (?:nahi|nahin|nhi)\b|(?:rythu|raithu|raitu|raitha)(?:ni|nu)? (?:kaadu|kadu|kaanu|kanu|alla)\b"
+    r"|vivasaa?yi (?:illa|illai|alla)\b|vivasaa?yam (?:illa|pannala|seiyala)\b|vyavasaa?yam (?:cheyanu|cheyyanu|ledu)\b"
+    r"|karshakan? alla\b|krishi (?:illa|cheyyunnilla)\b"
 )
 FARMER = _words(
     r"farmer|farming|\bfarm\b|agricultur|cultivat|\bcrops?\b|kisan|kheti|rythu|raithu|raitu"
@@ -260,6 +263,8 @@ FARMER = _words(
     rf"|{_TA}(?:விவசாய|உழவ|வேளாண்|கிசான்|பயிர்|வயலில்|வயல்)"
     r"|കർഷക|കൃഷി"  # Malayalam compounds: നെൽകൃഷി, rice farming
     rf"|{_ML}(?:കിസാൻ|പാടം|പാടത്ത|തോട്ടം|തോട്ടമ)"
+    r"|\bkisaan\b|vivasaa?y|\buzhavar\b|\braitha(?:ru|nu|ne|n)?\b|karshak|\bkrishi\b|vyavasaa?ya|\bsedyam\b"
+    r"|\bpolam\b|\bvayalil\b"
 )
 ARTISAN = _words(
     r"\b(?:artisan|craftsman|craftswoman|craftsperson|carpenter|blacksmith|goldsmith|locksmith"
@@ -276,6 +281,7 @@ ARTISAN = _words(
     r"|வண்ணா|செருப்பு தை|கொத்தனார|சிற்பி|கார்பெண்டர|கார்பென்டர|மேஸ்திரி)"
     rf"|{_ML}(?:കരകൗശല|ആശാരി|മരപ്പണി|കൊല്ലൻ|കൊല്ലപ്പണി|കുശവ|മൺപാത്ര|തട്ടാൻ|സ്വർണപ്പണി|സ്വർണ്ണപ്പണി|തയ്യൽ|ടെയ്ല[ർറ]|ബാർബ[ർറ]"
     r"|മുടിവെട്ട|അലക്കു|ചെരുപ്പ് ?(?:കുത്തി|നന്നാക്ക|തുന്ന)|മേസ്തിരി|കൽപ്പണി|ശില്പി|കാർപെന്റ[ർറ])"
+    r"|\b(?:darzi|darji|kumhar|mochi|lohar|silai|vadrangi|kammari|kummari|thaiyal|thayyal)\b"
 )
 VENDOR = _words(
     r"vendor|hawker|thela|rehri|street (?:shop|stall|seller)"
@@ -289,6 +295,9 @@ VENDOR = _words(
     r"|தள்ளுவண்டி|சாலையோர|தெருவோர|நடைபாதை|தெரு ?வியாபார|தெரு.{0,40}(?:விற்|விக்)"
     r"|(?:காய்கறி|காய்|பழம்|பழ|பூக்கள்|பூ|மீன்) ?(?:விற்|விக்|வியாபார|கடை)|பூக்கடை|டீ ?கடை"
     r"|ഉന്തുവണ്ടി|വഴിയോര|തെരുവ്? ?കച്ചവട|(?:പച്ചക്കറി|പഴം|പഴ|പൂ|മീൻ|മീന)\S* ?(?:വിൽ|വിറ്റ|കച്ചവട)|ചായക്കട|തട്ടുകട"
+    r"|\b(?:sabzi|sabji|sabziyan|phal|phool|machh?li) (?:bech|ka thela|ki (?:thadi|rehdi))|\brehdi\b|\bferi ?wal"
+    r"|\b(?:koo?ra ?gayalu?|pandlu|poolu) amm|\bkaa?ikari (?:vikk|vitt|virk|viy?aa?par|kadai)|\bthallu ?vandi\b"
+    r"|\btarakari (?:mar|vyapara)|\bpachakkari (?:vil|vitt|kachavada|kada)|\bthattukada\b"
 )
 
 # Named work that is none of the four. A teacher or nurse counts only as "I am", because people
@@ -303,11 +312,21 @@ OTHER_WORK = _words(
     rf"|{_KN}(?:ಸೆಕ್ಯೂರಿಟಿ ಗಾರ್ಡ|ವಾಚ್ಮನ್|ಡ್ರೈವರ್|ಆಟೋ ಓಡಿಸ|ಕೂಲಿ ಕೆಲಸ|ದಿನಗೂಲಿ|ಮನೆಗೆಲಸ)"
     rf"|{_TA}(?:செக்யூரிட்டி (?:கார்ட|வேலை)|வாட்ச்மேன்|டிரைவர்|ஓட்டுனர்|ஆட்டோ ஓட்ட|கூலி(?:த்)? ?வேலை|வீட்டு வேலை)"
     rf"|{_ML}(?:സെക്യൂരിറ്റി (?:ഗാർഡ|ജോലി)|വാച്ച്മാൻ|ഡ്രൈവർ|ഓട്ടോ ഓടി|കൂലിപ്പണി|വീട്ടുജോലി)"
+    r"|\b(?:ma(?:j|z)(?:doo|du)r(?:i)?|dihadi|koolie?|coolie|house ?maid)\b|\bkuli (?:pani|kelsa|kelasa|velai)\b"
+    r"|\b(?:veettu velai|veettujoli|mane ?kelasa|intlo pani)\b|\bghar(?:on)? (?:mein|me) kaam\b|\bas an? maid\b"
+    r"|\bwork(?:s|ing)? (?:on|in) (?:other|another|someone(?: else)?'?s)(?: (?:people|person)'?s?)? (?:fields?|farms?)\b"
 )
 
 _AGE_BEFORE = _words(
     r"(\d{1,3})\s*-?\s*(?:years?\b|yrs?\b|साल|वर्ष|बरस|ఏళ్ల|ఏళ్ళ|ఏండ్ల|సంవత్సర"
     r"|ವರ್ಷ|ವಯಸ್ಸ|ವಯಸ|ಪ್ರಾಯ|வயது|வயசு|வயதா|வயசா|വയസ്സ|വയസ|പ്രായ)"
+)
+# The same in English letters: "50 saal", "40 vayasu", "umar 55". Two figures at least, so that a
+# loan for "2 saal" or a child called in by the name Umar gives nobody an age.
+_AGE_BEFORE_TYPED = _words(r"\b(\d{2,3})\s*(?:saal|sal|varsha?|y?ellu|vayas[a-z]*|vayathu)\b")
+_AGE_AFTER_TYPED = _words(
+    r"\b(?:umar|umr|umra|vayas(?:u|su|a)?|vayassu|vayathu|prayam)\b\D{0,15}(\d{2,3})"
+    rf"(?!\.?\d| ?(?:{_UNITS}|{_OTHER_AMOUNTS}))"
 )
 # Not a figure for land: "my age is thirty five, 2 acres" must not read 2 as the age.
 _AGE_AFTER = _words(
@@ -329,6 +348,7 @@ _AGE_LISTED = _words(
 # "farming for 10 years" and "10 साल से" say how long, not how old.
 _DURATION_BEFORE = _words(
     r"\b(?:for|since|last|past)\s+(?:the\s+(?:last|past)\s+)?(?:(?:about|around|over|nearly|almost|more than)\s+)?$"
+    r"|\bpichh?le\s+$"
 )
 _DURATION_AFTER = _words(
     r"\s*(?:of\s+)?(?:experience|farming|ago|back|since)\b"
@@ -336,9 +356,11 @@ _DURATION_AFTER = _words(
     r"(?![\u0900-\u097f])"
     r"|[\u0c00-\u0c7f]*?(?:గా(?![\u0c00-\u0c7f])|యింది|ైంది|\s*(?:నుంచి|నుండి|క్రితం|అనుభవం|పాటు|పాత|అయింది|అయ్యింది))"
     r"|[\u0c80-\u0cff]*?(?:ಿಂದ|\s*ಇಂದ|\s*ಹಿಂದೆ|\s*ಅನುಭವ)(?![\u0c80-\u0cff])"
+    r"|\s*(?:(?:ka|ki|ke|se) (?:kheti|anubhav|loan|karz|karja|beema|bima)"
+    r"|(?:se|pehle|tak|baad|mein|ke liye|ho (?:gaye|gaya|gayi|chuke|chuka)|nunchi|nundi|krindata|inda|hinde)\b)"
 )
 
-_ACRES = _words(r"(\d+(?:\.\d+)?)\s*(?:acres?\b|एकड|ఎకర|ಎಕರೆ|ಎಕ್ರೆ|ಏಕರೆ|ஏக்கர|ஏக்கா|ഏക്ക)")
+_ACRES = _words(r"(\d+(?:\.\d+)?)\s*(?:acres?\b|ek(?:k?ar(?:aa?l[au]|a|e)?|ad)\b|एकड|ఎకర|ಎಕರೆ|ಎಕ್ರೆ|ಏಕರೆ|ஏக்கர|ஏக்கா|ഏക്ക)")
 _GUNTAS = _words(r"(\d+(?:\.\d+)?)\s*(?:gunt(?:a|ha)s?\b|गुंठ|గుంట(?!ూర)|ಗುಂಟೆ|குண்ட(?!ூர)|ഗുണ്ട(?!ൂ))")
 _CENTS = _words(r"(\d+(?:\.\d+)?)\s*(?:cents?\b|సెంట్|ಸೆಂಟ|சென்ட|செண்ட|സെന്റ)")
 _HECTARES = _words(r"(\d+(?:\.\d+)?)\s*(?:hectares?\b|हेक्टेयर|హెక్టార|ಹೆಕ್ಟೇರ|ஹெக்டேர|ഹെക്ട)")
@@ -347,6 +369,7 @@ NO_LAND = _words(
     r"|(?:जमीन|भूमि) नहीं|భూమి లేదు"
     r"|(?:ಜಮೀನು|ಭೂಮಿ|ಹೊಲ) ಇಲ್ಲ|நிலம(?:்|ே) ?(?:எதுவும் )?(?:இல்ல|கிடையாது)|நிலமில்ல"
     r"|(?:ഭൂമി|സ്ഥലം) ?ഇല്ല|(?:ഭൂമി|സ്ഥലമ?)യില്ല|സ്ഥലമില്ല"
+    r"|\b(?:zameen|jameen|zamin|jamin|bhoomi|bhumi|polam|nilam)(?: bhi)? (?:nahi|nahin|nhi|ledu|illa|illai)\b"
 )
 # "not even one cent of land": the area named is what they do not have
 NOT_EVEN = _words(
@@ -365,6 +388,7 @@ OWN = _words(
     r"|अपनी (?:जमीन|खेती)|मेरे नाम|నా పేరు (?:మీద|పై)|నా పేరున|సొంత"
     r"|ಸ್ವಂತ|ನನ್ನ (?:ಹೆಸರ(?:ಲ್ಲಿ|ಿನಲ್ಲಿ)|ಜಮೀನ|ಭೂಮಿ|ಹೊಲ)"
     r"|சொந்த|(?:என்|என்னோட) (?:பெயரில|பெயர்ல|பேர்ல|பேரில)|என்னோட நில|സ്വന്ത|എന്റെ പേരില"
+    r"|\b(?:meri|apni|hamari) (?:zameen|jameen|zamin|jamin|khet)\b|\bsonth?a\b"
 )
 # The land is in someone else's name, or said not to be in theirs.
 NOT_MY_NAME = _words(
@@ -375,11 +399,13 @@ NOT_MY_NAME = _words(
     r"|ನನ್ನ ಹೆಸರ\S* ಇಲ್ಲ|(?:ತಂದೆ|ಅಪ್ಪ|ಗಂಡ|ಅಜ್ಜ)\S* ಹೆಸರ"
     r"|(?:என்|என்னோட) (?:பெயர|பேர)\S* (?:இல்ல|கிடையாது)|(?:அப்பா|தந்தை|கணவர்|தாத்தா)\S* (?:பெயர|பேர)"
     r"|എന്റെ പേരിൽ (?:അല്ല|ഇല്ല)|(?:അച്ഛ|ഭർത്താ|അപ്പൂപ്പ)\S* പേരി"
+    r"|\bmere naam (?:pe |par )?(?:nahi|nahin|nhi)\b"
 )
 # Words about farm land, so that "my own house" says nothing about it.
 LAND_WORDS = _words(
     r"\blands?\b|\bacres?\b|\bfarm\b|\bfields?\b|जमीन|भूमि|खेत|భూమి|పొలం|ఎకర|ಜಮೀನ|ಭೂಮಿ|ಹೊಲ|ಎಕರೆ"
     r"|நிலம|நிலத்த|ஏக்கர|வயல|ഭൂമി|ഏക്ക|പാടം"
+    r"|\b(?:zameen|jameen|zamin|jamin|bhoomi|bhumi|polam|nilam)\b"
 )
 
 TAX = _words(
@@ -391,7 +417,7 @@ BPL = _words(
     r"|ಬಿಪಿಎಲ್|ಬಡತನ ರೇಖೆ|பிபிஎல்|வறுமைக் ?கோட்|ബിപിഎൽ|ദാരിദ്ര്യ ?രേഖ"
 )
 NEGATION = _words(
-    r"\b(?:no|not|don'?t|didn'?t|never|nahi|ledu)\b|नहीं|లేదు|కట్టను|కట్టలేదు|కట్టము|కట్టం"
+    r"\b(?:no|not|don'?t|didn'?t|never|nahi|nahin|nhi|ledu|illa|illai|kaadu)\b|नहीं|లేదు|కట్టను|కట్టలేదు|కట్టము|కట్టం"
     r"|ಇಲ್ಲ(?![\u0cbf-\u0ccd])|ಿಲ್ಲ(?![\u0cbf-\u0ccd])|ಟ್ಟಲ್ಲ|ಅಲ್ಲ(?![\u0c80-\u0cff])"
     r"|இல்லை|ில்லை|இல்ல(?![\u0b80-\u0bff])|ில்ல(?![\u0b80-\u0bff])|கட்டல(?![\u0b80-\u0bff])|மாட்டே|கிடையாது"
     r"|ഇല്ല(?!ം)|(?<!ജ)ില്ല(?!േജ|റ|്)|അല്ല(?!െങ്കിൽ)"  # not ജില്ല, വില്ലേജ്, ചില്ലറ or ബില്ല്
@@ -401,14 +427,14 @@ UNSURE = _words(
     r"|ಗೊತ್ತಿಲ್ಲ|ತಿಳಿದಿಲ್ಲ|ಖಚಿತವಿಲ್ಲ|தெரியாது|தெரியல|അറിയില്ല|ഉറപ്പില്ല"
 )
 SAYS_NO = _words(
-    r"^\s*(?:no|nope|nahi|nahin|ledu|kaadu)\b"
+    r"^\s*(?:no|nope|nahi|nahin|nhi|ledu|kaadu|illa|illai)\b"
     r"|^\s*नो(?![\u0900-\u097f])|^\s*నో(?![\u0c00-\u0c7f])|కాదు"
     # The lookaheads keep "ಇಲ್ಲಿ" (here), "இல்லத்தரசி" (homemaker) and "ഇല്ലം" (house) from reading as no.
     r"|^\s*(?:ಇಲ್ಲ(?![\u0cbf-\u0ccd])|ಅಲ್ಲ(?![\u0cbf-\u0ccd])|ನೋ(?![\u0c80-\u0cff]))"
     r"|^\s*(?:இல்ல(?!த)|நோ(?![\u0b80-\u0bff]))|^\s*(?:ഇല്ല(?!ം)|അല്ല(?!െങ്കിൽ)|നോ(?![\u0d00-\u0d7f]))"
 )
 SAYS_YES = _words(
-    r"^\s*(?:yes|yeah|yep|haan|ha|avunu|i do|i did|i pay|i have)\b"
+    r"^\s*(?:yes|yeah|yep|haan|ha|avunu|howdu|haudu|aama+|athe|i do|i did|i pay|i have)\b"
     r"|^\s*(?:यस|है|हैं)(?![\u0900-\u097f])|^\s*ఎస్(?![\u0c00-\u0c7f])"
     r"|हां|हाँ|भरता|भरती|भरा|అవును|ఔను|ఉంది|కడతా|కట్టాను"
     r"|^\s*(?:ಹೌದು|ಹೂಂ|ಎಸ್(?![\u0c80-\u0cff]))|ಇದೆ|ಕಟ್ಟುತ್ತೇನೆ|ಕಟ್ತೀನಿ|ಕಟ್ಟಿದ್ದೇನೆ|ಕಟ್ಟಿದೆ"
@@ -429,6 +455,10 @@ RELATIVE = _words(
     rf"|{_KN}(?:ಅಮ್ಮ(?![\u0cbe-\u0ccd])|ತಾಯಿ|ಅಪ್ಪ(?![\u0cbe-\u0ccd])|ತಂದೆ|ಹೆಂಡತಿ|ಪತ್ನಿ|ಗಂಡ(?![\u0cb8])|ಪತಿ|ಮಗ(?![\u0c80-\u0cff])|ಮಗನ|ಮಗಳ|ಅಣ್ಣ|ಅಕ್ಕ|ತಂಗಿ|ಸ್ನೇಹಿತ)"
     rf"|{_TA}(?:அம்மா|தாய்|அப்பா|தந்தை|மனைவி|கணவ|மகன்|மகள்|பையன்|அண்ண|தம்பி|அக்கா|தங்கை|நண்ப)"
     rf"|{_ML}(?:അമ്മ(?![\u0d3e-\u0d4c])|അച്ഛ|ഉമ്മ|ഭാര്യ|ഭർത്താ|മകൻ|മകൾ|മകന|മകള|സഹോദര|ചേട്ട|ചേച്ചി|അനിയ|സുഹൃത്ത)"
+    r"|\b(?:mere|meri|mera|hamare|hamari|maa|naa|en|enga|ennoda|nanna|ente) (?:pati|pita|papa|mata|maa|patni"
+    r"|biwi|beta|bete|beti|bhai|behen|bahen|didi|dada|dadi|nana|nani|bharta|bharya|aayana|ayana|amma|nanna"
+    r"|thandri|thalli|kanavar|manaivi|appa|magan|magal|anna|thambi|akka|thangai|ganda|hendathi|hendti|maga"
+    r"|magalu|bharthavu|achan|makan|makal|mol|mon)\b"
 )
 # More people whose age or town is not the speaker's. Kept out of RELATIVE, or "I am pregnant with
 # my first baby" would stop being about the speaker.
@@ -442,11 +472,17 @@ OTHER_PEOPLE = _words(
     rf"|{_KN}(?:ಮಗು|ಮಕ್ಕಳ|ಪಾಪು|ಮೊಮ್ಮ|ಅತ್ತೆ|ಮಾವ(?![\u0cbe-\u0ccd])|ಸೊಸೆ|ಅಳಿಯ|ಯಜಮಾನ)"
     rf"|{_TA}(?:குழந்தை|பிள்ளைக|பாப்பா|பேரன்|பேத்தி|மாமியார்|மாமனார்|மருமக|வீட்டுக்கார|(?:என்|எங்க) (?:பொண்ணு|பையன்|பெண்))"
     rf"|{_ML}(?:കുട്ടി|കുഞ്ഞ|പേരക്കുട്ടി|കൊച്ചുമ|അമ്മായി|മരുമക|എന്റെ (?:മോൻ|മോൾ|മോന|മോള))"
+    r"|\b(?:meri|mera|mere) (?:ladka|ladki|ladke|bahu|damad|pota|poti|saas|sasur)\b|\bbachch[aei]n?\b"
+    r"|\b(?:en|enga) (?:ponnu|pennu)\b"
 )
 # A baby is never past ten, so a larger number beside one is the mother's or father's own age.
 BABY = _words(r"\b(?:baby|babies|newborn|toddler|infant)\b")
 # The speaker speaking of themself, so that an age in the same breath as a relative is theirs.
-_SELF = _words(r"\bi(?: am|'m)\b|\bim\b|\bmy age\b|मैं|मेरी (?:उम्र|आयु)|నేను|నా వయ|ನಾನು|ನನ್ನ ವಯ|நான்|என் வய|ഞാൻ|എന്റെ പ്രായ")
+_SELF = _words(
+    r"\bi(?: am|'m)\b|\bim\b|\bmy age\b|मैं|मेरी (?:उम्र|आयु)|నేను|నా వయ|ನಾನು|ನನ್ನ ವಯ|நான்|என் வய|ഞാൻ|എന്റെ പ്രായ"
+    # "main" is an English word too, so it counts only right before a figure.
+    r"|\b(?:main|mai) (?=\d\d\b|$)|\bmeri (?:umar|umr|umra)\b|\b(?:nenu|naaku|naan|enakku|nanu|nanage|njan|enikku)\b"
+)
 STUDENT = _words(
     r"\bstudent\b|\bi(?: am|'m) (?:now )?studying\b|\bi study\b"
     r"|\b(?:doing|pursuing|studying) (?:my )?(?:b\.?tech|m\.?tech|b\.?sc|b\.?com|b\.?a|degree|intermediate|inter|diploma|iti"
@@ -457,6 +493,8 @@ STUDENT = _words(
     rf"|{_KN}(?:ವಿದ್ಯಾರ್ಥಿ|ಸ್ಟೂಡೆಂಟ್|ಓದುತ್ತಿದ್ದೇನೆ|ಓದುತ್ತಿದ್ದೀನಿ|ಓದ್ತಿದ್ದೀನಿ|ಓದ್ತಾ ಇದ್ದೀನಿ)"
     rf"|{_TA}(?:மாணவ|ஸ்டூடண்ட|ஸ்டூடெண்ட|படிக்கிறேன்|படிச்சிட்டு)"
     rf"|{_ML}(?:വിദ്യാർത്ഥി|വിദ്യാർഥി|സ്റ്റുഡന്റ|പഠിക്കുകയാണ്|പഠിക്കുന്നു)"
+    r"|\bvidh?yaa?rth(?:i|ini)\b|\bpadh (?:raha|rahi|rahe)\b|\bpadhai kar|\bpadh(?:ta|ti) (?:hoon|hu|hun)\b"
+    r"|\bchadh?uv(?:u(?:t|th)unn|ukunt)|\bpadikk?[iu]ren\b|\bpadikkunnu\b|\bodutt(?:a )?idd|\bodta idd"
 )
 TRANSGENDER = _words(
     r"trans[- ]?gender|ट्रांसजेंडर|किन्नर|ట్రాన్స్జెండర్|హిజ్రా|ಟ್ರಾನ್ಸ್ ?ಜೆಂಡರ್|ತೃತೀಯ ?ಲಿಂಗ"
@@ -470,6 +508,7 @@ WOMAN = _words(
     rf"|{_KN}(?:ಮಹಿಳೆ|ಮಹಿಳಾ|ಹೆಂಗಸ|ಗೃಹಿಣಿ|ಹುಡುಗಿ|ವಿದ್ಯಾರ್ಥಿನಿ)"
     rf"|{_TA}(?:பெண்(?!ஷ)|பொண்ணு|மகளிர்|இல்லத்தரசி|மாணவி)"
     rf"|{_ML}(?:സ്ത്രീ|വനിത|വീട്ടമ്മ|പെൺ|വിദ്യാർത്ഥിനി|വിദ്യാർഥിനി)"
+    r"|\b(?:mahila|aurat|aurath|hengasu|pennu?)\b|\bvidh?yaa?rthini ?ni\b"
 )
 MAN = _words(
     r"\bi(?: am|'m) (?:a )?(?:man|boy|gentleman)\b|\bmale\b|\bgents\b(?=\s*(?:[.,!?]|$))"
@@ -500,10 +539,12 @@ IS_MAN = _words(
 HAS_WIFE = _words(
     r"\bmy wife\b|मेरी (?:पत्नी|बीवी)|(?:మా|నా) (?:ఆవిడ|భార్య)|ನನ್ನ (?:ಹೆಂಡತಿ|ಪತ್ನಿ)"
     r"|(?:என்|என்னோட|எங்க) (?:மனைவி|பொண்டாட்டி)|എന്റെ ഭാര്യ"
+    r"|\bmeri (?:patni|biwi)\b|\b(?:maa|naa) bharya\b|\bnanna hendathi\b|\ben manaivi\b|\bente bharya\b"
 )
 HAS_HUSBAND = _words(
     r"\bmy husband\b|(?:मेरे|मेरा) पति|(?:మా|నా) (?:ఆయన|భర్త)|ನನ್ನ (?:ಗಂಡ(?![\u0cb8])|ಪತಿ)"
     r"|(?:என்|என்னோட|எங்க) (?:கணவ|வீட்டுக்காரர்)|എന്റെ ഭർത്താ"
+    r"|\b(?:mere|mera) pati\b|\b(?:maa|naa) (?:aayana|bharta)\b|\bnanna ganda\b|\b(?:en|enga) kanavar\b|\bente bharthavu\b"
 )
 # A one-word answer to "are you a woman or a man?"
 WOMAN_REPLY = _words(
@@ -520,10 +561,16 @@ HUSBAND_DIED = _words(
     r"|ಗಂಡ (?:ತೀರಿಕೊಂಡ|ತೀರಿ ?ಹೋ|ಸತ್ತ|ಇಲ್ಲ(?![\u0cbf-\u0ccd]))|ಪತಿ (?:ನಿಧನ|ತೀರಿ)"
     r"|(?:கணவர்|கணவன்|வீட்டுக்காரர்) (?:இறந்த|இறந்துட்ட|தவறிட்ட|காலமா|இல்ல(?![\u0b80-\u0bff]))"
     r"|ഭർത്താവ് (?:മരിച്ച|മരണപ്പെട്ട|ഇല്ല(?!ം))"
+    # In English letters. "Gujar" must be followed by "gaye" (not Gujarat), and "irandh" keeps its h (irandu is two).
+    r"|\b(?:pati|pathi)(?: ji)? (?:ka |ki )?(?:(?:gu[zj]ar|guzr) ?(?:gaye|gaya|gaey|gae|chuk)|(?:nahi|nahin|nhi) rahe\b"
+    r"|dehant|nidhan|maut\b|mrityu|death\b|expire|mar gaye|chal base)"
+    r"|\b(?:bharta|aayana|ayana)(?: garu)? (?:chanipoy|chanipoi|leru\b)"
+    r"|\bkanavar (?:iran(?:[dt]h|[dt]ut+aa?r)|sethu(?:t+aa?r| po[iy])|poyitt)"
+    r"|\bganda (?:theeri|teeri|satt)|\bbharthavu marich"
 )
 WIFE_DIED = _words(r"wife (?:has |had )?(?:died|passed|expired|is no more|is dead)|lost my wife")
-WIDOW = _words(r"\bwidow(?:ed)?\b|विधवा|వితంతు|ವಿಧವೆ|விதவை|கைம்பெண்|വിധവ")
-WIDOWER = _words(r"\bwidower\b|विधुर|ವಿಧುರ|വിഭാര്യ|വിധുരൻ")
+WIDOW = _words(r"\bwidow(?:ed)?\b|\bvidha?[wv](?:a|e|ai)\b|\bvi[dt]h?anth?uvu\b|विधवा|వితంతు|ವಿಧವೆ|விதவை|கைம்பெண்|വിധവ")
+WIDOWER = _words(r"\bwidower\b|\bvidhur\b|विधुर|ವಿಧುರ|വിഭാര്യ|വിധുരൻ")
 SINGLE = _words(
     r"\bunmarried\b|\bsingle (?:woman|mother|lady|girl|man)\b|\bi(?: am|'m) (?:still )?single\b"
     r"|\bdivorce[de]?\b|\bseparated\b|\bdeserted\b"
@@ -548,6 +595,7 @@ DISABLED = _words(
     r"|ಅಂಗವಿಕಲ|ವಿಕಲಚೇತನ|ಅಂಗವೈಕಲ್ಯ"
     r"|மாற்றுத் ?திறன|ஊனமுற்ற|ஊனம்"
     r"|ഭിന്നശേഷി|വികലാംഗ|അംഗവൈകല്യ"
+    r"|\bvika?lang|\bdivyaa?ng|\bapahij\b"
 )
 GAS = _words(
     r"\b(?:lpg|cooking gas|gas (?:connection|cylinder|stove))\b"
@@ -575,6 +623,7 @@ PREGNANT = _words(
     r"|ಗರ್ಭಿಣಿ|ಗರ್ಭವತಿ|ಹೆರಿಗೆ"
     r"|கர்ப்பிணி|கர்ப்பமா|கர்ப்பம்|பிரசவம்"
     r"|ഗർഭിണി|ഗർഭവതി|പ്രസവം"
+    r"|\bgarbha?[vw]a?th?i\b|\bgarbh?ini\b|\bkarpp?ini\b|\bpet se (?:hoon|hu|hun)\b"
 )
 GIRL_CHILD = _words(
     r"\b(?:daughters?|girl child|baby girl|little girl)\b"
@@ -583,6 +632,7 @@ GIRL_CHILD = _words(
     r"|ಮಗಳು|ಮಗಳಿ|ಹೆಣ್ಣು ಮಗು"
     r"|மகள்|பெண் குழந்தை"
     r"|മകൾ|പെൺകുഞ്ഞ്"
+    r"|\b(?:beti|bitiya|k(?:oo|u)thuru)\b|\b(?:en|enga|nanna|ente) (?:magal|magalu|makal)\b"
 )
 LOST_EARNER = _words(
     r"\b(?:lost (?:my|our) (?:father|breadwinner|earning member)"
@@ -592,6 +642,8 @@ LOST_EARNER = _words(
     r"|ತಂದೆ (?:ತೀರಿ|ನಿಧನ)|ಅಪ್ಪ ತೀರಿ"
     r"|(?:அப்பா|தந்தை) (?:இறந்|காலமா)"
     r"|(?:അച്ഛൻ|പിതാവ്) മരി"
+    r"|\b(?:pita|papa)(?: ?ji)? (?:ka |ki )?(?:(?:gu[zj]ar|guzr) ?(?:gaye|gaya|chuk)|(?:nahi|nahin|nhi) rahe\b|dehant|nidhan|maut\b)"
+    r"|\bnanna(?: garu)? chanipo|\bappa (?:iran[dt]h|theeri)|\bachan marich"
 )
 
 # Big towns and districts of the two Telugu states, where state schemes differ. Gaya is also
@@ -724,6 +776,27 @@ def find_state(text, states, pending=None):
     return named or _city_state(text, states, pending)
 
 
+# A state's short name, as people type it: "UP", "TS". In capitals only, since "up" and "ap" are
+# ordinary words, or beside an Indian word that makes it plain: "UP mein", "TS lo".
+_SHORT_STATE = re.compile(  # "my MP" is the member of parliament
+    r"(?<![A-Za-z0-9])(AP|TS|TG|UP|TN|(?<![Mm]y )(?<![Oo]ur )(?<![Tt]he )(?<![Yy]our )(?<![Ll]ocal )MP)(?![A-Za-z0-9])"
+)
+_SHORT_SAID = _words(r"(?<![a-z])(?:(up|mp) (?:mein|se)|(ap|ts|tg) lo)\b")
+_SHORT_IDS = {"ap": "AP", "ts": "TS", "tg": "TS", "up": "UP", "mp": "MP", "tn": "TN"}
+
+
+def _short_state(sentence, text, pending):
+    if pending == "state" and text.strip(" .!?") in _SHORT_IDS:
+        return _SHORT_IDS[text.strip(" .!?")]
+    words = re.findall(r"[A-Za-z]+", sentence)
+    shouted = len(words) > 1 and all(word.isupper() for word in words)  # "SIGN UP" is not a place
+    match = None if shouted else _SHORT_STATE.search(sentence)
+    if match:
+        return _SHORT_IDS[match[1].lower()]
+    match = _SHORT_SAID.search(text)
+    return _SHORT_IDS[match[1] or match[2]] if match else None
+
+
 def _tidy(number):
     number = round(number, 2)
     return int(number) if number == int(number) else number
@@ -752,11 +825,11 @@ def _relatives_age(text, at):
 
 
 def _age(text):
-    for match in _AGE_BEFORE.finditer(text):
+    for match in (*_AGE_BEFORE.finditer(text), *_AGE_BEFORE_TYPED.finditer(text)):
         how_long = _DURATION_BEFORE.search(text[:match.start()]) or _DURATION_AFTER.match(text[match.end():])
         if not how_long and not _relatives_age(text, match.start()):
             return int(match[1])
-    for match in (*_AGE_AFTER.finditer(text), *_AGE_I_AM.finditer(text)):
+    for match in (*_AGE_AFTER.finditer(text), *_AGE_AFTER_TYPED.finditer(text), *_AGE_I_AM.finditer(text)):
         if not _relatives_age(text, match.start(1)):
             return int(match[1])
     mine = _AGE_HINDI_SELF.search(text)  # हूं says whose age it is, even in "65 का हूं बेटा"
@@ -998,7 +1071,7 @@ def understand(sentence, states, pending=None):
     if owned is not None:
         found["land_owned"] = owned
 
-    state = find_state(text, states, pending)
+    state = find_state(text, states, pending) or _short_state(sentence, text, pending)
     if state:
         found["state"] = state
 

@@ -301,5 +301,49 @@ class NumbersInWords(unittest.TestCase):
             self.check(said, number)
 
 
+class TypedInEnglishLetters(unittest.TestCase):
+    """Hindi, Telugu, Tamil, Kannada and Malayalam as people type them on an English keyboard."""
+
+    def test_common_words(self):
+        for sentence, expected in (
+            ("mere pati guzar gaye, meri umar 50 saal hai", {"age": 50, "gender": "woman", "marital": "widowed"}),
+            ("mere pati guzar gaye main 50 saal ki hoon", {"age": 50, "gender": "woman", "marital": "widowed"}),
+            ("mai ek vidhwa hu, umar 55 saal, bihar se", {"age": 55, "state": "BR", "gender": "woman", "marital": "widowed"}),
+            ("meri beti 6 saal ki hai", {"girl_child": True}),
+            ("hum majdoor hai, zameen nahi hai", {"occupation": "other", "land_acres": 0, "land_owned": False}),
+            ("main kisan nahi hoon, main darzi hoon", {"occupation": "artisan"}),
+            ("naan oru vivasayi, Tamil Nadu", {"occupation": "farmer", "state": "TN"}),
+            ("nanu raitha, karnataka", {"occupation": "farmer", "state": "KA"}),
+            ("njan oru karshakan aanu, Kerala", {"occupation": "farmer", "state": "KL"}),
+            ("naaku 3 ekarala polam undi, nenu rythu ni, Andhra lo untaanu",
+             {"occupation": "farmer", "land_acres": 3, "state": "AP"}),
+            ("nenu vidyarthini ni, naaku 19 years", {"occupation": "student", "age": 19, "gender": "woman"}),
+            ("I work on other people fields", {"occupation": "other"}),
+            ("farmer, 1 hectare, UP", {"occupation": "farmer", "land_acres": 2.47, "state": "UP"}),
+            ("62, TS", {"state": "TS"}),
+        ):
+            with self.subTest(sentence=sentence):
+                self.assertEqual(understand(sentence, STATES), expected)
+
+    def test_look_alikes_are_left_alone(self):
+        for sentence, field in (
+            ("mera pati gujarat mein kaam karta hai", "marital"),  # her husband is in Gujarat
+            ("en kanavar irandu velai seyraar", "marital"),  # irandu is "two"
+            ("en kanavar Sethuraman", "marital"),
+            ("I want to meet my MP", "state"),
+            ("please sign up for me", "state"),
+            ("mujhe 10 saal ka loan chahiye", "age"),
+            ("main 5 saal se kisan hoon", "age"),
+            ("mera beta 15 saal ka hai", "age"),
+            ("mera beta padh raha hai", "occupation"),
+            ("my kid is a student near main road", "occupation"),
+            ("I like raita", "occupation"),
+            ("meri bahu garbhvati hai", "pregnant"),
+            ("hello how are you", "state"),
+        ):
+            with self.subTest(sentence=sentence):
+                self.assertNotIn(field, understand(sentence, STATES))
+
+
 if __name__ == "__main__":
     unittest.main()

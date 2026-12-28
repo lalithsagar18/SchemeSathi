@@ -160,6 +160,7 @@ def _ask(body):
 
     response = evaluate(data["schemes"], {**profile, **found}, skipped)
     response["understood_by"] = source
+    response["understood"] = bool(found)  # so the page can say when the words told it nothing
     return response
 
 

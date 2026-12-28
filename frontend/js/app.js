@@ -52,6 +52,7 @@
     spokenInput: false,  // read answers aloud only after the user has spoken
     editing: null,       // field being changed in the "About you" bar
     showNot: false,
+    showAll: false,      // the full list, asked for while nothing is known yet
     ready: new Set(),    // papers the user has ticked, shared by every scheme
     total: 0,            // yearly amount on screen, so it can count up from there
     stamped: new Set(),  // schemes whose "likely eligible" stamp has already come down
@@ -213,11 +214,13 @@
     // The same question is still open after what they typed. Age is the one with no options to pick.
     const unanswered = Boolean(said?.text) && pending && app.question === pending;
     const offList = Boolean(unanswered && pending !== 'age');
+    // Nothing in the sentence could be read: say so, rather than carry on as if it had been.
+    const missed = Boolean(said?.text) && !offList && noted.length === 0 && (Boolean(unanswered) || response.understood === false);
     app.thread.push({
       who: 'sathi',
       noted: said?.text ? noted : [],
       offList,
-      missed: Boolean(unanswered && !offList && noted.length === 0),
+      missed,
       count: eligible.length,
       added: before.eligible ? eligible.filter(e => !before.eligible.includes(e)) : [],
       question: app.question
@@ -225,7 +228,9 @@
 
     render();
     keep();
-    $('#announcer').textContent = [offList ? t('pick_option') : leadText(app.thread.at(-1)), app.question ? t('q_' + app.question) : ''].join(' ');
+    const reply = app.thread.at(-1);
+    const heard = offList ? t('pick_option') : missed ? notCaught(reply) : leadText(reply);
+    $('#announcer').textContent = [heard, app.question ? t('q_' + app.question) : ''].join(' ');
     moveOn(fromBar, fromHere);
     if (eligible.length && !app.celebrated) {
       app.celebrated = true;
@@ -272,7 +277,10 @@
     if (!clean) return;
     stopReading();
     app.spokenInput = spoken;
-    const pending = app.question;
+    // After "I did not catch that" the words are a fresh try. Read as the answer to the work
+    // question, anything at all would be noted as "Other work".
+    const fresh = app.question === 'occupation' && app.thread.findLast(m => m.who === 'sathi')?.missed;
+    const pending = fresh ? null : app.question;
     turn({ who: 'you', text: clean }, () => SS.api.ask({ text: clean, profile: app.profile, pending, skipped: app.skipped }));
   }
 
@@ -442,11 +450,17 @@
     return t(message.question ? 'reply_more' : 'reply_none');
   }
 
+  // "Tap an answer below" only while there is a question to tap an answer to.
+  const notCaught = message => t(message.question ? 'not_caught' : 'not_caught_again');
+
   // What is read out, line by line. tools/record_voice.py records these same lines.
   function replyLines() {
     const last = app.thread.findLast(m => m.who === 'sathi');
+    const question = app.question ? t('q_' + app.question) : '';
+    // Words that were not understood change nothing, so the schemes are not read out again.
+    if (last.offList || last.missed) return [last.offList ? t('pick_option') : notCaught(last), question].filter(Boolean);
     const names = eligibleResults().map(r => pick(schemeById(r.id).name));
-    return [leadText(last), ...names, app.question ? t('q_' + app.question) : ''].filter(Boolean);
+    return [leadText(last), ...names, question].filter(Boolean);
   }
 
   // Someone farming land that is not theirs carries proof of tenancy, not a land record
@@ -674,8 +688,8 @@
       h('span', { class: 'avatar', 'aria-hidden': 'true' }),
       h('div', { class: 'sathi-body' },
         noted && h('p', { class: 'noted' }, t('noted', { what: noted })),
-        message.missed && h('p', { class: 'noted' }, t('not_caught')),
-        h('p', { class: 'lead' }, leadText(message)),
+        message.missed && message.count > 0 && h('p', { class: 'noted' }, notCaught(message)),
+        h('p', { class: 'lead' }, message.missed && !message.count ? notCaught(message) : leadText(message)),
         message.added.length > 0 && h('ul', { class: 'added' },
           message.added.map(id => h('li', {}, icon('pass'), pick(schemeById(id).name)))),
         message.question && (newest ? askBlock(message.question, message.offList) : h('p', { class: 'asked' }, t('q_' + message.question))),
@@ -908,7 +922,22 @@
 
   function renderSchemes() {
     const nodes = [];
-    for (const status of ['eligible', 'also', 'check', 'not']) {
+    // With nothing known, every scheme would be listed as "one more check": a very long
+    // page that looks like an answer. It stays folded until asked for.
+    const nothingKnown = Boolean(app.results) && Object.keys(app.profile).length === 0;
+    if (nothingKnown) {
+      nodes.push(h('button', {
+        type: 'button',
+        class: 'link-button show-all',
+        'aria-expanded': String(app.showAll),
+        onclick: () => {
+          app.showAll = !app.showAll;
+          renderSchemes();
+          $('.show-all').focus();
+        }
+      }, t(app.showAll ? 'hide_all' : 'show_all', { n: app.results.length })));
+    }
+    for (const status of nothingKnown && !app.showAll ? [] : ['eligible', 'also', 'check', 'not']) {
       const items = (app.results || []).filter(r => groupOf(r) === status);
       if (items.length === 0) continue;
       if (status === 'not') {

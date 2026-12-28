@@ -70,6 +70,12 @@ class Api(unittest.TestCase):
         self.assertEqual(call("POST", "/api/match", {"profile": owned, "skipped": []})[2]["question"], "age")
         self.assertEqual(headers["Cache-Control"], "no-store")
 
+    def test_it_says_when_the_words_told_it_nothing(self):
+        for text, understood in (("how do I get a ration card", False), ("I am a farmer", True)):
+            with self.subTest(text=text):
+                data = call("POST", "/api/ask", {"text": text, "profile": {}, "pending": None, "skipped": []})[2]
+                self.assertEqual(data["understood"], understood)
+
     def test_an_answer_to_a_new_question(self):
         status, _, data = call("POST", "/api/ask", {"text": "woman", "profile": {"state": "TS"}, "pending": "gender"})
         self.assertEqual((status, data["profile"]), (200, {"state": "TS", "gender": "woman"}))

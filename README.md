@@ -22,6 +22,8 @@ The GIF is from an earlier version, recorded with a stand-in microphone that "he
 
 - Picks out the details you state in a sentence or two: work, state, land, age, income tax, ration card,
   gender, marital status, disability, cooking gas, pregnancy, a girl under 10, the loss of an earning member.
+- Reads the six languages in their own letters, and common words typed in English letters
+  ("mere pati guzar gaye", "naan oru vivasayi"). When it can read nothing, it says so.
 - Asks only what could change the answer. Every question can be skipped.
 - Sorts schemes into likely eligible, needs one more check and not eligible, with a "Why you match" line on
   each likely one.
@@ -136,10 +138,11 @@ The full page is [frontend/privacy.html](frontend/privacy.html).
   With a PIN sign-in you can still unlock your results; a Google sign-in needs internet.
 - Voice input needs internet and works best in Chrome (on iPhone, Safari with Siri and Dictation on). Links
   opened inside apps such as Instagram cannot use the microphone.
-- The question "Is the farm land in your name?" is not recorded yet, so the device's own voice reads it.
+- The question "Is the farm land in your name?" and the "I did not catch that" reply are not recorded yet,
+  so the device's own voice reads them.
 - The Hindi, Telugu, Kannada, Tamil and Malayalam wording needs review by native speakers.
-- Sentences are read by pattern matching, which knows common words and phrasings only; the app asks when
-  it misses something.
+- Sentences are read by pattern matching, which knows common words and phrasings only, and fewer of them
+  typed in English letters. A reply to "What work do you do?" that it cannot read is noted as "Other work".
 - A PIN stops a casual look, not someone who has the phone and knows computers. A forgotten PIN cannot be
   recovered.
 - "Report wrong info" opens a GitHub issue, which needs a GitHub account.
@@ -218,7 +221,7 @@ To run these again (needs Node for `npm`): `npm run eval` writes [eval/REPORT.md
 |---|---|---|
 | `GET /api/health` | | `{ ok, understanding: "rules" or "claude", schemes, checked_on }` |
 | `GET /api/schemes` | | Schemes, documents and states in six languages |
-| `POST /api/ask` | `{ text, profile, pending, skipped }` | `{ profile, results, question, understood_by }` |
+| `POST /api/ask` | `{ text, profile, pending, skipped }` | `{ profile, results, question, understood_by, understood }` |
 | `POST /api/match` | `{ profile, skipped }` | `{ profile, results, question }` |
 
 `/api/ask` and `/api/match` together allow 120 calls a minute from one address, then answer status 429 with
