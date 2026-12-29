@@ -131,11 +131,12 @@ The full page is [frontend/privacy.html](frontend/privacy.html).
 - 15 of the 43 schemes are only ever shown as "needs one more check", because they depend on things the app
   does not ask (income, marks, social category, house and the like): the state pensions, the house schemes,
   the scholarships, ADIP, Vayoshri, PM Matru Vandana and the self-help group.
-- Sources were read between 26 and 28 December 2026. Ten schemes say "Not individually checked": PM-KISAN,
-  PMFBY, the Kisan Credit Card, PM-KMY, PM SVANidhi, PM Vishwakarma, Mudra, the old-age pension, PMSBY and
-  PMJJBY. Apply buttons were checked on 27 December 2026.
-- Three Andhra Pradesh source sites had expired security certificates on 28 December 2026, and their cards
-  say so. Remove `certExpired` in `backend/catalog.json` once they are renewed.
+- Sources were read between 26 and 29 December 2026, and every card shows its date. Apply buttons were checked
+  on 27 December 2026.
+- The Kisan Credit Card's 7% interest subsidy is shown up to ₹3 lakh, as in RBI's circular of 13 January 2026.
+  A rise to ₹5 lakh was announced in 2025; change the card when RBI issues it.
+- The free bus and free gas sources in Andhra Pradesh had expired security certificates on 29 December 2026,
+  and their cards say so. Remove `certExpired` in `backend/catalog.json` once they are renewed.
 - No person has checked the scheme facts yet. `docs/fact-check.csv` lists every amount and rule beside its
   official source for that (`python tools/fact_check.py` rewrites it).
 - One internet address can ask 120 times a minute. People on one mobile network can share an address. On the
