@@ -46,6 +46,8 @@ AGE_RULES = {
 }
 PMMVY_AGES = (19, 54)
 PENSION_TS_AGE, PENSION_AP_AGE, PM_JAY_AGE = 57, 60, 70
+PENSION_TN_AGE, PENSION_KL_AGE = 60, 60
+DESERTED_TN_AGE, UNMARRIED_AGE = 30, 50
 
 
 def _limits(low, high):
@@ -60,6 +62,8 @@ RULE_WORDS = {
     "pmmvy_age": {"words": "age_range", **_limits(*PMMVY_AGES)},
     "pension_ts": {"min": PENSION_TS_AGE},
     "pension_ap": {"min": PENSION_AP_AGE},
+    "pension_tn": {"min": PENSION_TN_AGE, "wife": DESERTED_TN_AGE, "single": UNMARRIED_AGE},
+    "pension_kl": {"min": PENSION_KL_AGE, "single": UNMARRIED_AGE},
     "small_land": {"acres": math.floor(TWO_HECTARES_IN_ACRES * 10) / 10},
     "land_or_officer": {"words": "owns_land"},
 }
@@ -115,6 +119,41 @@ def _pension_ap(profile):
     # Weavers, fishermen, tappers and cobblers have their own ages, all above 40.
     trade = age is not None and age > 40 and profile.get("occupation") in (None, "artisan", "other")
     return ("unknown", missing) if missing or trade else ("fail", None)
+
+
+def _pension_tn(profile):
+    """Tamil Nadu: from 60, with a disability from 18, a widow from 18, a deserted wife from 30
+    and an unmarried woman from 50. "Single" covers the last two, so 30 to 49 is for the office."""
+    age, gender, marital = (profile.get(field) for field in ("age", "gender", "marital"))
+    if age is not None and age < 18:
+        return "fail", "age"
+    if age is not None and (age >= PENSION_TN_AGE or profile.get("disability") is True):
+        return "pass", None
+    woman = gender in (None, "woman")
+    widow = woman and marital in (None, "widowed")
+    single = woman and marital in (None, "single") and (age is None or age >= DESERTED_TN_AGE)
+    if age is not None and gender == "woman" and (marital == "widowed" or (marital == "single" and age >= UNMARRIED_AGE)):
+        return "pass", None
+    missing = _first_missing(profile, "age", *(("gender", "marital") if widow or single else ()), "disability")
+    if missing:
+        return "unknown", missing
+    # A single woman of 30 to 49 qualifies if deserted or separated: only the office can check that.
+    return ("unknown" if single else "fail"), None
+
+
+def _pension_kl(profile):
+    """Kerala: from 60, with a disability at any age, a widow, or a single woman from 50."""
+    age, gender, marital = (profile.get(field) for field in ("age", "gender", "marital"))
+    if profile.get("disability") is True or (age is not None and age >= PENSION_KL_AGE):
+        return "pass", None
+    woman = gender in (None, "woman")
+    widow = woman and marital in (None, "widowed")
+    single = woman and marital in (None, "single") and (age is None or age >= UNMARRIED_AGE)
+    old_enough = age is not None and age >= UNMARRIED_AGE
+    if gender == "woman" and (marital == "widowed" or (marital == "single" and old_enough)):
+        return "pass", None
+    missing = _first_missing(profile, "age", *(("gender", "marital") if widow or single else ()), "disability")
+    return ("unknown", missing) if missing else ("fail", None)
 
 
 def _pregnant(profile):
@@ -185,6 +224,9 @@ RULES = {
     "small_land": ("land_acres", lambda p: p["land_acres"] <= TWO_HECTARES_IN_ACRES),
     "state_ts": ("state", lambda p: p["state"] == "TS"),
     "state_ap": ("state", lambda p: p["state"] == "AP"),
+    "state_tn": ("state", lambda p: p["state"] == "TN"),
+    "state_ka": ("state", lambda p: p["state"] == "KA"),
+    "state_kl": ("state", lambda p: p["state"] == "KL"),
     **{rule: ("age", _between(*limits)) for rule, limits in AGE_RULES.items()},
     "no_tax": ("pays_tax", lambda p: p["pays_tax"] is False),
     "bpl": ("bpl", lambda p: p["bpl"] is True),
@@ -193,6 +235,10 @@ RULES = {
     "card_limits": (None, _card_limits),
     "pension_ts": (None, _pension_ts),
     "pension_ap": (None, _pension_ap),
+    "pension_tn": (None, _pension_tn),
+    "pension_kl": (None, _pension_kl),
+    # Not one of the trades the app asks about. Whether they are out of work is for the office.
+    "no_trade": ("occupation", lambda p: p["occupation"] == "other"),
     "confirm_pension": (None, _office_checks),
     "confirm_house": (None, _office_checks),
     "confirm_student": (None, _office_checks),
@@ -207,7 +253,8 @@ RULES = {
     "lost_earner": (None, _lost_earner),
     **{rule: (None, _office_checks) for rule in (
         "confirm_mother", "confirm_rural", "confirm_school_exam", "confirm_scst", "confirm_obc", "confirm_merit",
-        "confirm_rural_house", "confirm_urban_house", "confirm_aid_income", "confirm_senior_aid")},
+        "confirm_rural_house", "confirm_urban_house", "confirm_aid_income", "confirm_senior_aid",
+        "confirm_magalir", "confirm_gruha", "confirm_kasp", "confirm_yuva", "confirm_tn_school")},
 }
 
 

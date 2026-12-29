@@ -26,7 +26,7 @@ def english():
 
 def in_words(check, text):
     line = text.get("rule_" + (check.get("words") or check["id"]), check["id"])
-    for name in ("min", "max", "acres"):
+    for name in ("min", "max", "acres", "wife", "single"):
         line = line.replace("{%s}" % name, str(check.get(name, "")))
     return line
 

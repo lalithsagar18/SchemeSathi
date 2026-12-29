@@ -247,6 +247,64 @@ class StateSchemes(unittest.TestCase):
         self.assertEqual(status_of("ap-ntr-bharosa", **ap, age=31, gender="woman", marital="single"), "check")
         self.assertEqual(status_of("ap-ntr-bharosa", **ap, age=29, gender="woman", marital="single"), "not")
 
+    def test_new_state_schemes_stay_in_their_own_state(self):
+        for code, ids in (("TN", ("tn-free-bus", "tn-ration")), ("KA", ("ka-free-bus", "ka-health")),
+                          ("KL", ("kl-free-bus",))):
+            found, _ = statuses({"state": code, "gender": "woman"})
+            for scheme_id in ids:
+                self.assertIn(scheme_id, found["eligible"])
+            elsewhere, _ = statuses({"state": "TS", "gender": "woman"})
+            for scheme_id in ids:
+                self.assertIn(scheme_id, elsewhere["not"])
+        # Free buses are for women and transgender persons only.
+        for code, scheme_id in (("TN", "tn-free-bus"), ("KA", "ka-free-bus"), ("KL", "kl-free-bus")):
+            self.assertIn(scheme_id, statuses({"state": code, "gender": "man"})[0]["not"])
+            self.assertIn(scheme_id, statuses({"state": code, "gender": "transgender"})[0]["eligible"])
+
+    def test_tamil_nadu_and_kerala_pensions(self):
+        def status_of(scheme_id, **details):
+            found, _ = statuses({"disability": False, "pays_tax": False, **details})
+            return next(status for status, ids in found.items() if scheme_id in ids)
+
+        tn = {"state": "TN"}
+        # Never promised: the office checks means, so a card that fits says "one more check".
+        self.assertEqual(status_of("tn-pension", **tn, age=60, gender="man", marital="married"), "check")
+        self.assertEqual(status_of("tn-pension", **tn, age=59, gender="man", marital="married"), "not")
+        self.assertEqual(status_of("tn-pension", **tn, age=18, gender="woman", marital="widowed"), "check")
+        self.assertEqual(status_of("tn-pension", **tn, age=29, gender="woman", marital="single"), "not")
+        self.assertEqual(status_of("tn-pension", **tn, age=30, gender="woman", marital="single"), "check")
+        self.assertEqual(status_of("tn-pension", **tn, age=40, gender="man", marital="single", disability=True), "check")
+        self.assertEqual(status_of("tn-pension", **tn, age=17, gender="woman", marital="single", disability=True), "not")
+        kl = {"state": "KL"}
+        self.assertEqual(status_of("kl-pension", **kl, age=49, gender="woman", marital="single"), "not")
+        self.assertEqual(status_of("kl-pension", **kl, age=50, gender="woman", marital="single"), "check")
+        self.assertEqual(status_of("kl-pension", **kl, age=25, gender="woman", marital="widowed"), "check")
+        self.assertEqual(status_of("kl-pension", **kl, age=10, gender="man", marital="single", disability=True), "check")
+        self.assertEqual(status_of("kl-pension", **kl, age=59, gender="man", marital="married"), "not")
+        self.assertEqual(status_of("kl-pension", **kl, age=70, pays_tax=True), "not")
+
+    def test_the_passing_pension_rule_is_shown_as_passing(self):
+        def check(profile, scheme_id, rule):
+            result = next(r for r in statuses(profile)[1]["results"] if r["id"] == scheme_id)
+            return next(c["state"] for c in result["checks"] if c["id"] == rule)
+
+        self.assertEqual(check({"state": "TN", "age": 70}, "tn-pension", "pension_tn"), "pass")
+        single = {"state": "TN", "gender": "woman", "marital": "single", "disability": False}
+        self.assertEqual(check({**single, "age": 50}, "tn-pension", "pension_tn"), "pass")
+        self.assertEqual(check({**single, "age": 45}, "tn-pension", "pension_tn"), "unknown")
+        self.assertEqual(check({"state": "KL", "gender": "woman", "marital": "widowed"}, "kl-pension", "pension_kl"), "pass")
+
+    def test_yuva_nidhi_and_gruha_lakshmi_go_to_the_office(self):
+        graduate = {"state": "KA", "occupation": "other", "age": 23, "gender": "woman", "pays_tax": False}
+        found, _ = statuses(graduate)
+        self.assertIn("ka-yuva-nidhi", found["check"])
+        self.assertIn("ka-gruha-lakshmi", found["check"])
+        self.assertIn("ka-yuva-nidhi", statuses({**graduate, "occupation": "student"})[0]["not"])
+        self.assertIn("ka-gruha-lakshmi", statuses({**graduate, "pays_tax": True})[0]["not"])
+        self.assertIn("tn-magalir", statuses({"state": "TN", "gender": "woman"})[0]["check"])
+        self.assertIn("kl-health", statuses({"state": "KL"})[0]["check"])
+        self.assertIn("tn-student", statuses({"state": "TN", "occupation": "student"})[0]["check"])
+
     def test_without_a_ration_card_the_office_decides_on_the_food_card(self):
         self.assertIn("ts-food-card", statuses({"state": "TS", "bpl": True})[0]["eligible"])
         found, response = statuses({"state": "TS", "bpl": False, "occupation": "other", "gender": "man"})

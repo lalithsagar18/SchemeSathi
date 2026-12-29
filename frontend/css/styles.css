@@ -920,7 +920,7 @@ body[data-view="results"] #dock-mic { view-transition-name: sun; }
 .stamp-not { color: var(--grey); }
 
 /* category colours, shared by personas, tickets and the detail sheet */
-.cat-cash { --cat: #12783f; }
+.cat-cash, .cat-income { --cat: #12783f; }
 .cat-crop { --cat: #4d6a0f; }
 .cat-loan { --cat: #b0431b; }
 .cat-vendor { --cat: #99500a; }

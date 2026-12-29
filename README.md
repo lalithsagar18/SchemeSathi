@@ -6,9 +6,9 @@ you likely qualify for, which papers to keep ready and where to apply.
 
 **Live site: <https://scheme-sathi-ashen-tau.vercel.app>** (use Chrome to speak to it)
 
-It covers 43 schemes: central ones (farming, pensions, insurance, health, mothers, girls, disability,
-scholarships, housing, cooking gas, ration and more) and Telangana's and Andhra Pradesh's own. It is an
-independent guide, not a government service.
+It covers 55 schemes: central ones (farming, pensions, insurance, health, mothers, girls, disability,
+scholarships, housing, cooking gas, ration and more) and state ones for Telangana, Andhra Pradesh, Tamil
+Nadu, Karnataka and Kerala. It is an independent guide, not a government service.
 
 ![The opening screen: the sun over the fields is the microphone, with the six languages around it](docs/desktop.jpg)
 
@@ -51,7 +51,7 @@ flowchart TB
     web["web.py: the API<br/>120 calls a minute per address"]
     understand["understand.py<br/>reads the details you stated"]
     rules["rules.py<br/>decides who qualifies"]
-    catalog[("catalog.json<br/>43 schemes")]
+    catalog[("catalog.json<br/>55 schemes")]
     web -- "words" --> understand --> rules
     web -- "answers" --> rules
     catalog --> rules
@@ -126,13 +126,17 @@ The full page is [frontend/privacy.html](frontend/privacy.html).
 
 ## Limits
 
-- Only Telangana and Andhra Pradesh have state schemes. Elsewhere the app shows central ones.
+- Only Telangana, Andhra Pradesh, Tamil Nadu, Karnataka and Kerala have state schemes. Elsewhere the app shows
+  central ones. The lists are not complete: Tamil Nadu's Chief Minister's health insurance, Karnataka's Anna
+  Bhagya and social security pensions, and Kerala's Snehapoorvam, rubber support price and LIFE housing are
+  left out because their terms could not be confirmed.
 - The rules are simplified, and passbook amounts are estimates. The government office decides.
-- 15 of the 43 schemes are only ever shown as "needs one more check", because they depend on things the app
+- 22 of the 55 schemes are only ever shown as "needs one more check", because they depend on things the app
   does not ask (income, marks, social category, house and the like): the state pensions, the house schemes,
-  the scholarships, ADIP, Vayoshri, PM Matru Vandana and the self-help group.
+  the scholarships and student schemes, ADIP, Vayoshri, PM Matru Vandana, the self-help group, Magalir
+  Urimai, Gruha Lakshmi, Yuva Nidhi and Kerala's health cover.
 - Sources were read between 26 and 29 December 2026, and every card shows its date. Apply buttons were checked
-  on 27 December 2026.
+  on 27 December 2026, and those of the Tamil Nadu, Karnataka and Kerala cards on 29 December 2026.
 - The Kisan Credit Card's 7% interest subsidy is shown up to ₹3 lakh, as in RBI's circular of 13 January 2026.
   A rise to ₹5 lakh was announced in 2025; change the card when RBI issues it.
 - The free bus and free gas sources in Andhra Pradesh had expired security certificates on 29 December 2026,
@@ -178,6 +182,10 @@ The full page is [frontend/privacy.html](frontend/privacy.html).
   Sukhibhava, PM Vishwakarma, Atal Pension and most of the newer state schemes. PM SVANidhi's portal had a
   revoked security certificate, so it has no Apply button. The Cheyutha button opens the state portal, where
   you choose the form. The bank insurance forms have no current Tamil or Malayalam version.
+- Whether Tamil Nadu's Magalir Urimai is taking new applications. The official pages read name no papers for
+  Tamil Nadu's free bus and no full list for Pudhumai Penn or Magalir Urimai.
+- Kerala's Karunya health scheme registers no new families. The 180-days-without-a-job rule of Karnataka's
+  Yuva Nidhi is on the Kannada version of its official page, not the English one.
 
 </details>
 
@@ -199,7 +207,7 @@ A new scheme goes in only after its amounts and rules have been read on an offic
 
 ## Accuracy test result
 
-Run on 28 December 2026 against the 100 made-up people in `eval/personas.json`.
+Run on 29 December 2026 against the 100 made-up people in `eval/personas.json`.
 
 **These are draft numbers, not an accuracy claim: 0 of the 100 people have been checked against the official
 rules by a person.** The expected lists were written while building the app.
@@ -207,8 +215,8 @@ rules by a person.** The expected lists were written while building the app.
 | | Result |
 |---|---|
 | People shown exactly their expected list as "likely" | 68 of 100 |
-| Expected schemes shown as "likely" | 452 of 489 (92.4%) |
-| Schemes shown as "likely" that were expected | 452 of 461 (98.0%) |
+| Expected schemes shown as "likely" | 469 of 506 (92.7%) |
+| Schemes shown as "likely" that were expected | 469 of 478 (98.1%) |
 
 All 37 expected schemes not counted as "likely" were still listed, under "needs one more check"; 35 of them
 have a condition the app does not ask about. The 9 extra ones were the Kisan Credit Card (3), crop insurance

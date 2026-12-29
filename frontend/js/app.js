@@ -49,9 +49,9 @@
   // "One more check" is a long list. The first few shown are those nearest to this person's own life.
   const CHECKS_SHOWN = 3;
   // A check of one of these that is met means the scheme is about their work, studies, age or loss.
-  const OWN_LIFE = ['farmer', 'vendor', 'artisan', 'business', 'student', 'widow', 'age_60', 'age_70', 'pension_ts', 'pension_ap'];
+  const OWN_LIFE = ['farmer', 'vendor', 'artisan', 'business', 'student', 'widow', 'age_60', 'age_70', 'pension_ts', 'pension_ap', 'pension_tn', 'pension_kl'];
   // A card that rests on one of these, which they have not spoken of, comes last.
-  const UNSPOKEN = ['pregnant', 'disability', 'girl_child', 'lost_earner'];
+  const UNSPOKEN = ['pregnant', 'disability', 'girl_child', 'lost_earner', 'confirm_yuva'];
   // Yearly cash that one of these quick answers can settle.
   const QUICK_ANSWERS = ['land_owned', 'land_acres', 'pays_tax', 'bpl'];
 
@@ -139,6 +139,7 @@
     person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
     craft: '<path d="M14.700 6.300a1 1 0 0 0 0 1.400l1.600 1.600a1 1 0 0 0 1.400 0l3.800-3.800a6 6 0 0 1-7.900 7.900l-6.900 6.900a2.100 2.100 0 0 1-3-3l6.900-6.900a6 6 0 0 1 7.900-7.900z"/>'
   };
+  ICONS.income = ICONS.cash;  // money for the home, not for the farm
 
   function icon(name) {
     const span = h('span', { class: 'icon', 'aria-hidden': 'true' });
@@ -492,6 +493,10 @@
     return docs.includes('tenancy') ? docs : [...docs, 'tenancy'];
   }
 
+  // "Nothing" and "none named" tell the reader about papers, but give them nothing to carry.
+  const NOT_PAPERS = ['none_listed', 'nothing'];
+  const papersFor = scheme => docsFor(scheme).filter(id => !NOT_PAPERS.includes(id));
+
   function detailLines(scheme) {
     return [
       pick(scheme.name), pick(scheme.line), ...pick(scheme.benefit), pick(scheme.note),
@@ -630,7 +635,7 @@
         h('option', { value: '' }, t('choose_state')),
         sorted.map(s => h('option', { value: s.id }, pick(s))));
       return h('div', {},
-        chips(['TS', 'AP'].map(code => [pick(stateById(code)), code])),
+        chips(['TS', 'AP', 'TN', 'KA', 'KL'].map(code => [pick(stateById(code)), code])),
         form(t('f_state'), select, () => select.value, true));
     }
 
@@ -760,7 +765,7 @@
     if (terms.from) return t('amt_pension_range', { from: money(terms.from), amount });
     if (terms.kind === 'once' && amount) return t('amt_once', { amount });
     const keys = { cash: 'amt_year', loan: 'amt_loan', bizloan: 'amt_bizloan', firstloan: 'amt_first_loan', pension: 'amt_pension', health: 'amt_health', accident: 'amt_accident', life: 'amt_life' };
-    if (keys[terms.kind]) return t(keys[terms.kind], { amount });
+    if (keys[terms.kind] && amount) return t(keys[terms.kind], { amount });
     return terms.kind === 'crop' ? t('amt_crop') : scheme.stub.map(pick).join(' ');
   }
 
@@ -892,7 +897,8 @@
   // A rule in words. The words and the numbers in them come from the rule data, so a card
   // cannot say one thing while rules.py decides another.
   const ruleText = check => (askOfficer(check) ? t('ask_officer')
-    : t('rule_' + (check.words || check.id), { min: check.min, max: check.max, acres: check.acres }));
+    : t('rule_' + (check.words || check.id),
+      { min: check.min, max: check.max, acres: check.acres, wife: check.wife, single: check.single }));
   const rulesIn = (result, state) => result.checks.filter(c => c.state === state).map(ruleText);
 
   // "You farm, you live in Telangana, and farm land is in your name"
@@ -955,7 +961,7 @@
         why && h('span', { class: 'ticket-why' }, why),
         met.length > 0 && h('span', { class: 'ticket-match' }, t('why_match', { why: joined(met) })),
         h('span', { class: 'ticket-foot' },
-          h('span', { class: 'ticket-meta' }, t(docsFor(scheme).length === 1 ? 'meta_one' : 'meta', { docs: docsFor(scheme).length, steps: pick(scheme.steps).length })),
+          h('span', { class: 'ticket-meta' }, t(['meta_none', 'meta_one'][papersFor(scheme).length] || 'meta', { docs: papersFor(scheme).length, steps: pick(scheme.steps).length })),
           stamp(result.status)))),
     h('div', { class: 'ticket-actions' },
       open && (target
@@ -1070,7 +1076,7 @@
   function neededPapers() {
     const counts = new Map();
     for (const result of eligibleResults()) {
-      for (const id of docsFor(schemeById(result.id))) counts.set(id, (counts.get(id) || 0) + 1);
+      for (const id of papersFor(schemeById(result.id))) counts.set(id, (counts.get(id) || 0) + 1);
     }
     return [...counts].sort((a, b) => b[1] - a[1]);
   }

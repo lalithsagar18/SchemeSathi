@@ -1,6 +1,6 @@
 # Eligibility test report
 
-Made by `npm run eval` on 28 December 2026. It is overwritten each run.
+Made by `npm run eval` on 29 December 2026. It is overwritten each run.
 
 **Verified: 0 of 100 personas.** Only verified personas count in the final numbers.
 
@@ -13,8 +13,8 @@ No persona is verified yet, so there are no final numbers.
 For finding mistakes. Do not quote them: unchecked expected lists may themselves be wrong.
 
 - Personas: 100; with exactly the expected list: 68
-- Precision: 98.0% (452 of 461 schemes shown were expected)
-- Recall: 92.4% (452 of 489 expected schemes were shown)
+- Precision: 98.1% (469 of 478 schemes shown were expected)
+- Recall: 92.7% (469 of 506 expected schemes were shown)
 
 ## Schemes most often wrong (all personas, an unverified draft)
 
@@ -78,6 +78,18 @@ For finding mistakes. Do not quote them: unchecked expected lists may themselves
 | family-benefit | 3 | 3 | 3 | 0 | 0 | 100.0% | 100.0% |
 | adip | 5 | 0 | 0 | 0 | 5 | n/a | 0.0% |
 | rvy | 9 | 0 | 0 | 0 | 9 | n/a | 0.0% |
+| tn-pension | 0 | 0 | 0 | 0 | 0 | n/a | n/a |
+| tn-magalir | 0 | 0 | 0 | 0 | 0 | n/a | n/a |
+| tn-free-bus | 2 | 2 | 2 | 0 | 0 | 100.0% | 100.0% |
+| tn-ration | 3 | 3 | 3 | 0 | 0 | 100.0% | 100.0% |
+| tn-student | 0 | 0 | 0 | 0 | 0 | n/a | n/a |
+| ka-gruha-lakshmi | 0 | 0 | 0 | 0 | 0 | n/a | n/a |
+| ka-free-bus | 4 | 4 | 4 | 0 | 0 | 100.0% | 100.0% |
+| ka-health | 8 | 8 | 8 | 0 | 0 | 100.0% | 100.0% |
+| ka-yuva-nidhi | 0 | 0 | 0 | 0 | 0 | n/a | n/a |
+| kl-pension | 0 | 0 | 0 | 0 | 0 | n/a | n/a |
+| kl-health | 0 | 0 | 0 | 0 | 0 | n/a | n/a |
+| kl-free-bus | 0 | 0 | 0 | 0 | 0 | n/a | n/a |
 
 ## Mismatches
 
