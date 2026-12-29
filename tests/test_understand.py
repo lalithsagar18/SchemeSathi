@@ -4,7 +4,8 @@ import unittest
 from collections import Counter
 
 from backend import catalog
-from backend.understand import LANGUAGES, PLACES, SPOKEN, _number_words, find_state, fold, need, understand
+from backend.understand import (LANGUAGES, PLACES, SPOKEN, _number_words, find_state, fold, need, understand,
+                                unlisted_work)
 
 STATES = catalog.load()["states"]
 
@@ -394,6 +395,102 @@ class Work(unittest.TestCase):
         self.check(None, "I am a weaver", "I am a fisherman", "I am a milkman", "I run a small kirana shop")
         self.check("artisan", "I am a coir weaver")
         self.check("student", "I am a college girl")
+
+
+class ChildrenAndRelatives(unittest.TestCase):
+    """A child's age, job or condition is not the speaker's, and naming a child takes nothing from them."""
+
+    def test_a_childs_age_is_not_the_speakers(self):
+        for sentence in (
+            "I am a widow with a 4 year old daughter I live in Kerala",
+            "My husband died last year, I have two daughters aged 4 and 7, I live in Karnataka",
+            "I have two sons aged 5 and 8", "I have two daughters who are 4 and 7 years old",
+            "I am a farmer with a 5 year old son", "I am a tailor with a 10 year old daughter",
+            "My daughter, 4 years old, needs a scheme", "I have a 3 year old", "I have two children, 12 and 15 years old",
+            "I am looking after my 70 year old mother", "I am a widow with a 30 year old son",
+            "என் மகளுக்கு 4 வயது", "என் மகனுக்கு 5 வயது", "என் மகளுக்கு 10 வயது, நான் விதவை",
+            "నేను 5 ఏళ్ల బాబు తల్లిని", "నాకు 30 ఏళ్ల కొడుకు ఉన్నాడు", "എനിക്ക് 4 വയസ്സുള്ള ഒരു മകളുണ്ട്",
+            "मेरी दो बेटियों की उम्र 4 और 7 साल है",
+        ):
+            with self.subTest(sentence=sentence):
+                self.assertNotIn("age", understand(sentence, STATES))
+
+    def test_the_speakers_own_age_is_still_read(self):
+        for sentence, age in (
+            ("I am 30 and my daughter is 4 years old", 30),
+            ("I am a 30 year old mother of two", 30),
+            ("I am a widow with a small son, age 30", 30),
+            ("I am pregnant, 24, from Hyderabad", 24),
+            ("farmer, 45, Guntur", 45),
+            ("நான் ஒரு விதவை என் மகளுக்கு 6 வயது என் வயது 32", 32),
+            ("ನಾನು ವಿಧವೆ ನನಗೆ 4 ವರ್ಷದ ಮಗಳಿದ್ದಾಳೆ ನನ್ನ ವಯಸ್ಸು 30", 30),
+            ("ഞാൻ വിധവയാണ് എനിക്ക് 4 വയസ്സുള്ള മകളുണ്ട് എനിക്ക് 30 വയസ്സ്", 30),
+            ("I am 10 years old", 10),
+        ):
+            with self.subTest(sentence=sentence):
+                self.assertEqual(understand(sentence, STATES).get("age"), age)
+
+    def test_a_widow_with_children_is_still_a_widow(self):
+        for sentence in (
+            "I am a widow with a daughter", "I am a widow with a 4 year old daughter I live in Kerala",
+            "widow with a small son, age 30", "I am a widowed mother", "I'm a widow having two kids",
+            "நான் ஒரு விதவை என் மகளுக்கு 6 வயது என் வயது 32",
+            "ನಾನು ವಿಧವೆ ನನಗೆ 4 ವರ್ಷದ ಮಗಳಿದ್ದಾಳೆ ನನ್ನ ವಯಸ್ಸು 30",
+            "ഞാൻ വിധവയാണ് എനിക്ക് 4 വയസ്സുള്ള മകളുണ്ട് എനിക്ക് 30 വയസ്സ്",
+        ):
+            with self.subTest(sentence=sentence):
+                said = understand(sentence, STATES)
+                self.assertEqual((said.get("gender"), said.get("marital")), ("woman", "widowed"))
+
+    def test_someone_elses_widowhood_disability_or_denial_is_not_taken(self):
+        for sentence, field in (
+            ("My mother is a widow with a daughter", "marital"), ("I live with my widowed mother", "marital"),
+            ("मैं विधवा बहन के साथ रहता हूं", "marital"), ("I am a widow's son", "marital"),
+            ("I am not a widow", "marital"), ("నేను వితంతువును కాదు", "marital"), ("ഞാൻ വിധവയല്ല", "marital"),
+            ("my child is disabled", "disability"), ("I have a disabled child", "disability"),
+            ("I have a son who is disabled", "disability"), ("நான் பெண் குழந்தைக்கு தந்தை", "gender"),
+        ):
+            with self.subTest(sentence=sentence):
+                self.assertNotIn(field, understand(sentence, STATES))
+
+    def test_a_child_is_still_noticed(self):
+        for sentence in ("I have two daughters aged 4 and 7", "என் மகளுக்கு 4 வயது", "എനിക്ക് 4 വയസ്സുള്ള ഒരു മകളുണ്ട്",
+                         "मेरी दो बेटियों की उम्र 4 और 7 साल है", "నా కూతురికి 4 ఏళ్ళు"):
+            with self.subTest(sentence=sentence):
+                self.assertIs(understand(sentence, STATES).get("girl_child"), True)
+
+    def test_a_married_daughter_is_not_a_girl_under_ten(self):
+        for sentence in ("Age 62, daughter married", "my daughter is getting married", "मेरी बेटी की शादी है",
+                         "నా కూతురి పెళ్లి", "என் மகளுக்கு திருமணம்"):
+            with self.subTest(sentence=sentence):
+                self.assertNotIn("girl_child", understand(sentence, STATES))
+        self.assertIs(understand("I am married with a daughter", STATES).get("girl_child"), True)
+
+    def test_not_pregnant_is_not_asking_about_maternity(self):
+        for sentence in ("I am not pregnant", "నేను గర్భిణిని కాదు"):
+            with self.subTest(sentence=sentence):
+                self.assertIs(understand(sentence, STATES).get("pregnant"), False)
+                self.assertIsNone(need(sentence))
+
+
+class UnlistedWork(unittest.TestCase):
+    """Work the app has no option for is heard, so the page can ask which option is closest."""
+
+    def test_unlisted_work_is_noticed_and_not_guessed(self):
+        for sentence in ("I am a weaver", "I am a handloom weaver from Dharmavaram", "I am a milkman",
+                         "I run a small kirana shop", "I am a fisherman", "मैं बुनकर हूं", "నేను చేనేత పని చేస్తాను"):
+            with self.subTest(sentence=sentence):
+                self.assertTrue(unlisted_work(sentence))
+                self.assertNotIn("occupation", understand(sentence, STATES))
+
+    def test_listed_work_and_other_peoples_work_are_not_unlisted(self):
+        for sentence in ("I am a farmer", "I am a tailor", "I am a coir weaver", "my father is a weaver",
+                         "I want a loan"):
+            with self.subTest(sentence=sentence):
+                self.assertFalse(unlisted_work(sentence) and "occupation" not in understand(sentence, STATES))
+
+    def test_growing_crops_is_farming(self):
+        self.assertEqual(understand("I grow rice", STATES).get("occupation"), "farmer")
 
 
 class EverydayWords(unittest.TestCase):

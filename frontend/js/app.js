@@ -232,7 +232,9 @@
     // The same question is still open after what they typed. Age is the one with no options to pick.
     // Asking for something is not an attempt to answer it.
     const unanswered = Boolean(said?.text) && !response.need && pending && app.question === pending;
-    const offList = Boolean(unanswered && pending !== 'age');
+    // Work with no option of its own, such as weaving: ask which one is closest, not "I did not catch that".
+    const unlisted = !response.need && response.unlisted === 'occupation' && app.question === 'occupation' && noted.length === 0;
+    const offList = unlisted || Boolean(unanswered && pending !== 'age');
     // Nothing in the sentence could be read: say so, rather than carry on as if it had been.
     const missed = Boolean(said?.text) && !offList && noted.length === 0 && (Boolean(unanswered) || response.understood === false);
     app.thread.push({
@@ -240,6 +242,7 @@
       noted: said?.text ? noted : [],
       need: response.need,
       offList,
+      unlisted,
       missed,
       count: eligible.length,
       added: before.eligible ? eligible.filter(e => !before.eligible.includes(e)) : [],
@@ -299,7 +302,8 @@
     app.spokenInput = spoken;
     // After "I did not catch that" the words are a fresh try. Read as the answer to the work
     // question, anything at all would be noted as "Other work".
-    const fresh = app.question === 'occupation' && app.thread.findLast(m => m.who === 'sathi')?.missed;
+    const last = app.thread.findLast(m => m.who === 'sathi');
+    const fresh = app.question === 'occupation' && Boolean(last?.missed || last?.unlisted);
     const pending = fresh ? null : app.question;
     turn({ who: 'you', text: clean }, () => SS.api.ask({ text: clean, profile: app.profile, pending, skipped: app.skipped }));
   }

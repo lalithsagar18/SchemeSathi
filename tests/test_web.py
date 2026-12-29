@@ -77,6 +77,12 @@ class Api(unittest.TestCase):
                 self.assertEqual(data["understood"], understood)
                 self.assertNotIn("need", data)
 
+    def test_work_with_no_option_of_its_own_is_heard_and_not_guessed(self):
+        _, _, data = call("POST", "/api/ask", {"text": "I am a weaver"})
+        self.assertEqual((data.get("unlisted"), data["question"], data["profile"]), ("occupation", "occupation", {}))
+        _, _, data = call("POST", "/api/ask", {"text": "I am a tailor"})
+        self.assertNotIn("unlisted", data)
+
     def test_asking_for_something_is_understood_and_is_not_an_answer(self):
         data = call("POST", "/api/ask", {"text": "how do I get a ration card", "profile": {}, "pending": "occupation",
                                          "skipped": []})[2]

@@ -2,7 +2,7 @@
 
     GET  /api/health    is the server up, and how does it read sentences
     GET  /api/schemes   schemes, documents and states, in all six languages
-    POST /api/ask       {text, profile, pending, skipped} -> {profile, results, question, need?}
+    POST /api/ask       {text, profile, pending, skipped} -> {profile, results, question, need?, unlisted?}
     POST /api/match     {profile, skipped}                -> {profile, results, question}
 
 One address may call /api/ask and /api/match 120 times a minute in all, then gets 429.
@@ -21,7 +21,7 @@ from pathlib import Path
 
 from . import ai, catalog
 from .rules import FIELDS, clean, evaluate
-from .understand import need, understand
+from .understand import need, understand, unlisted_work
 
 MAX_BODY = 8 * 1024
 MAX_TEXT = 1000
@@ -164,6 +164,8 @@ def _ask(body):
     if wanted:  # "I need a loan": the page shows those schemes first
         response["need"] = wanted
     response["understood"] = bool(found) or bool(wanted)  # so the page can say when the words told it nothing
+    if "occupation" not in found and unlisted_work(text):
+        response["unlisted"] = "occupation"  # heard, but none of the options fits it
     return response
 
 

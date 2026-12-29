@@ -268,6 +268,7 @@ FARM_LABOUR = _words(
 )
 FARMER = _words(
     r"farmer|farming|\bfarm\b|agricultur|cultivat|\bcrops?\b|kisan|kheti|rythu|raithu|raitu"
+    r"|\bgrow(?:s|ing)? (?:rice|paddy|wheat|cotton|maize|sugarcane|chill?i(?:es|s)?|groundnuts?|turmeric|pulses|millets?|vegetables)\b"
     r"|किसान|खेती|रैतु|फसल|उगाता|उगाती|उगाते|రైతు|వ్యవసాయ|సేద్యం|పొలం"
     rf"|{_KN}(?:ರೈತ|ಕೃಷಿ|ಬೇಸಾಯ|ವ್ಯವಸಾಯ|ಒಕ್ಕಲು|ಹೊಲ(?![\u0cbc-\u0ccd])|ತೋಟ(?![\u0cbc-\u0ccd]))"  # not ಹೊಲಿಗೆ, stitching
     rf"|{_TA}(?:விவசாய|உழவ|வேளாண்|கிசான்|பயிர்|வயலில்|வயல்)"
@@ -310,6 +311,18 @@ VENDOR = _words(
     r"|\b(?:sabzi|sabji|sabziyan|phal|phool|machh?li) (?:bech|ka thela|ki (?:thadi|rehdi))|\brehdi\b|\bferi ?wal"
     r"|\b(?:koo?ra ?gayalu?|pandlu|poolu) amm|\bkaa?ikari (?:vikk|vitt|virk|viy?aa?par|kadai)|\bthallu ?vandi\b"
     r"|\btarakari (?:mar|vyapara)|\bpachakkari (?:vil|vitt|kachavada|kada)|\bthattukada\b"
+)
+
+# Work that none of the four options names, or might or might not fit. It is never guessed.
+UNLISTED_WORK = _words(
+    r"\b(?:weaver|weaving|handloom|fisher(?:man|men|woman)?|fishing|milk ?(?:man|woman|seller)|dairy|shop ?keeper|kirana)\b"
+    r"|\b(?:run|runs|running|own|owns|have|has) (?:a |an |my )?(?:small |own )?(?:\S+ )?(?:shop|store|business)\b"
+    rf"|{_HI}(?:बुनकर|मछुआर|दूधवाल|किराना|दुकानदार|दुकान चला)"
+    rf"|{_TE}(?:నేత (?:పని|కార)|చేనేత|మత్స్యకార|కిరాణ|పాల వ్యాపార|దుకాణం (?:ఉంది|నడుపు))"
+    rf"|{_KN}(?:ನೇಕಾರ|ಮೀನುಗಾರ|ಕಿರಾಣಿ|ಹಾಲು ವ್ಯಾಪಾರ|ಅಂಗಡಿ (?:ಇದೆ|ನಡೆಸ))"
+    rf"|{_TA}(?:நெசவ|மீனவ|பால்கார|மளிகை|கடை (?:வைத்த|நடத்த))"
+    rf"|{_ML}(?:നെയ്ത്ത|മത്സ്യത്തൊഴിലാളി|പാൽക്കാര|പലചരക്ക|കട (?:നടത്ത|ഉണ്ട്))"
+    r"|\b(?:bunkar|machhuar|doodhwal|dukaandaar|dukandar)"
 )
 
 # Named work that is none of the four. A teacher or nurse counts only as "I am", because people
@@ -375,6 +388,40 @@ _DURATION_BEFORE = _words(
     r"\b(?:for|since|last|past)\s+(?:the\s+(?:last|past)\s+)?(?:(?:about|around|over|nearly|almost|more than)\s+)?$"
     r"|\bpichh?le\s+$"
 )
+# The speaker giving their own age. "I am a 30 year old" and "my age is 30" are about nobody else.
+_I_AM_AGE = _words(
+    r"(?:(?<![a-z])(?:i am|i'm|im)(?: (?:a|an|aged))?|\b(?:main|mai)"
+    rf"|{_HI}मैं|{_TE}నేను|{_KN}ನಾನು|{_TA}நான்|{_ML}ഞാൻ)"
+    r"[\s,:]{0,3}(?:(?:एक|ఒక|ಒಬ್ಬ|ஒரு|ഒരു) )?$"
+)
+_MY_AGE = _words(
+    r"(?:\b(?:my|meri) (?:age|umar|umr|umra)(?: is| hai)?"
+    rf"|{_HI}मेरी (?:उम्र|आयु|उमर)(?: है)?|{_TE}నా (?:వయసు|వయస్సు)|{_KN}ನನ್ನ (?:ವಯಸ್ಸು|ವಯಸು)"
+    rf"|{_TA}என் (?:வயது|வயசு)|{_ML}എന്റെ (?:പ്രായം|വയസ്സ്))[\s,:]{{0,3}}$"
+)
+# "నాకు 40", "to me, 40 years": their own age too, unless a child is named next ("నాకు 30 ఏళ్ల కొడుకు").
+_TO_ME_AGE = _words(
+    rf"(?:\b(?:naaku|nanage|enakku|enikku)|{_TE}నాకు|{_KN}ನನಗೆ|{_TA}எனக்கு|{_ML}എനിക്ക്)[\s,:]{{0,3}}$"
+)
+# "4 year old daughter", "4 साल की बेटी": the figure describes whoever is named next.
+_UNIT_NEXT = (
+    r"\s*-?\s*(?:years?|yrs?|साल|वर्ष|बरस|సంవత్సరాల|సంవత్సరం|ఏళ్ల|ఏళ్ళ|ఏండ్ల|ವರ್ಷದ|ವರ್ಷ|வயது|வயசு|വയസ്സ|വയസ)"
+    r"[^\s.,;!?]*"
+    r"(?:[\s-]+(?:old|old's|का|की|के|గల|వయసు|వయస్సు|வயதுள்ள|வயதான|പ്രായമുള്ള|small|little|young|school[- ]going"
+    r"|छोटी|छोटा|చిన్న|ಚಿಕ್ಕ|சிறிய|ചെറിയ|एक|ఒక|ಒಬ್ಬ|ஒரு|ഒരു))*[\s-]+"
+)
+_CHILD_NEXT = _words(
+    _UNIT_NEXT + r"(?:son|daughter|child|kid|baby|grand[a-z]+|बेटा|बेटे|बेटी|बेटि|बच्च"
+    r"|బాబు|పాప(?!ం)|కూతు|కొడుకు|బిడ్డ|కుమార|పిల్ల"
+    r"|ಮಗ(?!\u0ccd)|ಮಕ್ಕಳ|ಪಾಪು|மகன|மகள(?!ிர்)|குழந்தை|பாப்பா|பிள்ளை|മകൻ|മകൾ|മകന|മകള|കുട്ടി|കുഞ്ഞ|മോൻ|മോൾ)"
+)
+_ADULT_NEXT = _words(
+    _UNIT_NEXT + r"(?:mother|father|mom|mum|dad|wife|husband|parents?|माँ|मां|माता|पिता|पापा|पत्नी|पति"
+    r"|అమ్మ|నాన్న|తల్లి|తండ్రి|భార్య|భర్త|ತಾಯಿ|ತಂದೆ|ಅಮ್ಮ|ಅಪ್ಪ|ಹೆಂಡತಿ|ಗಂಡ|அம்மா|அப்பா|தாய்|தந்தை|மனைவி|கணவ"
+    r"|അമ്മ|അച്ഛ|ഭാര്യ|ഭർത്താ)"
+)
+# "farmer, 45, Guntur": two figures on their own after a comma.
+_AGE_BARE = _words(r"(?<!\d)[,;]\s*(\d\d)\s*(?=$|;|,(?!\d)|\.(?!\d))")
 _DURATION_AFTER = _words(
     r"\s*(?:of\s+)?(?:experience|farming|ago|back|since)\b"
     r"|[\u0900-\u097f]*\s*(?:से|पहले|तक|बाद|पुराना|पुरानी|पुराने|हो (?:गए|गये|गया|चुके|चुका)|का अनुभव|के अनुभव)"
@@ -443,6 +490,7 @@ BPL = _words(
 )
 NEGATION = _words(
     r"\b(?:no|not|don'?t|didn'?t|never|nahi|nahin|nhi|ledu|illa|illai|kaadu)\b|नहीं|లేదు|కట్టను|కట్టలేదు|కట్టము|కట్టం"
+    r"|కాదు|కాను(?![\u0c00-\u0c7f])|அல்ல(?![\u0b80-\u0bff])|യല്ല(?![\u0d00-\u0d7f])"
     r"|ಇಲ್ಲ(?![\u0cbf-\u0ccd])|ಿಲ್ಲ(?![\u0cbf-\u0ccd])|ಟ್ಟಲ್ಲ|ಅಲ್ಲ(?![\u0c80-\u0cff])"
     r"|இல்லை|ில்லை|இல்ல(?![\u0b80-\u0bff])|ில்ல(?![\u0b80-\u0bff])|கட்டல(?![\u0b80-\u0bff])|மாட்டே|கிடையாது"
     r"|ഇല്ല(?!ം)|(?<!ജ)ില്ല(?!േജ|റ|്)|അല്ല(?!െങ്കിൽ)"  # not ജില്ല, വില്ലേജ്, ചില്ലറ or ബില്ല്
@@ -474,12 +522,12 @@ _CLAUSE = _words(
 # "My mother is a widow" says nothing about the speaker.
 RELATIVE = _words(
     r"(?<!house )(?<!house-)"  # "house wife" is the speaker's own work
-    r"\b(?:mother|mom|mum|mummy|father|dad|daddy|wife|husband|son|daughter|brother|sister|grand[a-z]*"
-    r"|aunt|uncle|friend|neighbou?r)(?:'s)?\b"
-    rf"|{_HI}(?:मां|माँ|माता|पिता|पापा|पत्नी|बीवी|पति|बेटा|बेटे|बेटी|भाई|बहन|दादा|दादी|नाना|नानी|दोस्त|पडोसी)"
-    rf"|{_TE}(?:అమ్మ(?![\u0c3e-\u0c4d])|తల్లి|నాన్న|తండ్రి|భార్య|భర్త|కొడుకు|కూతురు|కుమారు|కుమార్తె|అన్నయ్య|తమ్ముడ|అక్క(?!డ)|చెల్లి|స్నేహిత)"
+    r"\b(?:mothers?|mom|mum|mummy|fathers?|dad|daddy|wife|wives|husbands?|sons?|daughters?|brothers?|sisters?|grand[a-z]*"
+    r"|aunts?|uncles?|friends?|neighbou?rs?)(?:'s)?\b"
+    rf"|{_HI}(?:मां|माँ|माता|पिता|पापा|पत्नी|बीवी|पति|बेटा|बेटे|बेटी|बेटि|भाई|बहन|दादा|दादी|नाना|नानी|दोस्त|पडोसी)"
+    rf"|{_TE}(?:అమ్మ(?![\u0c3e-\u0c4d])|తల్లి|నాన్న|తండ్రి|భార్య|భర్త|కొడుకు|కూతు|కుమారు|కుమార్తె|అన్నయ్య|తమ్ముడ|అక్క(?!డ)|చెల్లి|స్నేహిత)"
     rf"|{_KN}(?:ಅಮ್ಮ(?![\u0cbe-\u0ccd])|ತಾಯಿ|ಅಪ್ಪ(?![\u0cbe-\u0ccd])|ತಂದೆ|ಹೆಂಡತಿ|ಪತ್ನಿ|ಗಂಡ(?![\u0cb8])|ಪತಿ|ಮಗ(?![\u0c80-\u0cff])|ಮಗನ|ಮಗಳ|ಅಣ್ಣ|ಅಕ್ಕ(?![\u0cbf\u0caa\u0cb8])|ತಂಗಿ|ಸ್ನೇಹಿತ)"
-    rf"|{_TA}(?:அம்மா|தாய்|அப்பா|தந்தை|மனைவி|கணவ|மகன்|மகள்|பையன்|அண்ண|தம்பி|அக்கா|தங்கை|நண்ப)"
+    rf"|{_TA}(?:அம்மா|தாய்|அப்பா|தந்தை|மனைவி|கணவ|மகன|மகள(?!ிர்)|பையன|அண்ண|தம்பி|அக்கா|தங்கை|நண்ப)"
     rf"|{_ML}(?:അമ്മ(?![\u0d3e-\u0d4c])|അച്ഛ|ഉമ്മ|ഭാര്യ|ഭർത്താ|മകൻ|മകൾ|മകന|മകള|സഹോദര|ചേട്ട|ചേച്ചി|അനിയ|സുഹൃത്ത)"
     r"|\b(?:mere|meri|mera|hamare|hamari|maa|naa|en|enga|ennoda|nanna|ente) (?:pati|pita|papa|mata|maa|patni"
     r"|biwi|beta|bete|beti|bhai|behen|bahen|didi|dada|dadi|nana|nani|bharta|bharya|aayana|ayana|amma|nanna"
@@ -544,6 +592,27 @@ OF_A_FARMER = _words(
 )
 # A baby is never past ten, so a larger number beside one is the mother's or father's own age.
 BABY = _words(r"\b(?:baby|babies|newborn|toddler|infant)\b")
+# "a widow with a 4 year old daughter": naming a child one has does not make the sentence the child's.
+_CHILDREN = (
+    r"(?:[\s-]+(?:a|an|one|two|three|four|five|my|our|small|little|young|school[- ]going|\d{1,2}|years?|yrs?|old))*"
+    r"[\s-]+(?:sons?|daughters?|child(?:ren)?|kids?|baby|babies)\b(?!\s*,?\s*(?:who|that|which))"
+)
+_WITH_CHILD = _words(r"\b(?:with|having)" + _CHILDREN)
+_HAS_CHILD = _words(r"\b(?:have|has|got|having)" + _CHILDREN)
+# What is said straight after "I am" is the speaker's, whoever else the same breath names.
+_I_AM = _words(
+    r"(?:(?<![a-z])(?:i am|i'm|im)(?: (?:a|an|also|now))?(?: (?:poor|young|old|married))?"
+    rf"|{_HI}मैं(?: एक)?|{_TE}నేను(?: ఒక)?|{_KN}ನಾನು(?: ಒಬ್ಬ(?:ಳು)?)?|{_TA}நான்(?: ஒரு)?|{_ML}ഞാൻ(?: ഒരു)?) $"
+)
+# In these languages the "not" comes after: "विधवा नहीं", "వితంతువును కాదు", "വിധവയല്ല".
+_DENIED_NEXT = _words(
+    r"[^\s.,;!?]*\s*(?:नहीं|లేదు|కాద|కాను|ಅಲ್ಲ(?![\u0cbf-\u0ccd])|ಇಲ್ಲ(?![\u0cbf-\u0ccd])|அல்ல(?![\u0b80-\u0bff])"
+    r"|இல்ல|അല്ല|ഇല്ല(?!ം)|(?:nahi|nahin|nhi|ledu|illa|illai|kaadu|alla)\b)"
+    r"|[^\s.,;!?]*?(?:యల్ల|ಯಲ್ಲ|യല്ല)(?![\u0c00-\u0d7f])"
+)
+# The word after, when it shows the first one described somebody else: "நான் பெண் குழந்தைக்கு தந்தை".
+_NEXT_WORD = _words(r"[^\s.,;!?]*\s+([^\s.,;!?]+)")
+_OWN_ROLES = ("mother", "father", "mom", "mum", "dad", "wife", "husband")
 # The speaker speaking of themself, so that an age in the same breath as a relative is theirs.
 _SELF = _words(
     r"\bi(?: am|'m)\b|\bim\b|\bmy age\b|मैं|मेरी (?:उम्र|आयु)|నేను|నా వయ|ನಾನು|ನನ್ನ ವಯ|நான்|என் வய|ഞാൻ|എന്റെ പ്രായ"
@@ -579,6 +648,7 @@ WOMAN = _words(
 )
 MAN = _words(
     r"\bi(?: am|'m) (?:a )?(?:man|boy|gentleman)\b|\bmale\b|\bgents\b(?=\s*(?:[.,!?]|$))"
+    r"|\b(?:main|mai) (?:ek )?(?:aadmi|admi|mard|ladka) (?:hoon|hu|hun)\b"
     rf"|{_HI}(?:पुरुष|मैं (?:एक )?आदमी)"
     rf"|{_TE}(?:పురుషు|మగవా|మగ మనిషి|మగాడి)"
     rf"|{_KN}(?:ಪುರುಷ|ಗಂಡಸ)"
@@ -592,7 +662,7 @@ IS_WOMAN = _words(
     r"|(?:^|[.!?]\s*)(?:woman|female),\s*\d\d\b"
     rf"|{_HI}(?!(?:नाती|भर्ती|गुजराती|देहाती) )\S*(?:ती|रही|गई|गयी|चुकी|आई|हुई|वाली|की|बेटी|बहू|पत्नी|विधवा|बेवा|मां|दादी|नानी) हूं(?![\u0900-\u097f])"
     rf"|{_TE}(?:నేనైతే|నేను|చదువుతున్న|చదువుకుంటున్న) (?:ఒక )?(?:అమ్మాయిని|ఆడపిల్లని|ఆడపిల్లను|ఆడదాన్ని)"
-    rf"|{_TE}నేను (?!మా |నా )(?:\S+ )?తల్లిని"
+    rf"|{_TE}నేను (?!మా |నా )(?:\S+ ){{0,4}}?తల్లిని"
 )
 IS_MAN = _words(
     r"\bi(?: am|'m) (?:her|his|their|the|a) (?:single )?(?:dad|daddy|father|husband)\b"
@@ -600,7 +670,7 @@ IS_MAN = _words(
     # माता (mother), नेता (leader), मतदाता (voter) and the like end like a man's verb and are not one.
     rf"|{_HI}(?!(?:माता|दाता|अन्नदाता|मतदाता|नेता|विजेता|श्रोता|उपभोक्ता|वक्ता) )\S*(?:ता|रहा|गया|चुका|आया|हुआ|वाला|का|बेटा|पति|विधुर|बाप|दादा|नाना) हूं(?![\u0900-\u097f])"
     rf"|{_TE}(?:నేనైతే|నేను|చదువుతున్న|చదువుకుంటున్న) (?:ఒక )?(?:అబ్బాయిని|మగపిల్లాడిని|మగాడిని|వాడిని)"
-    rf"|{_TE}నేను (?!మా |నా )(?:\S+ )?తండ్రిని"
+    rf"|{_TE}నేను (?!మా |నా )(?:\S+ ){{0,4}}?తండ్రిని"
 )
 # Someone who speaks of their wife or husband is taken to be the other one.
 HAS_WIFE = _words(
@@ -696,12 +766,19 @@ PREGNANT = _words(
 )
 GIRL_CHILD = _words(
     r"\b(?:daughters?|girl child|baby girl|little girl)\b"
-    r"|बेटी|बेटियाँ|बच्ची"
-    r"|కూతురు|కూతుళ్లు|కుమార్తె|ఆడపిల్ల|ఆడబిడ్డ"
+    r"|बेटी|बेटि|बच्ची"
+    r"|కూతురు|కూతురి|కూతుళ్లు|కూతుళ్ళు|కుమార్తె|ఆడపిల్ల|ఆడబిడ్డ"
     r"|ಮಗಳು|ಮಗಳಿ|ಹೆಣ್ಣು ಮಗು"
-    r"|மகள்|பெண் குழந்தை"
-    r"|മകൾ|പെൺകുഞ്ഞ്"
+    r"|மகள(?!ிர்)|பெண் குழந்தை"
+    r"|മകൾ|മകള|പെൺകുഞ്ഞ്"
     r"|\b(?:beti|bitiya|k(?:oo|u)thuru)\b|\b(?:en|enga|nanna|ente) (?:magal|magalu|makal)\b"
+)
+# A daughter who is married, or about to be, is no girl under ten.
+DAUGHTER_WED = _words(
+    r"\bmarried daughters?\b|\b(?:marriage|wedding) of (?:my|our) daughters?\b"
+    r"|\bdaughters?(?:'s)?(?: (?:is|are|was|were|has|have|got|gets|getting|already))* (?:married|marriage|wedding)\b"
+    r"|(?:बेटी|बेटियों) की (?:शादी|विवाह)|(?:शादीशुदा|विवाहित) बेटी"
+    r"|కూతు\S* (?:పెళ్ల|పెళ్ళ|వివాహ)|ಮಗಳ\S* (?:ಮದುವೆ|ವಿವಾಹ)|மகள\S* (?:திருமண|கல்யாண)|(?:മകൾ|മകള)\S* (?:വിവാഹ|കല്യാണ)"
 )
 LOST_EARNER = _words(
     r"\b(?:lost (?:my|our) (?:father|breadwinner|earning member)"
@@ -877,13 +954,26 @@ _AND_BEFORE = _words(r"\d+(?: ?(?:years?|साल|ఏళ్లు))? ?(?:\band\
 
 def _relatives_age(text, at):
     """Whether the age at `at` is a relative's ("a 4 year old daughter"), not the speaker's."""
-    young = int(re.match(r"\d+", text[at:])[0]) <= 10
+    figure = re.match(r"\d+", text[at:])[0]
+    age, rest = int(figure), text[at + len(figure):]
+    mine = bool(_I_AM_AGE.search(text, 0, at) or _MY_AGE.search(text, 0, at))
+    if _CHILD_NEXT.match(rest) and (age <= 17 or not mine):
+        return True
+    if _ADULT_NEXT.match(rest) and not mine:
+        return True
+    if mine or _TO_ME_AGE.search(text, 0, at):
+        return False
+    if age <= 12:  # a child's age, unless the speaker says it of themself
+        return True
+    young = age <= 10
 
     def someone_else(part):
         return bool(RELATIVE.search(part) or OTHER_PEOPLE.search(part) or (young and BABY.search(part)))
 
     gaps = list(_CLAUSE.finditer(text))
     listed = _AND_BEFORE.search(text, 0, at)
+    if listed and _relatives_age(text, listed.start()):  # "my children, 12 and 15"
+        return True
     first = listed.start() if listed else at
     start = max((gap.end() for gap in gaps if gap.end() <= first), default=0)
     end = min((gap.start() for gap in gaps if gap.start() >= at), default=len(text))
@@ -908,6 +998,10 @@ def _age(text):
         before = _SENTENCE.split(text[:match.start()])[-1]
         if not (RELATIVE.search(before) or OTHER_PEOPLE.search(before)):
             return int(match[1] or match[2])
+    if not (RELATIVE.search(text) or OTHER_PEOPLE.search(text)):
+        for match in _AGE_BARE.finditer(text):
+            if int(match[1]) >= 18:
+                return int(match[1])
     return None
 
 
@@ -1010,11 +1104,25 @@ def _short_reply(text, pending, found):
 def _own_clause(text, pattern):
     """A part of the sentence that mentions something about the speaker, not about a relative."""
     return next((clause for clause in _CLAUSE.split(text)
-                 if pattern.search(clause) and not RELATIVE.search(clause)), None)
+                 if pattern.search(clause) and not RELATIVE.search(_WITH_CHILD.sub(" ", clause))), None)
+
+
+def _own_statement(text, pattern):
+    """Whether this follows "I am" directly: "I am a widow with a daughter"."""
+    for match in pattern.finditer(text):
+        if not _I_AM.search(text, 0, match.start()) or text.startswith("'s", match.end()):
+            continue
+        after = _NEXT_WORD.match(text, match.end())
+        other = after and after[1] not in _OWN_ROLES and (RELATIVE.match(after[1]) or OTHER_PEOPLE.match(after[1]))
+        if not other and not _DENIED_NEXT.match(text, match.end()):
+            return True
+    return False
 
 
 def _says(text, pattern):
     """Whether the speaker says this of themself, without denying it or being unsure."""
+    if _own_statement(text, pattern):
+        return True
     clause = _own_clause(text, pattern)
     if not clause or UNSURE.search(clause):
         return False
@@ -1023,11 +1131,13 @@ def _says(text, pattern):
 
 def _someone_else(clause):
     """A clause about another person and not the speaker: "my kid is a student", "మా ఆవిడ గర్భిణి"."""
-    return bool(clause and OTHER_PEOPLE.search(clause) and not _SELF.search(clause))
+    return bool(clause and OTHER_PEOPLE.search(_WITH_CHILD.sub(" ", clause)) and not _SELF.search(clause))
 
 
 def _speaker_says(text, pattern):
     """_says, also leaving out what is said of a child, a spouse known by another word, and so on."""
+    if _own_statement(text, pattern):
+        return True
     return _says(text, pattern) and not _someone_else(_own_clause(text, pattern))
 
 
@@ -1038,7 +1148,8 @@ def _listed_after_have(text):
         for index in range(1, len(clauses)):
             if LISTED_GAS.search(clauses[index]):
                 first = " ".join(clauses[:index])
-                return bool(HAVE.search(first)) and not (NEGATION.search(first) or RELATIVE.search(first))
+                others = RELATIVE.search(_HAS_CHILD.sub(" ", first))  # "two sons and a gas connection"
+                return bool(HAVE.search(first)) and not (NEGATION.search(first) or others)
     return False
 
 
@@ -1071,7 +1182,9 @@ def _personal(text, age):
         found["marital"] = "single"
 
     clause = _own_clause(text, DISABLED)
-    if clause and not UNSURE.search(clause):
+    if _own_statement(text, DISABLED):
+        found["disability"] = True
+    elif clause and not UNSURE.search(clause) and not _someone_else(clause):  # not "my child is disabled"
         found["disability"] = not NEGATION.search(DISABLED.sub(" ", clause))
 
     clause = _clause_about(text, GAS)
@@ -1093,7 +1206,7 @@ def _personal(text, age):
             ages.remove(age)
         if NEGATION.search(clause):
             found["girl_child"] = False
-        elif not ages or min(ages) < 10:
+        elif min(ages) < 10 if ages else not DAUGHTER_WED.search(clause):
             found["girl_child"] = True
 
     clause = _clause_about(text, LOST_EARNER)
@@ -1154,8 +1267,16 @@ def need(sentence):
     if _NOT_ASKING.search(text):
         return None
     asking = bool(_ASKING.search(text)) or len(text.split()) <= 2
+    said = _own_clause(text, PREGNANT)
+    not_pregnant = bool(said and NEGATION.search(said))
     return next((name for name, by_itself, when_asked in NEEDS
-                 if (by_itself and by_itself.search(text)) or (asking and when_asked and when_asked.search(text))), None)
+                 if not (name == "maternity" and not_pregnant)
+                 and ((by_itself and by_itself.search(text)) or (asking and when_asked and when_asked.search(text)))), None)
+
+
+def unlisted_work(sentence):
+    """Whether the sentence names work that none of the options covers."""
+    return bool(_speaker_says(fold(sentence), UNLISTED_WORK))
 
 
 def _without_their_job(match):
