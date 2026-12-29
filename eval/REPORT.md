@@ -124,7 +124,7 @@ Uttar Pradesh man of 33 who calls himself a farmer but has no land, owned or ren
 
 Andhra Pradesh unmarried woman, 32, farm labourer in a village, BPL card, no land
 
-- Missed **ap-ntr-bharosa**: needs one more check: confirm_pension
+- Missed **ap-ntr-bharosa**: needs one more check: pension_ap, confirm_pension
 
 ### p031 (not verified)
 

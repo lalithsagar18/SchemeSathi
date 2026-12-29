@@ -311,6 +311,30 @@ class StateSchemes(unittest.TestCase):
         self.assertIn("ts-food-card", found["check"])
         self.assertNotEqual(response["question"], "bpl")
 
+    def test_no_bpl_card_is_not_a_no_for_the_national_pensions(self):
+        widow = {"state": "TS", "occupation": "other", "gender": "woman", "marital": "widowed", "age": 65, "bpl": False}
+        self.assertLessEqual({"old-age-pension", "widow-pension"}, statuses(widow)[0]["check"])
+
+    def test_a_young_single_woman_is_not_told_she_meets_the_pension_age(self):
+        def pension_rule(state, age, marital="single"):
+            profile = {"state": state, "age": age, "gender": "woman", "marital": marital, "disability": False,
+                       "bpl": True, "occupation": "student"}
+            result = next(r for r in statuses(profile)[1]["results"]
+                          if r["id"] == ("ts-cheyutha" if state == "TS" else "ap-ntr-bharosa"))
+            return next(c["state"] for c in result["checks"] if c["id"] == "pension_" + state.lower())
+
+        for state, age, expected in (("TS", 20, "unknown"), ("TS", 35, "unknown"), ("TS", 36, "pass"),
+                                     ("AP", 29, "fail"), ("AP", 32, "unknown"), ("AP", 36, "pass")):
+            with self.subTest(state=state, age=age):
+                self.assertEqual(pension_rule(state, age), expected)
+        self.assertEqual(pension_rule("TS", 20, "widowed"), "pass")
+
+    def test_mudra_leaves_farmers_and_other_work_to_the_bank(self):
+        for occupation in ("farmer", "other"):
+            with self.subTest(occupation=occupation):
+                self.assertIn("mudra", statuses({"occupation": occupation, "age": 35})[0]["check"])
+        self.assertIn("mudra", statuses({"occupation": "student", "age": 20})[0]["not"])
+
 
 class SchemeData(unittest.TestCase):
     def test_every_scheme_is_complete(self):

@@ -48,6 +48,9 @@ PMMVY_AGES = (19, 54)
 PENSION_TS_AGE, PENSION_AP_AGE, PM_JAY_AGE = 57, 60, 70
 PENSION_TN_AGE, PENSION_KL_AGE = 60, 60
 DESERTED_TN_AGE, UNMARRIED_AGE = 30, 50
+# Telangana and Andhra Pradesh: up to this age a single woman may or may not qualify, by whether she
+# was married (and, if never, by village or town). Above it every kind of single woman does.
+SINGLE_SURE_AGE = 35
 
 
 def _limits(low, high):
@@ -89,22 +92,37 @@ def _office_checks(_profile):
     return "unknown", None
 
 
+def _business(profile):
+    """Mudra lends to any non-farm business and to farm-linked work such as dairy or poultry.
+    A vendor or an artisan has one. A farmer or "other work" may, so the bank checks."""
+    occupation = profile.get("occupation")
+    if occupation in ("vendor", "artisan"):
+        return "pass", None
+    if occupation is None:
+        return "unknown", "occupation"
+    return ("unknown" if occupation in ("farmer", "other") else "fail"), None
+
+
 def _pension_ts(profile):
-    """Cheyutha: from 57, with a disability, or a widow or single woman from 18."""
+    """Cheyutha: from 57, with a disability, a widow from 18, or a single woman: separated for a year
+    from 18, never married above 30 in a village or 35 in a town. The app does not ask which."""
     age, gender, marital = (profile.get(field) for field in ("age", "gender", "marital"))
     if profile.get("disability") is True or (age is not None and age >= PENSION_TS_AGE):
         return "pass", None
     alone = gender in (None, "woman") and marital in (None, "widowed", "single") and (age is None or age >= 18)
-    if alone and None not in (age, gender, marital):
+    known = alone and None not in (age, gender, marital)
+    if known and (marital == "widowed" or age > SINGLE_SURE_AGE):
         return "pass", None
     missing = _first_missing(profile, "age", *(("gender", "marital") if alone else ()), "disability")
     # Weavers and toddy tappers qualify above 50: the office has to check the work.
     trade = age is not None and age > 50 and profile.get("occupation") in (None, "artisan", "other")
-    return ("unknown", missing) if missing or trade else ("fail", None)
+    # A single woman of 18 to 35 may or may not: "known" here means she is one.
+    return ("unknown", missing) if missing or trade or known else ("fail", None)
 
 
 def _pension_ap(profile):
-    """NTR Bharosa: from 60, with a disability, a widow, a single woman or transgender."""
+    """NTR Bharosa: from 60, with a disability, a widow, transgender, or a single woman: separated for
+    a year and over 35, never married from 30 in a village or 35 in a town."""
     age, gender, marital = (profile.get(field) for field in ("age", "gender", "marital"))
     if profile.get("disability") is True or (age is not None and age >= PENSION_AP_AGE):
         return "pass", None
@@ -113,12 +131,14 @@ def _pension_ap(profile):
     woman = gender in (None, "woman")
     widow = woman and marital in (None, "widowed") and (age is None or age >= 18)
     single = woman and marital in (None, "single") and (age is None or age >= 30)
-    if (widow or single) and None not in (age, gender, marital):
+    known = (widow or single) and None not in (age, gender, marital)
+    if known and (widow or age > SINGLE_SURE_AGE):
         return "pass", None
     missing = _first_missing(profile, "age", "gender", *(("marital",) if widow or single else ()), "disability")
     # Weavers, fishermen, tappers and cobblers have their own ages, all above 40.
     trade = age is not None and age > 40 and profile.get("occupation") in (None, "artisan", "other")
-    return ("unknown", missing) if missing or trade else ("fail", None)
+    # A single woman of 30 to 35 may or may not.
+    return ("unknown", missing) if missing or trade or known else ("fail", None)
 
 
 def _pension_tn(profile):
@@ -216,7 +236,7 @@ RULES = {
     "farmer": ("occupation", lambda p: p["occupation"] == "farmer"),
     "vendor": ("occupation", lambda p: p["occupation"] == "vendor"),
     "artisan": ("occupation", lambda p: p["occupation"] == "artisan"),
-    "business": ("occupation", lambda p: p["occupation"] in ("vendor", "artisan")),
+    "business": (None, _business),
     "student": ("occupation", lambda p: p["occupation"] == "student"),
     "owns_land": (None, _owns_land),
     "land_or_officer": (None, _land_or_office),
