@@ -761,7 +761,9 @@ body[data-view="results"] #dock-mic { view-transition-name: sun; }
 .group h2 { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 1.4rem; font-weight: 800; }
 .group-eligible, .group-also { --group: var(--leaf-text); }
 .group-check { --group: var(--violet-text); }
+.group-need { --group: var(--link); }
 .group-not { --group: var(--grey); }
+.show-more { margin-top: 14px; }
 .group h2 { color: var(--group); }
 .count {
   display: inline-grid;

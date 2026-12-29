@@ -25,10 +25,11 @@ The GIF is from an earlier version, recorded with a stand-in microphone that "he
 - Reads the six languages in their own letters, and common words typed in English letters
   ("mere pati guzar gaye", "naan oru vivasayi"). When it can read nothing, it says so.
 - Asks only what could change the answer. Every question can be skipped.
+- When you ask for something ("I need a loan", "पेंशन चाहिए"), lists those schemes first.
 - Sorts schemes into likely eligible, needs one more check and not eligible, with a "Why you match" line on
-  each likely one.
+  each likely one. A long "one more check" list opens with the three nearest to you.
 - Adds up the yearly cash in a "benefit passbook", counting only the largest pension. Yearly money still
-  waiting on a check is listed under the total, not added to it.
+  waiting on an answer or a check is listed under the total, not added to it.
 - Lists the papers to carry, and shows an Apply button where the government has an online or printable form.
 - Shows when each scheme's official source was last read (or says it was not), links it, and has a
   "Report wrong info" link.
@@ -228,7 +229,7 @@ To run these again (needs Node for `npm`): `npm run eval` writes [eval/REPORT.md
 |---|---|---|
 | `GET /api/health` | | `{ ok, understanding: "rules" or "claude", schemes, checked_on }` |
 | `GET /api/schemes` | | Schemes, documents and states in six languages |
-| `POST /api/ask` | `{ text, profile, pending, skipped }` | `{ profile, results, question, understood_by, understood }` |
+| `POST /api/ask` | `{ text, profile, pending, skipped }` | `{ profile, results, question, understood_by, understood, need? }` |
 | `POST /api/match` | `{ profile, skipped }` | `{ profile, results, question }` |
 
 `/api/ask` and `/api/match` together allow 120 calls a minute from one address, then answer status 429. The

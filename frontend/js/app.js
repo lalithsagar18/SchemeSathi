@@ -41,6 +41,20 @@
     { say: 'ex_vendor', title: 'persona_vendor', cat: 'vendor' }
   ];
 
+  // Which schemes answer each thing a person can ask for, by kind of scheme or by scheme.
+  const NEED_SCHEMES = {
+    pension: ['pension'], loan: ['loan', 'vendor', 'craft'], house: ['house'], study: ['study'], health: ['health'],
+    maternity: ['pmmvy', 'jsy'], food: ['food'], gas: ['gas'], bus: ['bus'], insurance: ['accident'], farm: ['cash', 'crop']
+  };
+  // "One more check" is a long list. The first few shown are those nearest to this person's own life.
+  const CHECKS_SHOWN = 3;
+  // A check of one of these that is met means the scheme is about their work, studies, age or loss.
+  const OWN_LIFE = ['farmer', 'vendor', 'artisan', 'business', 'student', 'widow', 'age_60', 'age_70', 'pension_ts', 'pension_ap'];
+  // A card that rests on one of these, which they have not spoken of, comes last.
+  const UNSPOKEN = ['pregnant', 'disability', 'girl_child', 'lost_earner'];
+  // Yearly cash that one of these quick answers can settle.
+  const QUICK_ANSWERS = ['land_owned', 'land_acres', 'pays_tax', 'bpl'];
+
   // Everything that "Start over" clears.
   const blank = () => ({
     profile: {},
@@ -52,6 +66,8 @@
     spokenInput: false,  // read answers aloud only after the user has spoken
     editing: null,       // field being changed in the "About you" bar
     showNot: false,
+    showCheck: false,    // every "one more check" card, not only the first few
+    need: null,          // what was asked for, such as "loan"; shown first, and never saved
     showAll: false,      // the full list, asked for while nothing is known yet
     ready: new Set(),    // papers the user has ticked, shared by every scheme
     total: 0,            // yearly amount on screen, so it can count up from there
@@ -207,18 +223,21 @@
       question: response.question,
       busy: false
     });
+    if (response.need) app.need = response.need;
     const noted = FIELDS
       .filter(f => app.profile[f] !== undefined && app.profile[f] !== before.profile[f])
       .map(f => [f, app.profile[f]]);
     const eligible = eligibleResults().map(r => r.id);
     // The same question is still open after what they typed. Age is the one with no options to pick.
-    const unanswered = Boolean(said?.text) && pending && app.question === pending;
+    // Asking for something is not an attempt to answer it.
+    const unanswered = Boolean(said?.text) && !response.need && pending && app.question === pending;
     const offList = Boolean(unanswered && pending !== 'age');
     // Nothing in the sentence could be read: say so, rather than carry on as if it had been.
     const missed = Boolean(said?.text) && !offList && noted.length === 0 && (Boolean(unanswered) || response.understood === false);
     app.thread.push({
       who: 'sathi',
       noted: said?.text ? noted : [],
+      need: response.need,
       offList,
       missed,
       count: eligible.length,
@@ -230,7 +249,7 @@
     keep();
     const reply = app.thread.at(-1);
     const heard = offList ? t('pick_option') : missed ? notCaught(reply) : leadText(reply);
-    $('#announcer').textContent = [heard, app.question ? t('q_' + app.question) : ''].join(' ');
+    $('#announcer').textContent = [heard, needText(reply), app.question ? t('q_' + app.question) : ''].join(' ');
     moveOn(fromBar, fromHere);
     if (eligible.length && !app.celebrated) {
       app.celebrated = true;
@@ -453,6 +472,8 @@
   // "Tap an answer below" only while there is a question to tap an answer to.
   const notCaught = message => t(message.question ? 'not_caught' : 'not_caught_again');
 
+  const needText = message => (message.need ? t('need_shown', { what: t('need_' + message.need) }) : '');
+
   // What is read out, line by line. tools/record_voice.py records these same lines.
   function replyLines() {
     const last = app.thread.findLast(m => m.who === 'sathi');
@@ -460,7 +481,7 @@
     // Words that were not understood change nothing, so the schemes are not read out again.
     if (last.offList || last.missed) return [last.offList ? t('pick_option') : notCaught(last), question].filter(Boolean);
     const names = eligibleResults().map(r => pick(schemeById(r.id).name));
-    return [leadText(last), ...names, question].filter(Boolean);
+    return [leadText(last), needText(last), ...names, question].filter(Boolean);
   }
 
   // Someone farming land that is not theirs carries proof of tenancy, not a land record
@@ -690,15 +711,16 @@
         noted && h('p', { class: 'noted' }, t('noted', { what: noted })),
         message.missed && message.count > 0 && h('p', { class: 'noted' }, notCaught(message)),
         h('p', { class: 'lead' }, message.missed && !message.count ? notCaught(message) : leadText(message)),
+        message.need && h('p', { class: 'noted' }, needText(message)),
         message.added.length > 0 && h('ul', { class: 'added' },
           message.added.map(id => h('li', {}, icon('pass'), pick(schemeById(id).name)))),
         message.question && (newest ? askBlock(message.question, message.offList) : h('p', { class: 'asked' }, t('q_' + message.question))),
         newest && h('div', { class: 'bubble-actions' },
           listenButton('reply'),
-          message.count > 0 && h('button', {
+          (message.count > 0 || message.need) && h('button', {
             type: 'button',
             class: 'secondary small see-schemes',
-            onclick: () => $('#statement').scrollIntoView({ behavior: scrollBehavior() })
+            onclick: () => ($('.group-need') || $('#statement')).scrollIntoView({ behavior: scrollBehavior() })
           }, t('see_schemes'))),
         newest && voiceNote('reply')));
   }
@@ -761,6 +783,18 @@
       && perYear(r) > (isPension(r) ? counted : 0));
   }
 
+  // Cash that a quick answer may settle, listed so that a first reply does not look empty:
+  // a farmer is told of PM-KISAN before saying whose land it is.
+  function onAnswer(eligible) {
+    const counted = Math.max(0, ...eligible.filter(isPension).map(perYear));
+    return (app.results || []).filter(r => {
+      const open = r.checks.filter(c => c.state === 'unknown' && c.field);
+      return r.status === 'check' && open.length > 0
+        && open.every(c => QUICK_ANSWERS.includes(c.field) && !app.skipped.includes(c.field))
+        && perYear(r) > (isPension(r) ? counted : 0);
+    }).slice(0, CHECKS_SHOWN);
+  }
+
   // Which part of the passbook lists a scheme. A pension paid now is apart from one
   // you pay into, and anything not named here is under "loans and cover".
   const LOANS = ['loan', 'bizloan', 'firstloan'];
@@ -813,20 +847,27 @@
     for (const result of eligible) parts[passbookPart(result)].push(result);
     const figure = total > 0 && h('strong', {}, money(total));
     const later = waiting(eligible);
+    const soon = onAnswer(eligible);
     show(box,
       h('div', { class: 'statement-head' },
         h('h2', { id: 'statement-title' }, t('pass_title')),
         total > 0
           ? h('p', { class: 'total' }, figure, h('span', {}, t('pass_year')))
-          : h('p', { class: 'sub' }, t(eligible.length ? 'pass_nocash' : 'pass_none')),
+          : h('p', { class: 'sub' }, t(soon.length ? 'pass_ask' : eligible.length ? 'pass_nocash' : 'pass_none')),
         eligible.length > 0 && h('p', { class: 'timing' }, t('pass_timing'))),
       tenantNote(),
+      // The cash already counted comes first: it has no heading of its own, so it must not sit under one.
+      parts.cash.length > 0 && ledger(parts.cash),
+      soon.length > 0 && h('div', { class: 'ledger-part waiting' },
+        h('h3', {}, t('pass_answer')),
+        h('p', { class: 'fine' }, t('pass_not_added')),
+        ledger(soon),
+        soon.some(isPension) && eligible.some(isPension) && h('p', { class: 'fine' }, t('pass_one_pension'))),
       later.length > 0 && h('div', { class: 'ledger-part waiting' },
         h('h3', {}, t('group_check')),
         h('p', { class: 'fine' }, t('pass_not_added')),
         ledger(later),
         later.some(isPension) && eligible.some(isPension) && h('p', { class: 'fine' }, t('pass_one_pension'))),
-      parts.cash.length > 0 && ledger(parts.cash),
       ['monthly', 'once', 'study', 'house', 'pension', 'free', 'savings', 'cover'].map(part => parts[part].length > 0 && h('div', { class: 'ledger-part ' + part },
         h('h3', {}, t('pass_' + part)),
         ledger(parts[part]),
@@ -937,8 +978,43 @@
   // schemes that fit this person.
   const groupOf = result => (result.status === 'eligible' && schemeById(result.id).priority >= 900 ? 'also' : result.status);
 
+  // 0: about this person's own life, 1: other help, 2: rests on something they have not spoken of.
+  function nearness({ status, checks }) {
+    if (status !== 'check') return 0;
+    const widowed = app.profile.marital === 'widowed';
+    // Under 50, a state pension still open means being widowed, single or disabled, none of which was said.
+    const young = app.profile.age < 50;
+    const unspoken = check => check.state === 'unknown'
+      && (UNSPOKEN.includes(check.field) || UNSPOKEN.includes(check.id) || (young && check.id.startsWith('pension_')))
+      && !(widowed && check.id === 'lost_earner');
+    if (checks.some(unspoken)) return 2;
+    return checks.some(c => (c.state === 'pass' && OWN_LIFE.includes(c.id)) || (widowed && c.id === 'lost_earner')) ? 0 : 1;
+  }
+
+  // Sorting keeps the order from the server among cards that are equally near.
+  const nearestFirst = results => [...results].sort((a, b) => nearness(a) - nearness(b));
+
+  // The schemes for what was asked for: those still open to this person, or else all of that kind.
+  function askedFor() {
+    if (!app.need) return [];
+    const kinds = NEED_SCHEMES[app.need] || [];
+    const all = (app.results || []).filter(r => {
+      const scheme = schemeById(r.id);
+      return kinds.includes(scheme.cat) || kinds.includes(scheme.id);
+    });
+    const open = all.filter(r => r.status !== 'not');
+    return open.length ? [...open.filter(r => r.status === 'eligible'), ...nearestFirst(open.filter(r => r.status === 'check'))] : all;
+  }
+
   function renderSchemes() {
     const nodes = [];
+    const section = (name, title, count, items, more) => h('section', { class: 'group group-' + name },
+      h('h2', {}, title, h('span', { class: 'count' }, count)),
+      h('ul', { class: 'tickets' }, items.map(ticket)),
+      more);
+    const asked = askedFor();
+    if (asked.length) nodes.push(section('need', t('need_' + app.need), asked.length, asked));
+    const listed = new Set(asked.map(r => r.id));
     // With nothing known, every scheme would be listed as "one more check": a very long
     // page that looks like an answer. It stays folded until asked for.
     const nothingKnown = Boolean(app.results) && Object.keys(app.profile).length === 0;
@@ -955,7 +1031,8 @@
       }, t(app.showAll ? 'hide_all' : 'show_all', { n: app.results.length })));
     }
     for (const status of nothingKnown && !app.showAll ? [] : ['eligible', 'also', 'check', 'not']) {
-      const items = (app.results || []).filter(r => groupOf(r) === status);
+      const found = (app.results || []).filter(r => groupOf(r) === status && !listed.has(r.id));
+      const items = status === 'check' ? nearestFirst(found) : found;
       if (items.length === 0) continue;
       if (status === 'not') {
         nodes.push(h('button', {
@@ -970,9 +1047,21 @@
         }, t(app.showNot ? 'hide_not' : 'show_not', { n: items.length })));
         if (!app.showNot) continue;
       }
-      nodes.push(h('section', { class: 'group group-' + status },
-        h('h2', {}, t('group_' + status), h('span', { class: 'count' }, items.length)),
-        h('ul', { class: 'tickets' }, items.map(ticket))));
+      // A long "one more check" list is folded after the first few. Folding one or two is not worth a button.
+      const folds = status === 'check' && items.length > CHECKS_SHOWN + 2;
+      const shown = folds && !app.showCheck ? items.slice(0, CHECKS_SHOWN) : items;
+      const more = folds && h('button', {
+        type: 'button',
+        class: 'secondary show-more',
+        'aria-expanded': String(app.showCheck),
+        onclick: () => {
+          app.showCheck = !app.showCheck;
+          renderSchemes();
+          $('.show-more').focus({ preventScroll: true });
+          if (!app.showCheck) $('.group-check').scrollIntoView({ block: 'start' });
+        }
+      }, app.showCheck ? t('show_fewer') : t('show_more', { n: items.length - shown.length }));
+      nodes.push(section(status, t('group_' + status), items.length, shown, more));
     }
     show($('#schemes'), nodes);
   }
@@ -1493,6 +1582,7 @@
     stopReading();
     cancelListening();
     app.noVoice = null;
+    $('#announcer').textContent = ''; // what was announced is in the old language
     render();
     keep();
   }

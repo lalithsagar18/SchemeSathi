@@ -67,6 +67,8 @@ def tiers():
         ("questions", lambda lang, text: [value for key, value in text.items() if key.startswith("q_")]),
         ("replies", lambda lang, text: [text["reply_one"], text["reply_more"], text["reply_none"],
                                         text["not_caught"], text["not_caught_again"], text["pick_option"],
+                                        *(text["need_shown"].replace("{what}", value)
+                                          for key, value in text.items() if key.startswith("need_") and key != "need_shown"),
                                         *many(text, 2, 15)]),
         ("scheme names", lambda lang, text: [scheme["name"][lang] for scheme in schemes]),
         ("long replies", lambda lang, text: many(text, 16, len(schemes))),

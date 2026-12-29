@@ -280,6 +280,7 @@ ARTISAN = _words(
     r"\b(?:artisan|craftsman|craftswoman|craftsperson|carpenter|blacksmith|goldsmith|locksmith"
     r"|potter|tailor|barber|washerman|cobbler|mason|sculptor)s?\b"
     r"|\b(?:stitch(?:es|ing)?|sewing|tailoring|carpentry)\b|\b(?:basket|mat|broom|toy|garland|boat) maker|fishing net"
+    r"|\b(?:basket|mat|coir) weav(?:er|ing)\b"
     r"|\bmak(?:e|es|ing) (?:clay |earthen )?pot(?:s|tery)?\b|\bpottery\b"
     rf"|{_HI}(?:कारीगर|बढई|लोहार|कुम्हार|सुनार|दर्जी|धोबी|मोची|राजमिस्त्री|मूर्तिकार|सिलाई|टेलर|कारपेंटर"
     r"|नाई(?![\u0900-\u097f])|मिट्टी के (?:बर्तन|घडे|दीये))"
@@ -550,7 +551,7 @@ _SELF = _words(
     r"|\b(?:main|mai) (?=\d\d\b|$)|\bmeri (?:umar|umr|umra)\b|\b(?:nenu|naaku|naan|enakku|nanu|nanage|njan|enikku)\b"
 )
 STUDENT = _words(
-    r"\bstudent\b|\bi(?: am|'m) (?:now )?studying\b|\bi study\b"
+    r"\bstudent\b|\bi(?: am|'m) (?:now )?studying\b|\bi study\b|\b(?:college|school) (?:girl|boy)\b"
     r"|\b(?:doing|pursuing|studying) (?:my )?(?:b\.?tech|m\.?tech|b\.?sc|b\.?com|b\.?a|degree|intermediate|inter|diploma|iti"
     r"|engineering|mbbs|polytechnic|graduation|(?:first|second|third|final|1st|2nd|3rd) year)\b"
     rf"|{_HI}(?:विद्यार्थी|छात्र|पढता हूं|पढती हूं|पढ रहा हूं|पढ रही हूं|पढाई कर)"
@@ -615,9 +616,11 @@ HAS_HUSBAND = _words(
 # A one-word answer to "are you a woman or a man?"
 WOMAN_REPLY = _words(
     r"\b(?:woman|female|girl|lady)\b|महिला|औरत|स्त्री|लडकी|ఆడ(?![\u0c00-\u0c7f])|స్త్రీ|మహిళ|ಹೆಣ್ಣು|ಮಹಿಳೆ|பெண்|സ്ത്രീ|പെണ്ണ്"
+    r"|\b(?:ladki|aurath?|mahila|ammayi|penn|hengasu|sthree)\b|అమ్మాయి|ಹುಡುಗಿ|பொண்ணு|പെൺകുട്ടി"
 )
 MAN_REPLY = _words(
     r"\b(?:man|male|boy|gent)\b|पुरुष|आदमी|పురుష|మగ|ಪುರುಷ|ಗಂಡು|ಗಂಡಸ|ஆண்(?![\u0b80-\u0bff])|ஆம்பள|പുരുഷ|ആണാണ്"
+    r"|\b(?:aa?dmi|mard|ladka|abbayi|aan|gandasu|purushan)\b|मर्द|लडका|అబ్బాయి|ಹುಡುಗ(?!ಿ)|பையன்|ആൺകുട്ടി"
 )
 # These say "no" or "not" in themselves, so a death is never read as a negation.
 HUSBAND_DIED = _words(
@@ -1000,7 +1003,7 @@ def _short_reply(text, pending, found):
         answer = next((value for value, pattern in replies if pattern.search(text)), None)
         if answer:
             found["marital"] = answer
-    elif pending == "occupation" and not found:
+    elif pending == "occupation" and not found and not need(text):
         found["occupation"] = "other"
 
 
@@ -1104,6 +1107,55 @@ def _personal(text, age):
         elif HAS_HUSBAND.search(text):
             found["gender"] = "woman"
     return found
+
+
+# A person may ask for something instead of saying who they are: "I need a loan", "पेंशन चाहिए".
+# This only changes which schemes the page shows first. rules.py still decides who qualifies.
+_ASKING = _words(
+    r"\b(?:need|want|looking for|apply|how (?:do|can|to)|get|help me|about|free|new|any|scheme)\b"
+    r"|चाहिए|चाहिये|कैसे|मिलेगा|मिलेगी|बनवा|लेना|बारे|आवेदन|मदद|योजना|मुफ्त"
+    r"|కావాల|ఎలా|వస్తుందా|కోసం|గురించి|ఇవ్వ|దరఖాస్తు|సహాయం|పథకం|ఉచిత"
+    r"|வேண்டும்|வேணும்|எப்படி|பற்றி|கிடைக்க|கிடைக்கு|விண்ணப்ப|உதவி|திட்டம்|இலவச"
+    r"|ಬೇಕ|ಹೇಗೆ|ಬಗ್ಗೆ|ಸಿಗ|ಅರ್ಜಿ|ಸಹಾಯ|ಯೋಜನೆ|ಉಚಿತ"
+    r"|വേണ|എങ്ങനെ|കുറിച്ച്|കിട്ട|അപേക്ഷ|സഹായം|പദ്ധതി|സൗജന്യ"
+    r"|\b(?:chahiye|chaiye|kaise|milega|yojana|kavali|kaavali|venum|vendum|eppadi|beku|hege|venam|engane)\b"
+)
+_NOT_ASKING = _words(
+    r"\b(?:don'?t|do not|not) (?:need|want)\b|नहीं चाहिए|వద్దు|వేండాం|வேண்டாம்|ಬೇಡ(?![\u0cbe-\u0ccd])|വേണ്ട"
+    r"|\b(?:nahi|nahin) chahiye\b"
+)
+# (need, words that ask by themselves, words that count only beside asking words).
+# The first that matches wins, so the narrower ones come first.
+NEEDS = tuple((name, by_itself and _words(by_itself), when_asked and _words(when_asked))
+              for name, by_itself, when_asked in (
+    ("farm", r"crop insurance|फसल बीमा|పంట బీమా|பயிர் காப்பீடு|ಬೆಳೆ ವಿಮೆ|വിള ഇൻഷുറൻസ്", None),
+    ("maternity", r"pregnan|maternity|गर्भवती|प्रसव|గర్భిణ|ప్రసవ|கர்ப்ப|பிரசவ|ಗರ್ಭಿಣ|ಹೆರಿಗೆ|ഗർഭിണ|പ്രസവ", None),
+    ("pension", r"pension|senior citizen|old[- ]age|पेंशन|पेन्शन|वृद्धावस्था|పెన్షన్|పింఛ|వృద్ధాప్య|பென்ஷன்"
+                r"|ஓய்வூதிய|முதியோர்|ಪಿಂಚಣಿ|ಪೆನ್ಷನ್|ವೃದ್ಧಾಪ್ಯ|പെൻഷൻ|വാർദ്ധക്യ|വാർധക്യ", None),
+    ("study", r"scholarship|education loan|स्कॉलरशिप|छात्रवृत्ति|वजीफा|స్కాలర్|ఉపకార వేతన|ஸ்காலர்|கல்வி"
+              r"|ಸ್ಕಾಲರ್|ವಿದ್ಯಾರ್ಥಿ ?ವೇತನ|സ്കോളർ", r"\bfees\b|फीस|ఫీజు|கட்டணம்|ಶುಲ್ಕ|ഫീസ്"),
+    ("health", r"ayushman|आयुष्मान|ఆయుష్మాన్|ஆயுஷ்மான்|ಆಯುಷ್ಮಾನ್|ആയുഷ്മാൻ",
+               r"hospital|treatment|operation|surgery|medical|health|arogya|इलाज|अस्पताल|ऑपरेशन|వైద్య|ఆపరేషన్"
+               r"|ఆసుపత్రి|ఆస్పత్రి|சிகிச்சை|மருத்துவ|ஆபரேஷன்|ಚಿಕಿತ್ಸೆ|ಆಸ್ಪತ್ರೆ|ചികിത്സ|ആശുപത്രി|\b(?:ilaj|ilaaj)\b"),
+    ("house", r"आवास|\bawaa?s\b", r"\bhouse\b|\bhome\b|\bhousing\b|घर|मकान|ఇల్లు|ఇళ్ల|ఇంటి|வீடு|வீட்டு|ಮನೆ|വീട"
+                                  r"|\b(?:ghar|makaan|illu|veedu|mane)\b"),
+    ("gas", None, r"\bgas\b|cylinder|गैस|सिलेंडर|గ్యాస్|సిలిండర్|சிலிண்டர்|எரிவாயு|ಗ್ಯಾಸ್|ಸಿಲಿಂಡರ್|ഗ്യാസ്"),
+    ("food", None, r"\bration\b|राशन|రేషన్|ரேஷன்|ರೇಷನ್|റേഷൻ"),
+    ("insurance", r"\binsurance\b|बीमा|బీమా|இன்சூரன்ஸ்|காப்பீடு|ವಿಮೆ|ഇൻഷുറൻസ്|\bbima\b", None),
+    ("loan", r"\bloans?\b|लोन|ऋण|कर्ज|रुण|రుణ|లోన్|అప్పు(?!డ)|கடன்|லோன்|ಸಾಲ(?![\u0cbe-\u0ccd])|ಲೋನ್|വായ്പ|ലോൺ|\bkarz",
+             r"business|व्यापार|धंधा|వ్యాపారం|வியாபாரம்|ವ್ಯಾಪಾರ|വ്യാപാരം|ബിസിനസ്"),
+    ("bus", None, r"\bbus\b|बस(?![\u0900-\u097f])|బస్సు|பஸ்|பேருந்து|ಬಸ್|ബസ്"),
+))
+
+
+def need(sentence):
+    """What the sentence asks for ("loan", "pension" and so on), or None."""
+    text = fold(sentence)
+    if _NOT_ASKING.search(text):
+        return None
+    asking = bool(_ASKING.search(text)) or len(text.split()) <= 2
+    return next((name for name, by_itself, when_asked in NEEDS
+                 if (by_itself and by_itself.search(text)) or (asking and when_asked and when_asked.search(text))), None)
 
 
 def _without_their_job(match):

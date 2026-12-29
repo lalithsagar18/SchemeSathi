@@ -4,7 +4,7 @@ import unittest
 from collections import Counter
 
 from backend import catalog
-from backend.understand import LANGUAGES, PLACES, SPOKEN, _number_words, find_state, fold, understand
+from backend.understand import LANGUAGES, PLACES, SPOKEN, _number_words, find_state, fold, need, understand
 
 STATES = catalog.load()["states"]
 
@@ -388,6 +388,49 @@ class Work(unittest.TestCase):
                    "అక్కడ వ్యవసాయం చేస్తాను")
         self.check("artisan", "I am a single mother doing tailoring",
                    "my husband sells tea. I am a tailor near the main road")
+
+    def test_work_that_is_not_guessed(self):
+        # Either answer could cost a loan they qualify for, so the app asks.
+        self.check(None, "I am a weaver", "I am a fisherman", "I am a milkman", "I run a small kirana shop")
+        self.check("artisan", "I am a coir weaver")
+        self.check("student", "I am a college girl")
+
+
+class EverydayWords(unittest.TestCase):
+    def test_woman_or_man_answered_in_everyday_words(self):
+        for reply, gender in (("aadmi", "man"), ("mard", "man"), ("मर्द", "man"), ("అబ్బాయిని", "man"),
+                              ("ladki", "woman"), ("aurat", "woman"), ("అమ్మాయిని", "woman")):
+            with self.subTest(reply=reply):
+                self.assertEqual(understand(reply, STATES, "gender"), {"gender": gender})
+
+
+class Needs(unittest.TestCase):
+    """What someone asks for, when they say that in place of who they are."""
+
+    def test_asking_in_six_languages(self):
+        for wanted, sentences in (
+            ("loan", ("I need a loan", "नया धंधा शुरू करने के लिए मदद", "నాకు లోన్ కావాలి", "எனக்கு கடன் வேண்டும்",
+                      "ನನಗೆ ಸಾಲ ಬೇಕು", "എനിക്ക് വായ്പ വേണം")),
+            ("pension", ("पेंशन चाहिए", "old age pension", "I am a senior citizen", "పెన్షన్ ఎలా వస్తుంది")),
+            ("house", ("पक्का घर चाहिए", "ఇల్లు కావాలి", "வீடு வேண்டும்")),
+            ("food", ("How do I get a ration card?", "ration card")),
+            ("gas", ("free gas connection",)),
+            ("study", ("scholarship for my son", "कल्याण छात्रवृत्ति")),
+            ("health", ("I need help for an operation", "आयुष्मान कार्ड", "health insurance")),
+            ("farm", ("crop insurance",)),
+            ("maternity", ("I am pregnant",)),
+            ("bus", ("free bus",)),
+        ):
+            for sentence in sentences:
+                with self.subTest(sentence=sentence):
+                    self.assertEqual(need(sentence), wanted)
+
+    def test_saying_who_you_are_is_not_asking(self):
+        for sentence in ("I am a farmer in Telangana", "मैं घर संभालती हूँ", "I drive a bus", "I have a white ration card",
+                         "I do not need a loan", "लोन नहीं चाहिए", "అప్పుడు నేను రైతును",
+                         "I am 35 years old and I live in my own house in Warangal"):
+            with self.subTest(sentence=sentence):
+                self.assertIsNone(need(sentence))
 
 
 if __name__ == "__main__":

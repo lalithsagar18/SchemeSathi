@@ -3717,7 +3717,7 @@
     },
     {
       "id": "ts-cheyutha",
-      "priority": 115,
+      "priority": 103,
       "rules": [
         "state_ts",
         "bpl",
@@ -4604,7 +4604,7 @@
     },
     {
       "id": "ap-ntr-bharosa",
-      "priority": 116,
+      "priority": 104,
       "rules": [
         "state_ap",
         "bpl",
