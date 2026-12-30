@@ -228,6 +228,7 @@
 "ui.sign_in","Sign in","ಸೈನ್ ಇನ್","",""
 "ui.google_continue","Continue with Google","Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ","",""
 "ui.account_title_in","Signed in as {name}","{name} ಹೆಸರಲ್ಲಿ ಸೈನ್ ಇನ್ ಆಗಿದ್ದೀರಿ","",""
+"ui.sign_first","Please sign in first. Then you can speak or type.","ಮೊದಲು ಸೈನ್ ಇನ್ ಮಾಡಿ. ಆಮೇಲೆ ಮಾತನಾಡಬಹುದು ಅಥವಾ ಟೈಪ್ ಮಾಡಬಹುದು.","",""
 "ui.account_intro","Sign in to see your answers again next time. They stay on this phone or browser, not on our server. What you say is never saved.","ಮುಂದಿನ ಸಲ ನಿಮ್ಮ ಉತ್ತರಗಳನ್ನು ಮತ್ತೆ ನೋಡಲು ಸೈನ್ ಇನ್ ಮಾಡಿ. ಅವು ಈ ಫೋನ್ ಅಥವಾ ಬ್ರೌಸರ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ, ನಮ್ಮ ಸರ್ವರ್‌ನಲ್ಲಿ ಅಲ್ಲ. ನೀವು ಹೇಳಿದ ಮಾತು ಯಾವತ್ತೂ ಸೇವ್ ಆಗಲ್ಲ.","",""
 "ui.google_or","Or use a name and a PIN","ಅಥವಾ ಹೆಸರು ಮತ್ತು PIN ಬಳಸಿ","",""
 "ui.pin_title","Use a name and a PIN","ಹೆಸರು ಮತ್ತು PIN ಬಳಸಿ","",""

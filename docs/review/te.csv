@@ -228,6 +228,7 @@
 "ui.sign_in","Sign in","సైన్ ఇన్","",""
 "ui.google_continue","Continue with Google","Googleతో కొనసాగించండి","",""
 "ui.account_title_in","Signed in as {name}","{name} పేరుతో సైన్ ఇన్ అయ్యారు","",""
+"ui.sign_first","Please sign in first. Then you can speak or type.","ముందుగా సైన్ ఇన్ చేయండి. తర్వాత మీరు మాట్లాడవచ్చు లేదా టైప్ చేయవచ్చు.","",""
 "ui.account_intro","Sign in to see your answers again next time. They stay on this phone or browser, not on our server. What you say is never saved.","వచ్చేసారి మీ సమాధానాలు మళ్లీ కనిపించడానికి సైన్ ఇన్ చేయండి. అవి ఈ ఫోన్ లేదా బ్రౌజర్‌లోనే ఉంటాయి, మా సర్వర్‌లో కాదు. మీరు మాట్లాడింది ఎప్పుడూ సేవ్ కాదు.","",""
 "ui.google_or","Or use a name and a PIN","లేదా పేరు, PINతో","",""
 "ui.pin_title","Use a name and a PIN","పేరు, PINతో","",""

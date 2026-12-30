@@ -5,8 +5,8 @@ Dictation on. Do not open it from inside WhatsApp or Instagram: they block the m
 
 ## 1. Voice
 
-Pick the language at the top, tap the sun, say the sentence, and compare what appears. The words do not have
-to match exactly.
+Pick the language at the top, tap the sun, sign in with any name and a PIN, then say the sentence and compare
+what appears. The words do not have to match exactly.
 
 | Language | Say this | It should pick up | OK? |
 |---|---|---|---|
@@ -30,7 +30,7 @@ no voice for that language. Silence with no note is a fault.
 
 ## 3. Without internet
 
-Use the app once, turn on aeroplane mode, and open it again. Your last results should show.
+Use the app once, turn on aeroplane mode, open it again and sign in with your PIN. Your last results should show.
 
 ## 4. Sign-in
 

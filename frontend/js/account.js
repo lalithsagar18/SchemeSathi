@@ -87,8 +87,9 @@
 
   // Goes to Google's own sign-in page. No script from Google runs on this site. The answers
   // on the screen wait in this tab until the person is back; Google is not sent them.
-  function goToGoogle(lang, answers) {
-    const asked = { state: random(), nonce: random(), answers };
+  // from says what asked for the sign-in ('mic' or 'ask'), never what was said or typed.
+  function goToGoogle(lang, answers, from) {
+    const asked = { state: random(), nonce: random(), answers, from };
     sessionStorage.setItem(ASKED, JSON.stringify(asked));
     const url = new URL(GOOGLE_PAGE);
     url.search = new URLSearchParams({
@@ -118,7 +119,7 @@
     } catch { /* storage may be blocked */ }
     if (!asked || reply.get('state') !== asked.state) return null;
     // No token means they turned back on Google's page.
-    return { answers: asked.answers, nonce: asked.nonce, credential: reply.get('id_token') };
+    return { answers: asked.answers, from: asked.from, nonce: asked.nonce, credential: reply.get('id_token') };
   }
 
   // What Google says about the person. The signature is not checked: the token only chooses

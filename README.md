@@ -35,7 +35,8 @@ The GIF is from an earlier version, recorded with a stand-in microphone that "he
   "Report wrong info" link.
 - Reads aloud in all six languages.
 - Opens without internet with your last results, and follows your device's dark theme.
-- Optionally keeps your answers for next time: sign in with a name and PIN, or with Google.
+- Asks you to sign in, with a name and PIN or with Google, before the finder starts, and keeps your
+  answers for next time.
 
 ## Architecture
 
@@ -45,7 +46,7 @@ flowchart TB
     speak["You speak or type"] --> words["The browser turns speech into words"]
     words --> app["The screens (app.js)"]
     worker[("Offline copy of the site<br/>and scheme list (sw.js)")] -.-> app
-    saved[("Last results, or a locked<br/>record when signed in")] <--> app
+    saved[("Your answers, in a<br/>locked record")] <--> app
   end
   subgraph server["On Vercel (api and backend, Python with no packages)"]
     web["web.py: the API<br/>120 calls a minute per address"]
@@ -121,7 +122,7 @@ Scheme ids are in `backend/catalog.json`. Leave out whatever the person has not 
 
 **Nothing you say or type is stored or logged on SchemeSathi's server, your saved answers stay in your own
 browser, and the site never asks for Aadhaar or bank numbers.** Your browser turns speech into words with its maker's service
-(Google's, in Chrome). "Start over" removes the saved answers and results, so press it on a shared phone.
+(Google's, in Chrome). You sign in before using the finder; on a shared phone, sign out when you finish.
 A wrong-information report is different: you send it yourself, through a Google Form, and the site's owner
 reads it. The full page is [frontend/privacy.html](frontend/privacy.html).
 
@@ -147,8 +148,8 @@ reads it. The full page is [frontend/privacy.html](frontend/privacy.html).
 - One internet address can ask 120 times a minute. People on one mobile network can share an address. On the
   live site a Vercel firewall rule enforces this across all running copies. That rule is set in the Vercel
   dashboard, not in this repository, and a very fast burst can get well past 120 before it takes effect.
-- Without internet the site shows only your last results: no new questions, and recorded lines may not play.
-  With a PIN sign-in you can still unlock your results; a Google sign-in needs internet.
+- Without internet the site shows only your last results, after you sign in with your PIN: no new questions,
+  and recorded lines may not play. A Google sign-in needs internet.
 - Voice input needs internet and works best in Chrome (on iPhone, Safari with Siri and Dictation on). Links
   opened inside apps such as Instagram cannot use the microphone.
 - Many spoken lines have no recording yet, scheme details among them (`python tools/record_voice.py --dry-run`

@@ -602,7 +602,7 @@
     show($('#personas'), PERSONAS.map(persona => h('li', {}, h('button', {
       type: 'button',
       class: 'persona cat-' + persona.cat,
-      onclick: () => submitText(t(persona.say), false)
+      onclick: () => signedInFirst('ask', () => submitText(t(persona.say), false))
     },
       h('span', { class: 'badge' }, icon(persona.cat)),
       h('strong', {}, t(persona.title)),
@@ -1301,8 +1301,13 @@
     $('#offline-note').textContent = offline() ? t(app.results ? 'offline_last' : 'offline') : '';
   }
 
-  // Opened without internet: put the last answers and results back on screen.
+  // Opened without internet: put the last answers and results back on screen. Where a person can sign in,
+  // they get theirs back that way instead, and a copy left unlocked from before is removed.
   async function showLast() {
+    if (SS.account.available) {
+      forgetLast();
+      return;
+    }
     const last = readLast();
     if (!last) return;
     try {
@@ -1372,12 +1377,30 @@
     }));
   }
 
+  // The finder is for someone who has signed in: ask for that first, then carry on with what they
+  // were doing. A browser that cannot keep an account could never sign in, so it is let through.
+  let afterSignIn = null; // { from: 'mic' | 'ask', run } while the sheet is open for something
+
+  function signedInFirst(from, run) {
+    if (!SS.account.available || SS.account.current()) run();
+    else openAccount({ from, run });
+  }
+
   // Signed in: bring back what was saved, or start saving what is on the screen.
   async function signedIn(saved) {
+    const next = afterSignIn;
+    afterSignIn = null;
     renderAccountButton();
     if (saved && Object.keys(saved.profile || {}).length > 0) {
       $('#account').close();
       await restore(saved);
+      next?.run();
+      return;
+    }
+    if (next) {
+      $('#account').close();
+      keep();
+      next.run();
       return;
     }
     sheet = { note: 'saved_now' };
@@ -1431,7 +1454,7 @@
 
   function startGoogle() {
     try {
-      SS.account.goToGoogle(app.lang, snapshot());
+      SS.account.goToGoogle(app.lang, snapshot(), afterSignIn?.from);
     } catch {
       sheet = { error: 'err_storage' };
       renderAccount();
@@ -1461,7 +1484,17 @@
     }
     // Nothing from an earlier visit: put the screen back as they left it, and say how it went.
     if (Object.keys(before.profile || {}).length > 0) await restore(before, false);
-    openAccount();
+    const button = back.from === 'mic' ? '#hero-mic' : '#hero-query';
+    // Asked for because they tapped the sun or typed a question: leave them there to carry on.
+    // The microphone is not started for them, and what they typed was never kept.
+    if (back.from && SS.account.current()) {
+      $(button).focus();
+      $('#announcer').textContent = t('account_title_in', { name: SS.account.current().name });
+      return;
+    }
+    openAccount(back.from
+      ? { from: back.from, run: back.from === 'mic' ? openListening : () => $(button).focus() }
+      : null);
     sheet = error ? { error } : back.credential ? { note: 'saved_now' } : {};
     renderAccount();
   }
@@ -1504,6 +1537,7 @@
     const googleFailed = sheet.error === 'err_google';
 
     return [
+      afterSignIn && h('p', { class: 'note', role: 'status' }, t('sign_first')),
       h('p', {}, t('account_intro')),
       google,
       googleFailed && h('p', { class: 'error', role: 'alert' }, t(sheet.error)),
@@ -1534,9 +1568,13 @@
           h('p', { class: 'hint' }, t('pin_safer')),
           h('p', { class: 'hint' }, t('pin_hint')),
           sheet.error && !googleFailed && h('p', { class: 'error', role: 'alert' }, t(sheet.error)),
-          h('div', { class: 'actions' },
-            h('button', { type: 'submit', class: 'primary', value: 'in' }, t('sign_in')),
-            h('button', { type: 'submit', class: 'secondary', value: 'new' }, t('pin_new')))),
+          // With no name saved on this device yet, there is nothing to sign in to: one button makes it.
+          h('div', { class: 'actions' }, saved.length > 0
+            ? [
+              h('button', { type: 'submit', class: 'primary', value: 'in' }, t('sign_in')),
+              h('button', { type: 'submit', class: 'secondary', value: 'new' }, t('pin_new'))
+            ]
+            : h('button', { type: 'submit', class: 'primary', value: 'new' }, t('sign_in')))),
         picked && (sheet.confirm
           ? confirmDelete(picked.id, picked.name)
           : h('p', { class: 'hint' }, t('forgot_pin'), ' ',
@@ -1564,8 +1602,10 @@
       h('div', { class: 'detail-body' }, who ? signedInPanel(who) : signInForm()));
   }
 
-  function openAccount() {
+  // next is what to carry on with after signing in, when something asked for it.
+  function openAccount(next = null) {
     stopReading();
+    afterSignIn = next;
     sheet = {};
     renderAccount();
     $('#account').showModal();
@@ -1619,15 +1659,22 @@
       h('button', { type: 'button', lang: code, 'data-lang': code, onclick: () => setLanguage(code) }, name)));
     $('#lang-select').addEventListener('change', event => setLanguage(event.target.value));
 
-    $$('[data-mic]').forEach(button => button.addEventListener('click', openListening));
+    $$('[data-mic]').forEach(button => button.addEventListener('click', () => signedInFirst('mic', openListening)));
     document.addEventListener('click', () => SS.voice.prime(), { capture: true });
     $$('form[data-ask]').forEach(form => form.addEventListener('submit', event => {
       event.preventDefault();
       const input = form.querySelector('[data-query]');
       const text = input.value;
-      input.value = '';
-      if (text.trim()) submitText(text, false);
-      else input.focus();
+      if (!text.trim()) {
+        input.value = '';
+        input.focus();
+        return;
+      }
+      // The words stay in the box until they are sent, so closing the sign-in sheet loses nothing.
+      signedInFirst('ask', () => {
+        input.value = '';
+        submitText(text, false);
+      });
     }));
     // Ask starts switched off in the page: a tap before this script arrived would reload it and lose the words.
     $$('form[data-ask] [type="submit"]').forEach(button => { button.disabled = false; });
@@ -1659,8 +1706,9 @@
       if (event.target === dialog && event.clientX < dialog.getBoundingClientRect().left) dialog.close();
     });
 
-    $('#account-button').addEventListener('click', openAccount);
+    $('#account-button').addEventListener('click', () => openAccount());
     const account = $('#account');
+    account.addEventListener('close', () => { afterSignIn = null; });
     account.addEventListener('click', event => {
       if (event.target === account && event.clientX < account.getBoundingClientRect().left) account.close();
     });
