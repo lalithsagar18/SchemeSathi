@@ -1558,7 +1558,8 @@
           class: 'field-form',
           onsubmit: event => {
             event.preventDefault();
-            pinSignIn(name.value.trim(), pin.value, event.submitter?.value === 'new');
+            // Older phones do not say which button was pressed, so with nothing saved any press saves as new.
+            pinSignIn(name.value.trim(), pin.value, saved.length === 0 || event.submitter?.value === 'new');
           }
         },
           h('label', { for: 'account-person' }, t('name_label')),
