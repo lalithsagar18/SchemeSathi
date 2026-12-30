@@ -515,16 +515,16 @@
     app.reading = which;
     app.noVoice = null;
     renderListenButtons();
-    // A scheme's details are read whole or not at all: half a list of papers would mislead.
-    const started = await SS.voice.speak(lines, SS.LANGS[app.lang].speech, () => {
+    const finished = note => {
       if (token !== app.readToken) return;
       app.reading = null;
+      app.noVoice = note || null;
       renderListenButtons();
-    }, which === 'detail');
-    if (token !== app.readToken || started) return;
-    app.reading = null;
-    app.noVoice = which;
-    renderListenButtons();
+    };
+    // A scheme's details are read whole or not at all: half a list of papers would mislead.
+    const started = await SS.voice.speak(lines, SS.LANGS[app.lang].speech, () => finished(),
+      which === 'detail', () => finished(which));
+    if (!started) finished(which);
   }
 
   function stopReading() {

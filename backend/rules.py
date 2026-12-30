@@ -37,6 +37,8 @@ QUESTION_ORDER = FIELDS
 # numbers (RULE_WORDS), so a rule and what the page says about it cannot drift apart.
 AGE_RULES = {
     "age_18_plus": (18, None),
+    "age_21_plus": (21, None),
+    "age_18_39": (18, 39),
     "age_18_40": (18, 40),
     "age_18_50": (18, 50),
     "age_18_70": (18, 70),

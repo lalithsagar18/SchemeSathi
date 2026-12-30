@@ -135,7 +135,7 @@ The full page is [frontend/privacy.html](frontend/privacy.html).
   does not ask (income, marks, social category, house and the like): the state pensions, the house schemes,
   the scholarships and student schemes, ADIP, Vayoshri, PM Matru Vandana, the self-help group, Magalir
   Urimai, Gruha Lakshmi, Yuva Nidhi and Kerala's health cover.
-- Sources were read between 26 and 29 December 2026, and every card shows its date. Apply buttons were checked
+- Sources were read between 26 and 30 December 2026, and every card shows its date. Apply buttons were checked
   on 27 December 2026, and those of the Tamil Nadu, Karnataka and Kerala cards on 29 December 2026.
 - The Kisan Credit Card's 7% interest subsidy is shown up to ₹3 lakh, as in RBI's circular of 13 January 2026.
   A rise to ₹5 lakh was announced in 2025; change the card when RBI issues it.
@@ -150,12 +150,18 @@ The full page is [frontend/privacy.html](frontend/privacy.html).
   With a PIN sign-in you can still unlock your results; a Google sign-in needs internet.
 - Voice input needs internet and works best in Chrome (on iPhone, Safari with Siri and Dictation on). Links
   opened inside apps such as Instagram cannot use the microphone.
-- The question "Is the farm land in your name?" and the "I did not catch that" reply are not recorded yet,
-  so the device's own voice reads them.
-- The Hindi, Telugu, Kannada, Tamil and Malayalam wording needs review by native speakers.
+- Many spoken lines have no recording yet, scheme details among them (`python tools/record_voice.py --dry-run`
+  counts them). The device's own voice reads those. If it has none for the language, they are not read and the
+  Listen button says so.
+- The Hindi, Telugu, Kannada, Tamil and Malayalam wording needs review by native speakers. `docs/review/` has
+  one sheet per language for that, with what everyone sees first (`node tools/review_sheets.js` rewrites them).
+- Voice has not been tried on a real phone by anyone yet. [docs/phone-test.md](docs/phone-test.md) is a
+  10-minute check.
 - Sentences are read by pattern matching, which knows common words and phrasings only, and fewer of them
   typed in English letters. A reply to "What work do you do?" that it cannot read is noted as "Other work".
   A relative's job ("my husband is a farmer") is told apart from your own only in common phrasings.
+- In Kerala, a woman whose husband has been missing for 7 years and who answers "Married" is not shown the
+  widow pension that covers her.
 - A PIN stops a casual look, not someone who has the phone and knows computers. A forgotten PIN cannot be
   recovered.
 - "Report wrong info" opens a GitHub issue, which needs a GitHub account.
@@ -163,10 +169,17 @@ The full page is [frontend/privacy.html](frontend/privacy.html).
 <details>
 <summary>What could not be confirmed on an official page</summary>
 
-- Whether Cheyutha is taking new applications (some government pages also give higher amounts than the
-  ₹2,016 and ₹4,016 shown), how many ₹500 gas refills a year Mahalakshmi gives, whether Indiramma
-  applications are open, when NTR Bharosa takes applications next, and how Andhra Pradesh students apply for
-  the scholarship.
+- The age from which single women in Andhra Pradesh get the pension (the state's own page, which the card
+  follows, looks out of date), whether Telangana's ₹500 cylinder needs the connection in a woman's name, and
+  whether Hyderabad's City Ordinary and Metro Express buses are free for women.
+- Whether transgender persons get PM Matru Vandana, Janani Suraksha, Ujjwala, the self-help group scheme and
+  the widow pension (the app treats them as women there); a proposed change to the Antyodaya ration amount;
+  whether PM Vishwakarma takes new applications; and the money limit for Vayoshri aids, on which two official
+  documents differ, so the card shows none.
+- Whether Cheyutha is taking new applications (some government pages also give higher amounts than the ₹2,016
+  and ₹4,016 shown), how many ₹500 gas refills a year Mahalakshmi gives, whether Indiramma applications are
+  open or leave out government employees and income-tax payers, when NTR Bharosa takes applications next, and
+  how Andhra Pradesh students apply for the scholarship.
 - Annadata Sukhibhava's eligibility rules; the app says its amount is to be confirmed. Andhra Pradesh's Socio
   Economic Survey 2024-25 says tenant farmers with a CCRC card can get it, but no page read so far sets out
   the conditions, so on rented land it needs one more check and is not added to the total.

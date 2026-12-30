@@ -117,8 +117,9 @@
 
   // Reads the lines one after another: from the recordings when they have every line, as they
   // sound the same on every device, and otherwise with the device's voice. `whole` says not to
-  // read just the recorded part. Resolves to false when neither has the language.
-  async function speak(lines, lang, onDone, whole) {
+  // read just the recorded part. Resolves to false when neither has the language, and calls
+  // onMute if a listed voice then stays silent with nothing recorded to play instead.
+  async function speak(lines, lang, onDone, whole, onMute = onDone) {
     stop();
     const token = turn;
     const code = lang.slice(0, 2);
@@ -138,7 +139,7 @@
       useDevice(lines, lang, voice, token, onDone, () => {
         synth.cancel();
         if (partly) playFiles(files, token, onDone);
-        else onDone();
+        else onMute();
       });
       return true;
     }
@@ -148,7 +149,7 @@
     }
     // Some browsers never list their voices but can still speak.
     if (!synth || synth.getVoices().length > 0) return false;
-    useDevice(lines, lang, null, token, onDone, onDone);
+    useDevice(lines, lang, null, token, onDone, onMute);
     return true;
   }
 

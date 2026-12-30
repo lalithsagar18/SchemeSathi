@@ -8,6 +8,7 @@ backend/ai.py can ask Claude instead when an API key is configured.
 import re
 import unicodedata
 from functools import lru_cache
+from functools import lru_cache
 
 LANGUAGES = ("en", "hi", "te", "kn", "ta", "ml")
 ACRES_PER_HECTARE = 2.471
@@ -337,6 +338,9 @@ OTHER_WORK = _words(
     rf"|{_KN}(?:ಸೆಕ್ಯೂರಿಟಿ ಗಾರ್ಡ|ವಾಚ್ಮನ್|ಡ್ರೈವರ್|ಆಟೋ ಓಡಿಸ|ಕೂಲಿ ಕೆಲಸ|ದಿನಗೂಲಿ|ಮನೆಗೆಲಸ)"
     rf"|{_TA}(?:செக்யூரிட்டி (?:கார்ட|வேலை)|வாட்ச்மேன்|டிரைவர்|ஓட்டுனர்|ஆட்டோ ஓட்ட|கூலி(?:த்)? ?வேலை|வீட்டு வேலை)"
     rf"|{_ML}(?:സെക്യൂരിറ്റി (?:ഗാർഡ|ജോലി)|വാച്ച്മാൻ|ഡ്രൈവർ|ഓട്ടോ ഓടി|കൂലിപ്പണി|വീട്ടുജോലി)"
+    # Out of work is not farming, studying, a craft or selling either.
+    r"|\b(?:unemployed|jobless)\b|\bno job\b(?! card)"
+    rf"|{_HI}(?:बेरोजगार|बेरोजगारी)|{_TE}నిరుద్యోగ|{_KN}ನಿರುದ್ಯೋಗ|{_TA}வேலை(?:யில்லா| இல்லா)|{_ML}(?:തൊഴിൽരഹിത|തൊഴിൽ രഹിത)"
     r"|\b(?:ma(?:j|z)(?:doo|du)r(?:i)?|dihadi|koolie?|coolie|house ?maid)\b|\bkuli (?:pani|kelsa|kelasa|velai)\b"
     r"|\b(?:veettu velai|veettujoli|mane ?kelasa|intlo pani)\b|\bghar(?:on)? (?:mein|me) kaam\b|\bas an? maid\b"
     r"|\bwork(?:s|ing)? (?:on|in) (?:other|another|someone(?: else)?'?s)(?: (?:people|person)'?s?)? (?:fields?|farms?)\b"
@@ -481,11 +485,12 @@ LAND_WORDS = _words(
 )
 
 TAX = _words(
-    r"income[- ]?tax|आयकर|इनकम ?टैक्स|ఆదాయపు ?పన్ను|ఇన్కమ్ ?ట్యాక్స్"
+    r"income[- ]?tax|\btax[- ]?payer|आयकर|इनकम ?टैक्स|ఆదాయపు ?పన్ను|ఇన్కమ్ ?ట్యాక్స్"
     r"|ಆದಾಯ ?ತೆರಿಗೆ|ಇನ್ಕಮ್ ?ಟ್ಯಾಕ್ಸ್|வருமான ?வரி|இன்கம் ?டாக்ஸ்|ആദായ ?നികുതി|ഇൻകം ?ടാക്സ്"
 )
 BPL = _words(
     r"\bbpl\b|below (?:the )?poverty|white (?:ration )?card|बीपीएल|गरीबी रेखा|తెల్ల రేషన్|తెల్ల కార్డు"
+    r"|బీపీఎల్|బిపిఎల్|దారిద్ర్య ?రేఖ"
     r"|ಬಿಪಿಎಲ್|ಬಡತನ ರೇಖೆ|பிபிஎல்|வறுமைக் ?கோட்|ബിപിഎൽ|ദാരിദ്ര്യ ?രേഖ"
 )
 NEGATION = _words(
@@ -517,6 +522,38 @@ SAYS_YES = _words(
 _CLAUSE = _words(
     r"[.,;!?।]|\band\b| और | మరియు | ಮತ್ತು | மற்றும் | കൂടാതെ "
     r"|\bbut\b| (?:लेकिन|मगर|కానీ|ಆದರೆ|ஆனால்|പക്ഷേ|പക്ഷെ) "
+)
+# Voice typing gives no full stops, so "i have a bpl card i don't have gas" must still be two
+# statements, or the "don't" spills onto the card. English puts "not" first, so a new "I", "my"
+# or "no" starts the next statement, unless a word such as "in" or "who" ties it to this one.
+_TIED = "who that whom which whether if sure know think have has got get in of for to with on at from by about".split()
+_NEXT_IN_ENGLISH = (
+    r"(?<=\s)" + "".join(rf"(?<!\b{word} )" for word in _TIED)
+    + r"(?=(?:i|we|my|our)\b(?! (?:think|mean|guess)\b))"
+    # Only "no gas" and "not a ...": in "BPL card not there" the "not" belongs to the card.
+    r"|(?<=\s)(?=(?:no(?! +(?:i|we|idea|clue)\b)|not (?:a|an|the|any))\b +\S)"
+)
+# The Indian languages put "not" last. A statement can end after its "है" or "లేదు", or before the
+# speaker's next "I" or "my", but only when what follows is a statement with an ending of its own:
+# "नहीं है मेरे पास कार्ड" stays whole.
+_ENDINGS_SAID = ("ఉంది", "ఉన్నాయి", "లేదు", "లేవు", "కాదు", "கிடையாது", "இல்லை", "ில்லை", "இருக்கு", "உண்டு",
+                 "ಇಲ್ಲ", "ಿಲ್ಲ", "ಇದೆ", "ಅಲ್ಲ", "ഇല്ല", "ില്ല", "ഉണ്ട്", "ുണ്ട്", "അല്ല")
+_ENDED = "|".join([rf"(?<= {word})" for word in ("है", "हैं", "हूं", "hai", "hain", "hoon", "ledu", "illa", "illai")]
+                  + [rf"(?<={word})" for word in _ENDINGS_SAID])
+# Also the endings of "I do" and "I am doing", which close a statement without one of those words.
+_FIRST_PERSON = ("ాను", "ேன்", "ೇನೆ", "ೀನಿ", "ുന്നു")
+_FULL = rf"(?:{NEGATION.pattern}|{'|'.join((*_ENDINGS_SAID, *_FIRST_PERSON))}|है|हूं|\bhai\b|\bhoon\b)"
+_SPEAKS_AGAIN = (
+    r"(?:(?:मैं|हम|मेरे|मेरा|मेरी|हमारे|हमारा|हमारी|मुझे|हमें)(?![\u0900-\u097f])"
+    r"|(?:నేను|మేము|నాకు|మాకు|నా|మా)(?![\u0c00-\u0c7f])"
+    r"|(?:நான்|நாங்க|நாங்கள்|எனக்கு|எங்களுக்கு|எங்களிடம்|என்னிடம்|என்|எங்க)(?![\u0b80-\u0bff])"
+    r"|(?:ನಾನು|ನಾವು|ನನಗೆ|ನಮಗೆ|ನನ್ನ|ನಮ್ಮ)(?![\u0c80-\u0cff])"
+    r"|(?:ഞാൻ|ഞങ്ങൾ|എനിക്ക്|ഞങ്ങൾക്ക്|എന്റെ|ഞങ്ങളുടെ)(?![\u0d00-\u0d7f]))"
+)
+_STATEMENT = _words(
+    rf"{_CLAUSE.pattern}|{_NEXT_IN_ENGLISH}"
+    rf"|(?:{_ENDED})(?= .*{_FULL})"
+    rf"|(?<=\s)(?={_SPEAKS_AGAIN}.*{_FULL})"
 )
 
 # "My mother is a widow" says nothing about the speaker.
@@ -663,6 +700,8 @@ IS_WOMAN = _words(
     rf"|{_HI}(?!(?:नाती|भर्ती|गुजराती|देहाती) )\S*(?:ती|रही|गई|गयी|चुकी|आई|हुई|वाली|की|बेटी|बहू|पत्नी|विधवा|बेवा|मां|दादी|नानी) हूं(?![\u0900-\u097f])"
     rf"|{_TE}(?:నేనైతే|నేను|చదువుతున్న|చదువుకుంటున్న) (?:ఒక )?(?:అమ్మాయిని|ఆడపిల్లని|ఆడపిల్లను|ఆడదాన్ని)"
     rf"|{_TE}నేను (?!మా |నా )(?:\S+ ){{0,4}}?తల్లిని"
+    rf"|{_TE}నేను (?!మా |నా )(?:ఒక )?(?:వికలాంగురాలిని|దివ్యాంగురాలిని|వృద్ధురాలిని)"
+    rf"|{_ML}ഞാൻ (?:ഒരു )?(?:ഭിന്നശേഷിക്കാരിയാണ്|വികലാംഗയാണ്)"
 )
 IS_MAN = _words(
     r"\bi(?: am|'m) (?:her|his|their|the|a) (?:single )?(?:dad|daddy|father|husband)\b"
@@ -671,6 +710,8 @@ IS_MAN = _words(
     rf"|{_HI}(?!(?:माता|दाता|अन्नदाता|मतदाता|नेता|विजेता|श्रोता|उपभोक्ता|वक्ता) )\S*(?:ता|रहा|गया|चुका|आया|हुआ|वाला|का|बेटा|पति|विधुर|बाप|दादा|नाना) हूं(?![\u0900-\u097f])"
     rf"|{_TE}(?:నేనైతే|నేను|చదువుతున్న|చదువుకుంటున్న) (?:ఒక )?(?:అబ్బాయిని|మగపిల్లాడిని|మగాడిని|వాడిని)"
     rf"|{_TE}నేను (?!మా |నా )(?:\S+ ){{0,4}}?తండ్రిని"
+    rf"|{_TE}నేను (?!మా |నా )(?:ఒక )?(?:వికలాంగుడిని|దివ్యాంగుడిని|వృద్ధుడిని)"
+    rf"|{_ML}ഞാൻ (?:ഒരു )?(?:ഭിന്നശേഷിക്കാരനാണ്|വികലാംഗനാണ്)"
 )
 # Someone who speaks of their wife or husband is taken to be the other one.
 HAS_WIFE = _words(
@@ -708,7 +749,10 @@ HUSBAND_DIED = _words(
     r"|\bganda (?:theeri|teeri|satt)|\bbharthavu marich"
 )
 WIFE_DIED = _words(r"wife (?:has |had )?(?:died|passed|expired|is no more|is dead)|lost my wife")
-WIDOW = _words(r"\bwidow(?:ed)?\b|\bvidha?[wv](?:a|e|ai)\b|\bvi[dt]h?anth?uvu\b|विधवा|వితంతు|ವಿಧವೆ|விதவை|கைம்பெண்|വിധവ")
+WIDOW = _words(
+    r"\bwidow(?:ed)?\b|\bvidha?[wv](?:a|e|ai)\b|\bvi[dt]h?anth?uvu\b|विधवा|बेवा(?![\u0900-\u097f])|వితంతు"
+    rf"|{_TE}విధవ|ವಿಧವೆ|விதவை|கைம்பெண்|വിധവ"
+)
 WIDOWER = _words(r"\bwidower\b|\bvidhur\b|विधुर|ವಿಧುರ|വിഭാര്യ|വിധുരൻ")
 SINGLE = _words(
     r"\bunmarried\b|\bsingle (?:woman|mother|lady|girl|man)\b|\bi(?: am|'m) (?:still )?single\b"
@@ -908,10 +952,15 @@ def _lives_there(text, match, pending):
     return bool(_SPEAKER.search(clause)) or not (RELATIVE.search(clause) or OTHER_PEOPLE.search(clause))
 
 
+# കൊല്ലം is both Kollam and "year", so in Malayalam only the forms that can only be the city count.
+_KOLLAM = _words(r"(?<![\u0d00-\u0d7f])(?:കൊല്ലത്ത(?:്|ു|ാണ്)(?![\u0d00-\u0d7f])|കൊല്ലം ജില്ല)")
+
+
 def _city_state(text, states, pending):
     """The state of a city named in the sentence; None if the cities are in different states."""
     found = {state["id"] for state in states for name in state.get("cities", ())
              for match in _name_pattern(name, stem=True).finditer(text) if _lives_there(text, match, pending)}
+    found |= {"KL" for match in _KOLLAM.finditer(text) if _lives_there(text, match, pending)}
     return found.pop() if len(found) == 1 else None
 
 
@@ -927,7 +976,8 @@ def find_state(text, states, pending=None):
 _SHORT_STATE = re.compile(  # "my MP" is the member of parliament
     r"(?<![A-Za-z0-9])(AP|TS|TG|UP|TN|(?<![Mm]y )(?<![Oo]ur )(?<![Tt]he )(?<![Yy]our )(?<![Ll]ocal )MP)(?![A-Za-z0-9])"
 )
-_SHORT_SAID = _words(r"(?<![a-z])(?:(up|mp) (?:mein|se)|(ap|ts|tg) lo)\b")
+# "we are in ap" and "from ts": speech typing does not always capitalise them.
+_SHORT_SAID = _words(r"(?<![a-z])(?:(up|mp) (?:mein|se)|(ap|ts|tg) lo|(?:in|from) (ap|ts|tg|tn))\b")
 _SHORT_IDS = {"ap": "AP", "ts": "TS", "tg": "TS", "up": "UP", "mp": "MP", "tn": "TN"}
 
 
@@ -940,7 +990,7 @@ def _short_state(sentence, text, pending):
     if match:
         return _SHORT_IDS[match[1].lower()]
     match = _SHORT_SAID.search(text)
-    return _SHORT_IDS[match[1] or match[2]] if match else None
+    return _SHORT_IDS[match[1] or match[2] or match[3]] if match else None
 
 
 def _tidy(number):
@@ -1042,16 +1092,22 @@ def _ownership(text):
     if NOT_EVEN.search(text) or NO_LAND.search(text) or NOT_MY_NAME.search(text):
         return False
     if _area(text) is not None or LAND_WORDS.search(text):
-        clause = _own_clause(text, OWN)
+        clause = _own_clause(text, OWN, _CLAUSE)  # "my land is not irrigated" is one statement
         if clause and not UNSURE.search(clause):
             # "my land is not irrigated" says nothing either way, so the app asks
             return None if NEGATION.search(OWN.sub(" ", clause)) else True
     return False if TENANT.search(text) else None
 
 
-def _clause_about(text, pattern):
+# One sentence is cut up many times while it is read, so each cut is made once.
+@lru_cache(maxsize=64)
+def _split(splitter, text):
+    return tuple(splitter.split(text))
+
+
+def _clause_about(text, pattern, split=_CLAUSE):
     """The part of the sentence that mentions something, so "not" elsewhere is ignored."""
-    return next((clause for clause in _CLAUSE.split(text) if pattern.search(clause)), None)
+    return next((clause for clause in _split(split, text) if pattern.search(clause)), None)
 
 
 # A number in a short answer, leaving out one that is plainly about something else.
@@ -1101,9 +1157,9 @@ def _short_reply(text, pending, found):
         found["occupation"] = "other"
 
 
-def _own_clause(text, pattern):
+def _own_clause(text, pattern, split=_STATEMENT):
     """A part of the sentence that mentions something about the speaker, not about a relative."""
-    return next((clause for clause in _CLAUSE.split(text)
+    return next((clause for clause in _split(split, text)
                  if pattern.search(clause) and not RELATIVE.search(_WITH_CHILD.sub(" ", clause))), None)
 
 
@@ -1187,7 +1243,7 @@ def _personal(text, age):
     elif clause and not UNSURE.search(clause) and not _someone_else(clause):  # not "my child is disabled"
         found["disability"] = not NEGATION.search(DISABLED.sub(" ", clause))
 
-    clause = _clause_about(text, GAS)
+    clause = _clause_about(text, GAS, _STATEMENT)
     if clause and not UNSURE.search(clause):
         if NEGATION.search(clause):
             found["lpg"] = False
@@ -1250,8 +1306,11 @@ NEEDS = tuple((name, by_itself and _words(by_itself), when_asked and _words(when
     ("health", r"ayushman|आयुष्मान|ఆయుష్మాన్|ஆயுஷ்மான்|ಆಯುಷ್ಮಾನ್|ആയുഷ്മാൻ",
                r"hospital|treatment|operation|surgery|medical|health|arogya|इलाज|अस्पताल|ऑपरेशन|వైద్య|ఆపరేషన్"
                r"|ఆసుపత్రి|ఆస్పత్రి|சிகிச்சை|மருத்துவ|ஆபரேஷன்|ಚಿಕಿತ್ಸೆ|ಆಸ್ಪತ್ರೆ|ചികിത്സ|ആശുപത്രി|\b(?:ilaj|ilaaj)\b"),
-    ("house", r"आवास|\bawaa?s\b", r"\bhouse\b|\bhome\b|\bhousing\b|घर|मकान|ఇల్లు|ఇళ్ల|ఇంటి|வீடு|வீட்டு|ಮನೆ|വീട"
-                                  r"|\b(?:ghar|makaan|illu|veedu|mane)\b"),
+    ("house", r"आवास|\bawaa?s\b|\bhomeless\b|\bno (?:own )?(?:house|home)\b"  # having none is asking
+              r"|\b(?:don'?t|do not) (?:have|own) (?:a |any |my |our )?(?:own )?(?:house|home)\b"
+              r"|घर नहीं|मकान नहीं|बेघर|ఇల్లు లేదు|வீடு இல்ல|ಮನೆ ಇಲ್ಲ(?![\u0cbf-\u0ccd])|വീട് ഇല്ല|വീടില്ല",
+              r"\bhouse\b|\bhome\b|\bhousing\b|घर|मकान|ఇల్లు|ఇళ్ల|ఇంటి|வீடு|வீட்டு|ಮನೆ|വീട"
+              r"|\b(?:ghar|makaan|illu|veedu|mane)\b"),
     ("gas", None, r"\bgas\b|cylinder|गैस|सिलेंडर|గ్యాస్|సిలిండర్|சிலிண்டர்|எரிவாயு|ಗ್ಯಾಸ್|ಸಿಲಿಂಡರ್|ഗ്യാസ്"),
     ("food", None, r"\bration\b|राशन|రేషన్|ரேஷன்|ರೇಷನ್|റേഷൻ"),
     ("insurance", r"\binsurance\b|बीमा|బీమా|இன்சூரன்ஸ்|காப்பீடு|ವಿಮೆ|ഇൻഷുറൻസ്|\bbima\b", None),
@@ -1327,7 +1386,7 @@ def understand(sentence, states, pending=None):
         found["state"] = state
 
     for field, pattern in (("pays_tax", TAX), ("bpl", BPL)):
-        clause = _clause_about(text, pattern)
+        clause = _clause_about(text, pattern, _STATEMENT)
         if clause and not UNSURE.search(clause):
             found[field] = not NEGATION.search(clause)
 

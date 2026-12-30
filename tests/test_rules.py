@@ -69,6 +69,10 @@ class Eligibility(unittest.TestCase):
         self.assertIn("pmjjby", statuses({"age": 50})[0]["eligible"])
         self.assertIn("pmjjby", statuses({"age": 51})[0]["not"])
         self.assertIn("apy", statuses({"age": 41})[0]["not"])
+        self.assertIn("apy", statuses({"age": 39, "pays_tax": False})[0]["eligible"])
+        self.assertIn("apy", statuses({"age": 40, "pays_tax": False})[0]["not"])  # joins until the 40th birthday
+        self.assertIn("tn-magalir", statuses({"age": 20, "state": "TN", "gender": "woman"})[0]["not"])
+        self.assertIn("tn-magalir", statuses({"age": 21, "state": "TN", "gender": "woman"})[0]["check"])
         self.assertIn("pm-jay", statuses({"age": 70})[0]["eligible"])
         self.assertIn("pm-jay", statuses({"age": 69})[0]["check"])
 
