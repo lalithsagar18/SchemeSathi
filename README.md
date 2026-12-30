@@ -153,7 +153,8 @@ The full page is [frontend/privacy.html](frontend/privacy.html).
 - Many spoken lines have no recording yet, scheme details among them (`python tools/record_voice.py --dry-run`
   counts them). The device's own voice reads those. If it has none for the language, they are not read and the
   Listen button says so.
-- The Hindi, Telugu, Kannada, Tamil and Malayalam wording needs review by native speakers. `docs/review/` has
+- The Hindi, Telugu, Kannada, Tamil and Malayalam wording was proofread by AI on 30 December 2026 (only the
+  riskiest lines in Kannada) and still needs review by native speakers. `docs/review/` has
   one sheet per language for that, with what everyone sees first (`node tools/review_sheets.js` rewrites them).
 - Voice has not been tried on a real phone by anyone yet. [docs/phone-test.md](docs/phone-test.md) is a
   10-minute check.
