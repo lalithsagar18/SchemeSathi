@@ -885,7 +885,7 @@ body[data-view="results"] #dock-mic { view-transition-name: sun; }
 .ticket-match { color: var(--leaf-text); font-size: 0.92rem; line-height: 1.45; }
 .ticket-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 10px; }
 .ticket-meta { color: var(--grey); font-size: 0.88rem; }
-.show-not, .show-all { align-self: flex-start; }
+.show-not, .show-all, .show-work { align-self: flex-start; }
 /* General insurance: the same tickets, smaller. */
 .group-also h2 { font-size: 1.1rem; }
 .group-also .count { min-width: 26px; height: 26px; font-size: 0.86rem; }

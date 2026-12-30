@@ -129,7 +129,7 @@ reads it. The full page is [frontend/privacy.html](frontend/privacy.html).
 ## Limits
 
 - Only Telangana, Andhra Pradesh, Tamil Nadu, Karnataka and Kerala have state schemes. Elsewhere the app shows
-  central ones. The lists are not complete: Tamil Nadu's Chief Minister's health insurance, Karnataka's Anna
+  central ones and says so on the results. The lists are not complete: Tamil Nadu's Chief Minister's health insurance, Karnataka's Anna
   Bhagya and social security pensions, and Kerala's Snehapoorvam, rubber support price and LIFE housing are
   left out because their terms could not be confirmed.
 - The rules are simplified, and passbook amounts are estimates. The government office decides.

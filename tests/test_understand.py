@@ -525,9 +525,44 @@ class Needs(unittest.TestCase):
     def test_saying_who_you_are_is_not_asking(self):
         for sentence in ("I am a farmer in Telangana", "मैं घर संभालती हूँ", "I drive a bus", "I have a white ration card",
                          "I do not need a loan", "लोन नहीं चाहिए", "అప్పుడు నేను రైతును",
-                         "I am 35 years old and I live in my own house in Warangal"):
+                         "I am 35 years old and I live in my own house in Warangal",
+                         "I am a health worker", "I work in a hospital", "I am sick of waiting"):
             with self.subTest(sentence=sentence):
                 self.assertIsNone(need(sentence))
+
+    def test_illness_at_home_asks_for_health_schemes(self):
+        for sentence in ("My father needs heart surgery and we cannot pay", "my mother is sick",
+                         "my wife needs an operation", "I need dialysis", "we can't afford the hospital",
+                         "मेरी माँ बीमार है", "मेरे पिताजी के दिल का ऑपरेशन होना है", "అస్పత్రికి డబ్బులు లేవు, ఆపరేషన్ చేయాలి",
+                         "మా నాన్నకు గుండె ఆపరేషన్ చేయాలి", "அப்பாவுக்கு இதய அறுவை சிகிச்சை செய்யணும்",
+                         "ನನ್ನ ತಂದೆಗೆ ಹೃದಯ ಆಪರೇಷನ್ ಮಾಡಬೇಕು", "അച്ഛന് ഹൃദയ ശസ്ത്രക്രിയ വേണം"):
+            with self.subTest(sentence=sentence):
+                self.assertEqual(need(sentence), "health")
+
+
+class SayingYouStudy(unittest.TestCase):
+    """The ways people say they are studying, without using the word "student"."""
+
+    def test_the_speaker_is_studying(self):
+        for sentence in ("I'm a 19 year old girl studying in college in Kerala", "I go to college",
+                         "I am in 12th class", "I am in 12th", "I'm in class 10", "I am in college",
+                         "I am in twelfth standard", "I am 17 and studying in school",
+                         "im studying in 10th standard in Telangana"):
+            with self.subTest(sentence=sentence):
+                self.assertEqual(understand(sentence, STATES).get("occupation"), "student")
+
+    def test_somebody_else_is_studying_or_it_is_over(self):
+        for sentence in ("My son is studying in college", "I am a widow with a daughter studying in college",
+                         "I am a farmer and my daughter is in 12th class", "my son is 19 and studying in college",
+                         "I go to school to drop my child", "I am in 2nd floor", "I am not studying in college",
+                         "I stopped studying in class 8", "I am a mother of two studying in school",
+                         "I am in College Road", "I teach children studying in school",
+                         "I am in class 4 government job", "I am in grade 2 pay scale",
+                         "I go to school every day to drop my son", "I am in school waiting to pick up my kid",
+                         "I am happy she is studying in college", "I am a parent of a boy studying in class 5",
+                         "I am doing college canteen work"):
+            with self.subTest(sentence=sentence):
+                self.assertNotEqual(understand(sentence, STATES).get("occupation"), "student")
 
 
 if __name__ == "__main__":

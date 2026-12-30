@@ -656,6 +656,9 @@ _SELF = _words(
     # "main" is an English word too, so it counts only right before a figure.
     r"|\b(?:main|mai) (?=\d\d\b|$)|\bmeri (?:umar|umr|umra)\b|\b(?:nenu|naaku|naan|enakku|nanu|nanage|njan|enikku)\b"
 )
+# What someone is at a school or college for when they are not the one studying there.
+_AN_ERRAND = (r"[^.,;!?]*\b(?:drop\w*|pick\w*|fetch\w*|teach\w*|clean\w*|cook\w*|sell\w*|work\w*|job|canteen"
+              r"|son|daughter|child|children|kids?)\b")
 STUDENT = _words(
     r"\bstudent\b|\bi(?: am|'m) (?:now )?studying\b|\bi study\b|\b(?:college|school) (?:girl|boy)\b"
     r"|\b(?:doing|pursuing|studying) (?:my )?(?:b\.?tech|m\.?tech|b\.?sc|b\.?com|b\.?a|degree|intermediate|inter|diploma|iti"
@@ -668,6 +671,31 @@ STUDENT = _words(
     rf"|{_ML}(?:വിദ്യാർത്ഥി|വിദ്യാർഥി|സ്റ്റുഡന്റ|പഠിക്കുകയാണ്|പഠിക്കുന്നു)"
     r"|\bvidh?yaa?rth(?:i|ini)\b|\bpadh (?:raha|rahi|rahe)\b|\bpadhai kar|\bpadh(?:ta|ti) (?:hoon|hu|hun)\b"
     r"|\bchadh?uv(?:u(?:t|th)unn|ukunt)|\bpadikk?[iu]ren\b|\bpadikkunnu\b|\bodutt(?:a )?idd|\bodta idd"
+    # "I'm a 19 year old girl studying in college". The words in between must not bring in someone
+    # else ("I am a widow with a daughter studying ...") or say it is over.
+    r"|\b(?:i am|i'm|im)\b(?:(?!\b(?:not|no|never|my|our|his|her|their|with|for|about|who|whose|has|have"
+    r"|he|she|they|is|are|was|were|son|daughter|child|children|kids?|brother|sister|wife|husband|mother"
+    r"|father|parents?|guardian|grandson|granddaughter|niece|nephew|teach\w*|done|finished|stopped|left"
+    r"|quit|dropped|passed|completed|after|before|if|until)\b)[^.,;!?]){0,40}?"
+    r"\b(?:studying (?:in|at) (?:a |an |the )?(?:(?:\d{1,2} ?(?:st|nd|rd|th)|tenth|eleventh|twelfth) )?"
+    r"(?:college|school|university|class|standard|std|grade)\b"
+    r"|(?:college|school) student\b)"
+    # Going or being there is not studying there when it is for an errand, a child or a job.
+    r"|\bi(?: also| now| still)? (?:go|am going) to (?:a |the )?(?:college|school|university)\b"
+    r"(?! (?:to|as|road|street)\b)(?!" + _AN_ERRAND + ")"
+    # "I am in 12th class", "I'm in class 10", "I am in college"
+    r"|\b(?:i am|i'm|im)(?: now| currently| still)? (?:in|doing) (?:my )?"
+    # not "class 4 government job" or "grade 2 pay scale"
+    r"(?:(?:class|grade|standard|std)\.? ?(?:[1-9]|1[0-2])(?![\d/])"
+    r"(?! (?:government|govt|job|employee|post|cadre|service|officer|staff|pay|scale)\b)"
+    r"|(?:[1-9]|1[0-2]) ?(?:st|nd|rd|th)(?= *(?:$|[.,;!?]|(?:class|standard|std|grade|now)\b))"
+    r"|(?:tenth|eleventh|twelfth)(?= *(?:$|[.,;!?]|(?:class|standard|std|grade|now)\b))"
+    r"|(?:college|school)\b(?! (?:to|as|for|road|street|nagar|colony|gate)\b)(?!" + _AN_ERRAND + "))"
+)
+# "I am 17 and studying in school": "and" starts a new statement, so this is looked for whole.
+AGE_AND_STUDYING = _words(
+    r"\b(?:i am|i'm|im) \d{1,2}(?: years?(?: old)?)? and (?:now |currently |also )?studying (?:in|at) "
+    r"(?:a |an |the )?(?:college|school|university|class|standard|std|grade)\b"
 )
 TRANSGENDER = _words(
     r"trans[- ]?gender|ट्रांसजेंडर|किन्नर|ట్రాన్స్జెండర్|హిజ్రా|ಟ್ರಾನ್ಸ್ ?ಜೆಂಡರ್|ತೃತೀಯ ?ಲಿಂಗ"
@@ -1281,7 +1309,8 @@ def _personal(text, age):
 # A person may ask for something instead of saying who they are: "I need a loan", "पेंशन चाहिए".
 # This only changes which schemes the page shows first. rules.py still decides who qualifies.
 _ASKING = _words(
-    r"\b(?:need|want|looking for|apply|how (?:do|can|to)|get|help me|about|free|new|any|scheme)\b"
+    r"\b(?:needs?|want|looking for|apply|how (?:do|can|to)|get|help me|about|free|new|any|scheme)\b"
+    r"|\bcan(?:'t|not| not) (?:pay|afford)\b|पैसे नहीं|డబ్బు(?:లు)? లే|பணம் இல்ல|ಹಣ ಇಲ್ಲ|ದುಡ್ಡು ಇಲ್ಲ|പണമില്ല|പണം ഇല്ല"
     r"|चाहिए|चाहिये|कैसे|मिलेगा|मिलेगी|बनवा|लेना|बारे|आवेदन|मदद|योजना|मुफ्त"
     r"|కావాల|ఎలా|వస్తుందా|కోసం|గురించి|ఇవ్వ|దరఖాస్తు|సహాయం|పథకం|ఉచిత"
     r"|வேண்டும்|வேணும்|எப்படி|பற்றி|கிடைக்க|கிடைக்கு|விண்ணப்ப|உதவி|திட்டம்|இலவச"
@@ -1303,9 +1332,16 @@ NEEDS = tuple((name, by_itself and _words(by_itself), when_asked and _words(when
                 r"|ஓய்வூதிய|முதியோர்|ಪಿಂಚಣಿ|ಪೆನ್ಷನ್|ವೃದ್ಧಾಪ್ಯ|പെൻഷൻ|വാർദ്ധക്യ|വാർധക്യ", None),
     ("study", r"scholarship|education loan|स्कॉलरशिप|छात्रवृत्ति|वजीफा|స్కాలర్|ఉపకార వేతన|ஸ்காலர்|கல்வி"
               r"|ಸ್ಕಾಲರ್|ವಿದ್ಯಾರ್ಥಿ ?ವೇತನ|സ്കോളർ", r"\bfees\b|फीस|ఫీజు|கட்டணம்|ಶುಲ್ಕ|ഫീസ്"),
-    ("health", r"ayushman|आयुष्मान|ఆయుష్మాన్|ஆயுஷ்மான்|ಆಯುಷ್ಮಾನ್|ആയുഷ്മാൻ",
-               r"hospital|treatment|operation|surgery|medical|health|arogya|इलाज|अस्पताल|ऑपरेशन|వైద్య|ఆపరేషన్"
-               r"|ఆసుపత్రి|ఆస్పత్రి|சிகிச்சை|மருத்துவ|ஆபரேஷன்|ಚಿಕಿತ್ಸೆ|ಆಸ್ಪತ್ರೆ|ചികിത്സ|ആശുപത്രി|\b(?:ilaj|ilaaj)\b"),
+    # Saying that someone is ill, or names an operation, is asking even without asking words.
+    ("health", r"ayushman|आयुष्मान|ఆయుష్మాన్|ஆயுஷ்மான்|ಆಯುಷ್ಮಾನ್|ആയുഷ്മാൻ"
+               r"|\b(?:heart|kidney|liver|brain|eye|knee|hip|cancer|bypass) (?:surgery|operation|treatment)\b"
+               r"|\bdialysis\b|\b(?:is|am|are|i'm|im) (?:very |seriously |so )?(?:sick|ill)\b(?! of\b)"
+               r"|बीमार|दिल का (?:ऑपरेशन|इलाज)|అనారోగ్య|ఆరోగ్యం బాగ(?:ా)? ?లే|గుండె (?:ఆపరేషన్|జబ్బు)"
+               r"|உடம்பு சரியில்ல|இதய (?:அறுவை|ஆபரேஷன்|நோய்)|ಅನಾರೋಗ್ಯ|ಹುಷಾರಿಲ್ಲ|ಹೃದಯ(?:ದ)? (?:ಶಸ್ತ್ರ|ಆಪರೇಷನ್|ಚಿಕಿತ್ಸೆ)"
+               r"|അസുഖ|ഹൃദയ (?:ശസ്ത്രക്രിയ|ഓപ്പറേഷൻ|ചികിത്സ)",
+               r"hospital|treatment|operation|surgery|medical|health|arogya|इलाज|अस्पताल|ऑपरेशन|सर्जरी|వైద్య|ఆపరేషన్"
+               r"|చికిత్స|ఆసుపత్రి|ఆస్పత్రి|சிகிச்சை|மருத்துவ|ஆபரேஷன்|ಚಿಕಿತ್ಸೆ|ಆಸ್ಪತ್ರೆ|ಆಪರೇಷನ್"
+               r"|ചികിത്സ|ആശുപത്രി|ശസ്ത്രക്രിയ|ഓപ്പറേഷൻ|\b(?:ilaj|ilaaj)\b"),
     ("house", r"आवास|\bawaa?s\b|\bhomeless\b|\bno (?:own )?(?:house|home)\b"  # having none is asking
               r"|\b(?:don'?t|do not) (?:have|own) (?:a |any |my |our )?(?:own )?(?:house|home)\b"
               r"|घर नहीं|मकान नहीं|बेघर|ఇల్లు లేదు|வீடு இல்ல|ಮನೆ ಇಲ್ಲ(?![\u0cbf-\u0ccd])|വീട് ഇല്ല|വീടില്ല",
@@ -1357,7 +1393,8 @@ def understand(sentence, states, pending=None):
     rest = FARM_LABOUR.sub(" ", rest)
     rest = THEIR_JOB.sub(_without_their_job, rest)
     rest = OF_A_FARMER.sub(" ", rest)
-    if _speaker_says(text, STUDENT):  # a farmer's child who is studying is asking as a student
+    # A farmer's child who is studying is asking as a student.
+    if _speaker_says(text, STUDENT) or AGE_AND_STUDYING.search(text):
         found["occupation"] = "student"
     elif not not_farmer and FARMER.search(rest):
         found["occupation"] = "farmer"

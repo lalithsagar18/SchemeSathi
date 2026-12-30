@@ -67,6 +67,7 @@
     editing: null,       // field being changed in the "About you" bar
     showNot: false,
     showCheck: false,    // every "one more check" card, not only the first few
+    showWork: false,     // the cards that wait on knowing what work they do
     need: null,          // what was asked for, such as "loan"; shown first, and never saved
     showAll: false,      // the full list, asked for while nothing is known yet
     ready: new Set(),    // papers the user has ticked, shared by every scheme
@@ -365,7 +366,8 @@
   // Said under the sun before anyone taps it, so a blocked window is no surprise.
   async function showVoiceStatus() {
     const blocked = await voiceBlocker();
-    $('#mic-status').textContent = t(blocked ? 'mic_off_here' : 'mic_idle');
+    // Tapping the sun says how to fix a blocked window, but nothing fixes a browser without voice.
+    $('#mic-status').textContent = t(blocked === 'mic_unsupported' ? 'mic_none' : blocked ? 'mic_off_here' : 'mic_idle');
   }
 
   async function openListening() {
@@ -843,6 +845,14 @@
     return h('p', { class: 'note tenant-note' }, `${t(key)} ${t('tenant_can')}`);
   }
 
+  // State schemes are listed for some states only. Someone from another state is told, or they
+  // would take a short list for everything there is.
+  function stateNote() {
+    const { state } = app.profile;
+    if (!state || SS.schemes.some(s => s.rules.includes(`state_${state.toLowerCase()}`))) return null;
+    return h('p', { class: 'note tenant-note state-note' }, t('state_missing', { state: pick(stateById(state)) }));
+  }
+
   function renderStatement() {
     const box = $('#statement');
     box.hidden = !app.results;
@@ -864,6 +874,7 @@
           ? h('p', { class: 'total' }, figure, h('span', {}, t('pass_year')))
           : h('p', { class: 'sub' }, t(soon.length ? 'pass_ask' : eligible.length ? 'pass_nocash' : 'pass_none')),
         eligible.length > 0 && h('p', { class: 'timing' }, t('pass_timing'))),
+      stateNote(),
       tenantNote(),
       // The cash already counted comes first: it has no heading of its own, so it must not sit under one.
       parts.cash.length > 0 && ledger(parts.cash),
@@ -1004,6 +1015,8 @@
   // Sorting keeps the order from the server among cards that are equally near.
   const nearestFirst = results => [...results].sort((a, b) => nearness(a) - nearness(b));
 
+  const waitsOnWork = result => result.checks.some(c => c.state === 'unknown' && c.field === 'occupation');
+
   // The schemes for what was asked for: those still open to this person, or else all of that kind.
   function askedFor() {
     if (!app.need) return [];
@@ -1042,8 +1055,13 @@
     }
     for (const status of nothingKnown && !app.showAll ? [] : ['eligible', 'also', 'check', 'not']) {
       const found = (app.results || []).filter(r => groupOf(r) === status && !listed.has(r.id));
-      const items = status === 'check' ? nearestFirst(found) : found;
+      let items = status === 'check' ? nearestFirst(found) : found;
       if (items.length === 0) continue;
+      // Until they say what work they do, the cards that wait on it are kept apart: a widow of 62
+      // need not read through school scholarships. Not worth it for one or two, or if all wait on it.
+      let byWork = status === 'check' && !nothingKnown ? items.filter(waitsOnWork) : [];
+      if (byWork.length > 2 && byWork.length < items.length) items = items.filter(r => !waitsOnWork(r));
+      else byWork = [];
       if (status === 'not') {
         nodes.push(h('button', {
           type: 'button',
@@ -1072,6 +1090,19 @@
         }
       }, app.showCheck ? t('show_fewer') : t('show_more', { n: items.length - shown.length }));
       nodes.push(section(status, t('group_' + status), items.length, shown, more));
+      if (byWork.length === 0) continue;
+      const workButton = h('button', {
+        type: 'button',
+        class: 'secondary show-more show-work',
+        'aria-expanded': String(app.showWork),
+        onclick: () => {
+          app.showWork = !app.showWork;
+          renderSchemes();
+          $('.show-work').focus({ preventScroll: true });
+          if (!app.showWork) $('.show-work').scrollIntoView({ block: 'nearest' });
+        }
+      }, app.showWork ? t('hide_work') : t('show_work', { n: byWork.length }));
+      nodes.push(app.showWork ? section('check group-work', t('group_work'), byWork.length, byWork, workButton) : workButton);
     }
     show($('#schemes'), nodes);
   }
@@ -1536,13 +1567,18 @@
       googleMark(), h('span', {}, t('google_continue')));
     const googleFailed = sheet.error === 'err_google';
 
+    // Someone who came by the sun hears here that this browser has no voice, before signing in.
+    const noVoice = afterSignIn?.from === 'mic' && !SS.voice.canListen;
+
     return [
-      afterSignIn && h('p', { class: 'note', role: 'status' }, t('sign_first')),
+      afterSignIn && h('p', { class: 'note', role: 'status' }, t(noVoice ? 'sign_first_type' : 'sign_first')),
       h('p', {}, t('account_intro')),
       google,
       googleFailed && h('p', { class: 'error', role: 'alert' }, t(sheet.error)),
       h('section', {},
         h('h3', {}, t(google ? 'google_or' : 'pin_title')),
+        // "Sign in" alone reads as if an account were needed already.
+        saved.length === 0 && h('p', { class: 'hint' }, t('new_here')),
         saved.length > 0 && h('p', { class: 'hint' }, t('saved_here')),
         saved.length > 0 && h('div', { class: 'chips' }, saved.map(a => h('button', {
           type: 'button',
