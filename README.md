@@ -122,7 +122,8 @@ Scheme ids are in `backend/catalog.json`. Leave out whatever the person has not 
 **Nothing you say or type is stored or logged on SchemeSathi's server, your saved answers stay in your own
 browser, and the site never asks for Aadhaar or bank numbers.** Your browser turns speech into words with its maker's service
 (Google's, in Chrome). "Start over" removes the saved answers and results, so press it on a shared phone.
-The full page is [frontend/privacy.html](frontend/privacy.html).
+A wrong-information report is different: you send it yourself, through a Google Form, and the site's owner
+reads it. The full page is [frontend/privacy.html](frontend/privacy.html).
 
 ## Limits
 
@@ -165,7 +166,6 @@ The full page is [frontend/privacy.html](frontend/privacy.html).
   widow pension that covers her.
 - A PIN stops a casual look, not someone who has the phone and knows computers. A forgotten PIN cannot be
   recovered.
-- "Report wrong info" opens a GitHub issue, which needs a GitHub account.
 
 <details>
 <summary>What could not be confirmed on an official page</summary>
@@ -264,9 +264,9 @@ answers first, in plain text.
 - `frontend/sw.js` asks the network first and keeps a copy for when there is none. A new file the page needs
   goes into its `FILES` list (a test checks this).
 - The dark colours are one block in `frontend/css/styles.css`, under `prefers-color-scheme: dark`.
-- To send "Report wrong info" somewhere that needs no account, set `SS.REPORT_LINK` in
-  `frontend/js/config.js`; `{scheme}` in it becomes the scheme's name. Change the privacy page and this file
-  with it.
+- "Report wrong info" opens a Google Form that needs no account, with the scheme's name filled in; the
+  reports are in the form's Responses tab. The link is `SS.REPORT_LINK` in `frontend/js/config.js`, where
+  `{scheme}` becomes the scheme's name. If you point it elsewhere, change the privacy page and this file too.
 
 ### Deploy
 

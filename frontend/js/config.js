@@ -17,5 +17,5 @@
   //   WhatsApp     https://wa.me/NUMBER_WITH_COUNTRY_CODE?text=Wrong%20information%3A%20{scheme}
   // An address or number written here is public. While this is empty the link opens a GitHub
   // issue, which needs a GitHub account. Change privacy.html and the README along with it.
-  SS.REPORT_LINK = '';
+  SS.REPORT_LINK = 'https://docs.google.com/forms/d/e/1FAIpQLScSpnhZgSYeJJljYZ8Ea0pK8HrYp1gvIdwk3ivho2-1Thko7Q/viewform?usp=pp_url&entry.2008133638={scheme}';
 })();
