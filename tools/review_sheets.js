@@ -1,6 +1,7 @@
 // Writes docs/review/<language>.csv: every line of the app beside its English, for a native speaker
-// to check in Excel or Google Sheets. What everyone sees comes first. Run it again after changing
-// text: marks already filled in are kept for lines that have not changed.
+// to check in Excel or Google Sheets. What everyone sees comes first. docs/review/start-here/ holds
+// only the most-seen lines, for a reviewer with little time. Run it again after changing text: marks
+// already filled in, in either sheet, are kept for lines that have not changed.
 //
 //     node tools/review_sheets.js
 'use strict';
@@ -11,6 +12,13 @@ const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'docs', 'review');
 const LANGS = ['hi', 'te', 'ta', 'kn', 'ml'];
 const HEAD = ['Key', 'English', 'Translation', 'Correct? (yes/no)', 'Better wording'];
+// What people see most: the first screen, sign-in, speaking, the questions, the results and why each
+// matched, and every scheme's name and one line.
+const MOST_SEEN = new RegExp('^(ui\\.(hero_|mic_(idle|start|stop|off_here|none)$|not_official$|type_|ask_button$'
+  + '|try_title$|ex_|sign_|google_|account_|pin_(title|label|hint|safer|new)$|new_here$|name_label$|listen|try_again$'
+  + '|err_(denied|nospeech|network|other|server)$|chat_title$|start_over$|about_you$|q_|occ_|g_|m_|yes$|no$'
+  + '|answer_hint$|skip$|checking$|noted$|not_caught|reply_|see_schemes$|pass_|group_|stamp_|still_need$'
+  + '|why_match$|show_|hide_|state_missing$|apply_|rule_|need_)|scheme\\.[^.]+\\.(name|line)$)');
 
 global.window = {};
 require(path.join(ROOT, 'frontend', 'js', 'i18n.js'));
@@ -66,15 +74,25 @@ function read(file) {
   return rows;
 }
 
-fs.mkdirSync(OUT, { recursive: true });
+function write(file, rows) {
+  const body = [HEAD, ...rows].map(row => row.map(cell).join(',')).join('\r\n');
+  fs.writeFileSync(file, `\uFEFF${body}\r\n`, 'utf8');
+}
+
+fs.mkdirSync(path.join(OUT, 'start-here'), { recursive: true });
 for (const lang of LANGS) {
-  const file = path.join(OUT, `${lang}.csv`);
-  const marks = new Map(read(file).slice(1).map(row => [row[0], row]));
+  const full = path.join(OUT, `${lang}.csv`);
+  const short = path.join(OUT, 'start-here', `${lang}.csv`);
+  const marks = new Map();
+  for (const row of [full, short].flatMap(file => read(file).slice(1))) {
+    if (row[3] || row[4] || !marks.has(row[0])) marks.set(row[0], row);
+  }
   const rows = lines(lang).map(([key, en, text]) => {
     const old = marks.get(key);
     return [key, en, text, ...(old && old[2] === text ? [old[3] || '', old[4] || ''] : ['', ''])];
   });
-  const body = [HEAD, ...rows].map(row => row.map(cell).join(',')).join('\r\n');
-  fs.writeFileSync(file, `\uFEFF${body}\r\n`, 'utf8');
-  console.log(`docs/review/${lang}.csv: ${rows.length} lines`);
+  const first = rows.filter(row => MOST_SEEN.test(row[0]));
+  write(full, rows);
+  write(short, first);
+  console.log(`docs/review/${lang}.csv: ${rows.length} lines, ${first.length} of them in start-here/`);
 }

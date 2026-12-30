@@ -157,7 +157,8 @@ reads it. The full page is [frontend/privacy.html](frontend/privacy.html).
   Listen button says so.
 - The Hindi, Telugu, Kannada, Tamil and Malayalam wording was proofread by AI on 30 December 2026 (only the
   riskiest lines in Kannada) and still needs review by native speakers. `docs/review/` has
-  one sheet per language for that, with what everyone sees first (`node tools/review_sheets.js` rewrites them).
+  one sheet per language for that, and `docs/review/start-here/` has only the most-seen lines, for a
+  reviewer with little time (`node tools/review_sheets.js` rewrites both).
 - Voice has not been tried on a real phone by anyone yet. [docs/phone-test.md](docs/phone-test.md) is a
   10-minute check.
 - Sentences are read by pattern matching, which knows common words and phrasings only, and fewer of them

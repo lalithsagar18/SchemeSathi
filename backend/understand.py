@@ -277,6 +277,7 @@ FARMER = _words(
     rf"|{_ML}(?:കിസാൻ|പാടം|പാടത്ത|തോട്ടം|തോട്ടമ)"
     r"|\bkisaan\b|vivasaa?y|\buzhavar\b|\braitha(?:ru|nu|ne|n)?\b|karshak|\bkrishi\b|vyavasaa?ya|\bsedyam\b"
     r"|\bpolam\b|\bvayalil\b"
+    r"|ಬೆಳೀತೀ(?:ವಿ|ನಿ)|ಬೆಳೆಯುತ್ತೀ(?:ವಿ|ನಿ)|ಬೆಳೆಯುತ್ತೇ(?:ವೆ|ನೆ)"  # "we grow"
 )
 ARTISAN = _words(
     r"\b(?:artisan|craftsman|craftswoman|craftsperson|carpenter|blacksmith|goldsmith|locksmith"
@@ -307,7 +308,7 @@ VENDOR = _words(
     r"|(?:ಚಹಾ|ಟೀ) ಅಂಗಡಿ"
     r"|(?:టీ|చాయ్|టిఫిన్|ఇడ్లీ|బజ్జీల|జ్యూస్|పండ్ల|పూల|కూరగాయల) బండి"
     r"|தள்ளுவண்டி|சாலையோர|தெருவோர|நடைபாதை|தெரு ?வியாபார|தெரு.{0,40}(?:விற்|விக்)"
-    r"|(?:காய்கறி|காய்|பழம்|பழ|பூக்கள்|பூ|மீன்) ?(?:விற்|விக்|வியாபார|கடை)|பூக்கடை|டீ ?கடை"
+    r"|(?:காய்கறி|காய்|பழம்|பழ|பூக்கள்|பூ|மீன்) ?(?:விற்|விக்|வித்து|வியாபார|கடை)|பூக்கடை|டீ ?கடை"
     r"|ഉന്തുവണ്ടി|വഴിയോര|തെരുവ്? ?കച്ചവട|(?:പച്ചക്കറി|പഴം|പഴ|പൂ|മീൻ|മീന)\S* ?(?:വിൽ|വിറ്റ|കച്ചവട)|ചായക്കട|തട്ടുകട"
     r"|\b(?:sabzi|sabji|sabziyan|phal|phool|machh?li) (?:bech|ka thela|ki (?:thadi|rehdi))|\brehdi\b|\bferi ?wal"
     r"|\b(?:koo?ra ?gayalu?|pandlu|poolu) amm|\bkaa?ikari (?:vikk|vitt|virk|viy?aa?par|kadai)|\bthallu ?vandi\b"
@@ -319,7 +320,7 @@ UNLISTED_WORK = _words(
     r"\b(?:weaver|weaving|handloom|fisher(?:man|men|woman)?|fishing|milk ?(?:man|woman|seller)|dairy|shop ?keeper|kirana)\b"
     r"|\b(?:run|runs|running|own|owns|have|has) (?:a |an |my )?(?:small |own )?(?:\S+ )?(?:shop|store|business)\b"
     rf"|{_HI}(?:बुनकर|मछुआर|दूधवाल|किराना|दुकानदार|दुकान चला)"
-    rf"|{_TE}(?:నేత (?:పని|కార)|చేనేత|మత్స్యకార|కిరాణ|పాల వ్యాపార|దుకాణం (?:ఉంది|నడుపు))"
+    rf"|{_TE}(?:నేత (?:పని|కార)|చేనేత|మగ్గం|మత్స్యకార|కిరాణ|పాల వ్యాపార|దుకాణం (?:ఉంది|నడుపు))"
     rf"|{_KN}(?:ನೇಕಾರ|ಮೀನುಗಾರ|ಕಿರಾಣಿ|ಹಾಲು ವ್ಯಾಪಾರ|ಅಂಗಡಿ (?:ಇದೆ|ನಡೆಸ))"
     rf"|{_TA}(?:நெசவ|மீனவ|பால்கார|மளிகை|கடை (?:வைத்த|நடத்த))"
     rf"|{_ML}(?:നെയ്ത്ത|മത്സ്യത്തൊഴിലാളി|പാൽക്കാര|പലചരക്ക|കട (?:നടത്ത|ഉണ്ട്))"
@@ -346,6 +347,19 @@ OTHER_WORK = _words(
     r"|\bwork(?:s|ing)? (?:on|in) (?:other|another|someone(?: else)?'?s)(?: (?:people|person)'?s?)? (?:fields?|farms?)\b"
     r"|\b(?:clean(?:s|ing)? (?:(?:other )?people'?s )?(?:houses|homes)|housekeeping)\b"
     r"|\bjhad[uo]o? (?:pocha|poncha|katka)\b|\bbartan (?:dho|manj)|ಮನೆ ?(?:ಗೆ)?ಕೆಲಸ"
+    r"|\bfood delivery\b|\bdelivery (?:boy|partner|agent|executive)\b"
+    # "I have no job", "my work is gone"
+    rf"|{_HI}(?:नौकरी (?:चली ग[ईय]|छूट ग[ईय]|नहीं (?:है|रही|मिल))|काम (?:नहीं (?:है|मिल)|छूट))"
+    rf"|{_TE}(?:ఉద్యోగం (?:లేదు|పోయిం|ఊడిం)|(?:ఏ )?పని (?:లేదు|లేక|దొరకడం లేదు))"
+    rf"|{_TA}வேலை (?:எதுவும் |ஒன்றும் |ஏதும் )?(?:இல்ல(?:ை)?(?![\u0b80-\u0bff])|போயிடு|போயிட|போச்சு)"
+    rf"|{_KN}ಕೆಲಸ (?:ಇಲ್ಲ(?![\u0cbf-\u0ccd])|ಹೋಯ|ಹೋಗಿ|ಸಿಗ(?:ುತ್ತಿಲ್ಲ|ಲ್ಲ))"
+    rf"|{_ML}(?:ജോലി|പണി) (?:ഇല്ല(?!ം)|പോയി|നഷ്ട|കിട്ടുന്നില്ല)"
+    # at home without work, or no longer able to go to it
+    r"|\bsitting (?:at )?home (?:since|for|without|jobless)\b(?![^.!?]*\b(?:stud\w+|prepar\w+|exams?)\b)"
+    r"|\b(?:not able|unable|cannot|can't|can not) (?:to )?(?:go (?:for|to) )?(?:coolie |daily wage |any )?(?:work|job)\b(?! (?:out|it|this|the|with|today|tomorrow)\b)"
+    r"|काम पर (?:नहीं जा|जा नहीं) (?:पा|सक)|పనికి (?:వెళ్లలేక|వెళ్ళలేక|పోలేక)"
+    r"|வேலைக்கு போக (?:முடியல|முடியவில்லை|முடியாது)"
+    r"|ಕೆಲಸಕ್ಕೆ ಹೋಗ(?:ಲು |ೋಕೆ )?ಆಗ(?:ಲ್ಲ|ುವುದಿಲ್ಲ|ುತ್ತಿಲ್ಲ)|പണിക്ക് പോകാൻ (?:വയ്യ|കഴിയില്ല|പറ്റില്ല|പറ്റുന്നില്ല)"
 )
 # Running the home is none of the four, and many women give it as their work.
 HOMEMAKER = _words(
@@ -559,9 +573,10 @@ _STATEMENT = _words(
 # "My mother is a widow" says nothing about the speaker.
 RELATIVE = _words(
     r"(?<!house )(?<!house-)"  # "house wife" is the speaker's own work
-    r"\b(?:mothers?|mom|mum|mummy|fathers?|dad|daddy|wife|wives|husbands?|sons?|daughters?|brothers?|sisters?|grand[a-z]*"
-    r"|aunts?|uncles?|friends?|neighbou?rs?)(?:'s)?\b"
-    rf"|{_HI}(?:मां|माँ|माता|पिता|पापा|पत्नी|बीवी|पति|बेटा|बेटे|बेटी|बेटि|भाई|बहन|दादा|दादी|नाना|नानी|दोस्त|पडोसी)"
+    r"\b(?:mothers?|mom|mum|mummy|fathers?|dad|daddy|wife|wives|husbands?|misters?|sons?|daughters?|brothers?|sisters?|grand[a-z]*"
+    r"|aunt(?:y|ie)?s?|uncles?|friends?|neighbou?rs?)(?:'s)?\b"
+    rf"|{_HI}(?:मां|माँ|माता|पिता|पापा|पत्नी|बीवी|पति|बेटा|बेटे|बेटी|बेटि|भाई|बहन|दादा|दादी|नाना|नानी|दोस्त|पडोसी|आंटी)"
+    rf"|{_ML}(?:മോൻ|മോൾ|മോന|മോള)"
     rf"|{_TE}(?:అమ్మ(?![\u0c3e-\u0c4d])|తల్లి|నాన్న|తండ్రి|భార్య|భర్త|కొడుకు|కూతు|కుమారు|కుమార్తె|అన్నయ్య|తమ్ముడ|అక్క(?!డ)|చెల్లి|స్నేహిత)"
     rf"|{_KN}(?:ಅಮ್ಮ(?![\u0cbe-\u0ccd])|ತಾಯಿ|ಅಪ್ಪ(?![\u0cbe-\u0ccd])|ತಂದೆ|ಹೆಂಡತಿ|ಪತ್ನಿ|ಗಂಡ(?![\u0cb8])|ಪತಿ|ಮಗ(?![\u0c80-\u0cff])|ಮಗನ|ಮಗಳ|ಅಣ್ಣ|ಅಕ್ಕ(?![\u0cbf\u0caa\u0cb8])|ತಂಗಿ|ಸ್ನೇಹಿತ)"
     rf"|{_TA}(?:அம்மா|தாய்|அப்பா|தந்தை|மனைவி|கணவ|மகன|மகள(?!ிர்)|பையன|அண்ண|தம்பி|அக்கா|தங்கை|நண்ப)"
@@ -574,7 +589,8 @@ RELATIVE = _words(
 # More people whose age or town is not the speaker's. Kept out of RELATIVE, or "I am pregnant with
 # my first baby" would stop being about the speaker.
 OTHER_PEOPLE = _words(
-    r"\b(?:child(?:ren)?|kids?|parents?|spouse|nephew|niece|cousin)\b"
+    r"\b(?:child(?:ren)?|kids?|parents?|spouse|nephew|niece|cousin)\b|\bnext[- ]door\b"
+    r"|పక్కింటి|పక్కింట్లో|பக்கத்து வீட்டு|ಪಕ್ಕದ ಮನೆ|അയൽ|पडोस"
     r"|\b(?:little (?:one|girl|boy)|my (?:girl|boy))\b"
     rf"|{_HI}(?:बच्च|बहू(?![\u0900-\u097f])|दामाद|पोता|पोती|नाती|नातिन|सास(?![\u0900-\u097f])"
     r"|ससुर(?![\u0900-\u097f])|घरवाल|(?:मेरा|मेरी|मेरे) लडक)"
@@ -680,6 +696,9 @@ STUDENT = _words(
     r"\b(?:studying (?:in|at) (?:a |an |the )?(?:(?:\d{1,2} ?(?:st|nd|rd|th)|tenth|eleventh|twelfth) )?"
     r"(?:college|school|university|class|standard|std|grade)\b"
     r"|(?:college|school) student\b)"
+    # "I got a BSc Nursing seat"
+    r"|\bgot (?:a |an |my )?(?:[\w.]+ ){0,2}?(?:b\.?sc|b\.?tech|b\.?com|nursing|engineering|medical|mbbs|degree|college"
+    r"|diploma|iti|polytechnic) (?:[\w.]+ )?(?:seat|admission)\b"
     # Going or being there is not studying there when it is for an errand, a child or a job.
     r"|\bi(?: also| now| still)? (?:go|am going) to (?:a |the )?(?:college|school|university)\b"
     r"(?! (?:to|as|road|street)\b)(?!" + _AN_ERRAND + ")"
@@ -763,20 +782,36 @@ MAN_REPLY = _words(
 )
 # These say "no" or "not" in themselves, so a death is never read as a negation.
 HUSBAND_DIED = _words(
-    r"husband (?:has |had )?(?:died|passed|expired|is no more|is dead)|lost my husband"
-    r"|पति (?:का |की )?(?:देहांत|निधन|मौत|मृत्यु)|पति (?:गुजर|नहीं रहे)"
-    r"|భర్త (?:చనిపోయ|లేరు|లేడు|మరణించ|కాలం చేశ)|(?:మా|నా) ఆయన (?:గారు )?(?:చనిపోయ|మరణించ|కాలం చేశ)"
-    r"|ಗಂಡ (?:ತೀರಿಕೊಂಡ|ತೀರಿ ?ಹೋ|ಸತ್ತ|ಇಲ್ಲ(?![\u0cbf-\u0ccd]))|ಪತಿ (?:ನಿಧನ|ತೀರಿ)"
-    r"|(?:கணவர்|கணவன்|வீட்டுக்காரர்) (?:இறந்த|இறந்துட்ட|தவறிட்ட|காலமா|இல்ல(?![\u0b80-\u0bff]))"
-    r"|ഭർത്താവ് (?:മരിച്ച|മരണപ്പെട്ട|ഇല്ല(?!ം))"
+    r"(?:husband|mister) (?:has |had )?(?:died|passed|expired|is no more|is dead|is not alive|not alive)"
+    r"|lost my (?:husband|mister)|\bmy late husband\b"
+    r"|मेरे आदमी (?:को )?(?:अब )?(?:गुजर(?!ात)|नहीं रहे)|मेरा आदमी (?:गुजर(?!ात)|नहीं रहा)"
+    r"|पति (?:का |की )?(?:देहांत|निधन|मौत|मृत्यु)|पति (?:जी )?(?:को )?(?:अब )?(?:इस दुनिया में )?(?:गुजर(?!ात)|नहीं रहे)"  # गुजरात is Gujarat
+    r"|భర్త (?:గారు )?(?:ఇప్పుడు )?(?:చనిపోయ|లేరు|లేడు|పోయారు|మరణించ|కాలం చేశ)"
+    r"|(?:మా|నా) ఆయన (?:గారు )?(?:చనిపోయ|మరణించ|కాలం చేశ)"
+    r"|ಗಂಡ (?:ಈಗ )?(?:ತೀರಿಕೊಂಡ|ತೀರಿ ?ಹೋ|ಸತ್ತ|ಇಲ್ಲ(?![\u0cbf-\u0ccd]))|ಪತಿ (?:ನಿಧನ|ತೀರಿ)"
+    r"|(?:கணவர்|கணவன்|வீட்டுக்காரர்) (?:இப்போ |இப்ப )?(?:இறந்த|இறந்துட்ட|தவறிட்ட|காலமா|இல்ல(?![\u0b80-\u0bff]))"
+    r"|ഭർത്താവ് (?:ഇപ്പോൾ )?(?:മരിച്ച|മരണപ്പെട്ട|ഇല്ല(?!ം))"
     # In English letters. "Gujar" must be followed by "gaye" (not Gujarat), and "irandh" keeps its h (irandu is two).
-    r"|\b(?:pati|pathi)(?: ji)? (?:ka |ki )?(?:(?:gu[zj]ar|guzr) ?(?:gaye|gaya|gaey|gae|chuk)|(?:nahi|nahin|nhi) rahe\b"
+    r"|\b(?:pati|pathi)(?: ji)? (?:ab )?(?:ka |ki )?(?:(?:gu[zj]ar|guzr) ?(?:gaye|gaya|gaey|gae|chuk)|(?:nahi|nahin|nhi) rahe\b"
     r"|dehant|nidhan|maut\b|mrityu|death\b|expire|mar gaye|chal base)"
     r"|\b(?:bharta|aayana|ayana)(?: garu)? (?:chanipoy|chanipoi|leru\b)"
     r"|\bkanavar (?:iran(?:[dt]h|[dt]ut+aa?r)|sethu(?:t+aa?r| po[iy])|poyitt)"
     r"|\bganda (?:theeri|teeri|satt)|\bbharthavu marich"
 )
 WIFE_DIED = _words(r"wife (?:has |had )?(?:died|passed|expired|is no more|is dead)|lost my wife")
+# "Her husband passed away", "my sister's husband is no more": somebody else's loss, not the speaker's.
+_ANOTHERS = _words(
+    r"(?:(?<![a-z])(?:her|his|their|whose)|'s|उनके|उसके|ఆమె|ఆవిడ|அவங்க|ಅವರ|ಆಕೆಯ|അവരുടെ|അവളുടെ) ?$"
+    rf"|(?:{RELATIVE.pattern}|{OTHER_PEOPLE.pattern}|आंटी|भाभी|चाची|मौसी|बुआ)[^\s.,;!?]*(?: के| కి| యొక్క)? $"
+)
+# "How can she apply for widow pension?"
+_THEM = _words(r"\b(?:she|her|he|him|his|they|them|their)\b|उनके|उनकी|उनका|उनको|उसके|उसकी|उसका|ఆమె|ఆవిడ|அவங்க|ಅವರ|അവർ")
+# It makes the loss the family's earner only together with being widowed.
+ONLY_EARNER = _words(
+    r"\bonly he (?:was )?(?:earning|used to earn)\b"
+    r"|\bhe was (?:the )?(?:only|sole) (?:earner|earning (?:member|person)|bread ?winner)\b"
+    r"|कमाने वाले (?:वही|वो|वे)(?: ही)? थे|(?:சம்பாத்தியத்துல|வருமானத்துல)[^.;!?]{0,25}?(?:ஓடிச்சு|ஓடியது|ஓடுச்சு)"
+)
 WIDOW = _words(
     r"\bwidow(?:ed)?\b|\bvidha?[wv](?:a|e|ai)\b|\bvi[dt]h?anth?uvu\b|विधवा|बेवा(?![\u0900-\u097f])|వితంతు"
     rf"|{_TE}విధవ|ವಿಧವೆ|விதவை|கைம்பெண்|വിധവ"
@@ -807,14 +842,50 @@ DISABLED = _words(
     r"|மாற்றுத் ?திறன|ஊனமுற்ற|ஊனம்"
     r"|ഭിന്നശേഷി|വികലാംഗ|അംഗവൈകല്യ"
     r"|\bvika?lang|\bdivyaa?ng|\bapahij\b"
+    # Said without the word: a limb that does not work, not being able to see, hear or walk at all.
+    # The limb and what is wrong with it stand side by side, so a hand pump is not a hand.
+    r"|\b(?:legs?|hands?|arms?|eyes?)(?: and (?:legs?|hands?|arms?|eyes?))?(?: (?:also|now|still))?"
+    r" (?:(?:do|does) ?(?:n't|not) (?:work|move)"
+    r"|(?:is|are|was|were|got|has been|have been) (?:paraly[sz]ed|amputated))\b|\bparaly[sz]ed\b"
+    r"|\b(?:cannot|can't|can not) (?:walk(?= *(?:at all\b|any ?more\b|$|[.,;!?]))|(?:see|hear)(?= +at all\b))"
+    r"|\b(?:in|use|uses|using) (?:a )?wheel ?chair\b|\bpolio (?:affected|patient)\b"
+    r"|\b(?:had|have|has) polio\b(?! (?:drop|vaccin|camp|dose))"
+    r"|(?:पैर|टांग(?:ें)?|हाथ|आंख(?:ें)?)(?: भी| अब| ठीक से| बिल्कुल| ही| तो)* काम नहीं कर|लकवा"
+    r"|आंख(?:ों)? से (?:दिखाई|दिखता) नहीं"
+    r"|(?:కాలు|కాళ్లు|కాళ్ళు|చెయ్యి|చేయి|చేతులు|కళ్లు|కళ్ళు)(?: కూడా| ఇప్పుడు| సరిగా| సరిగ్గా| అసలు)*"
+    r" (?:పని ?చేయ(?:దు|వు|డం లేదు)|కనిపించ(?:దు|వు|డం లేదు))|పక్షవాతం"
+    r"|(?:ஒரு|என்) (?:கால்|கை|கண்)(?: கூட| இப்போ| சரியா| சரியாக)*"
+    r" (?:வேலை செய்(?:யா|யல|யவில்லை)|செயல்பட(?:ாது|ல|வில்லை)|விளங்கல)|பக்கவாதம்"
+    r"|(?:ನನ್ನ|ಒಂದು) (?:ಕಾಲು|ಕೈ|ಕಣ್ಣು)(?: ಕೂಡ| ಈಗ| ಸರಿಯಾಗಿ)*"
+    r" (?:ಕೆಲಸ ಮಾಡ|ಕಾಣಿಸ)(?:ಲ್ಲ|ುವುದಿಲ್ಲ|ೋದಿಲ್ಲ|ುತ್ತಿಲ್ಲ)|ಪಾರ್ಶ್ವವಾಯು|ಲಕ್ವ"
+    r"|(?:എന്റെ|ഒരു)(?: ഒരു)? (?:കാൽ|കൈ|കണ്ണ്)(?: ഇപ്പോൾ| ശരിയായി)*"
+    r" (?:പ്രവർത്തിക്കുന്നില്ല|അനങ്ങുന്നില്ല|അനങ്ങില്ല|കാണുന്നില്ല)|പക്ഷാഘാതം|തളർവാത"
+    r"|\b(?:left|right) side (?:of (?:my|the) body )?(?:is |has been |got )?(?:not working|paraly[sz]ed)\b"
+    r"|ನನ್ನ (?:ಬಲಗೈ|ಎಡಗೈ|ಬಲಗಾಲು|ಎಡಗಾಲು|ಕೈ|ಕಾಲು) (?:ಹೋಯ್ತು|ಹೋಯಿತು|ಹೋಗಿದೆ)"
+)
+# "I lost my leg": looked for whole, because a new "my" otherwise starts a new statement.
+DISABLED_SELF = _words(
+    r"\bi(?: have| had)? lost (?:a |my |one (?:of my )?)(?:eye ?sight|legs?|arms?|hands?|eyes?)\b"
+    r"(?! ?(?:bag|phone|kerchief|glass(?:es)?|pump|cart))"
+)
+# Work that is gone, said by the speaker. It counts only when no other work is named.
+JOB_GONE = _words(
+    r"\bi(?: have| had| just| recently)* lost (?:my |the )?(?:job|work)\b"
+    r"|\bi (?:don't|dont|do not) have (?:a |any )?(?:job|work)\b(?! card)"
+    r"|\bmy job (?:is|was|has) (?:been )?(?:gone|lost|taken)\b"
+    r"|\bi(?: am|'m) (?:out of work|without (?:a )?(?:job|work))\b"
 )
 GAS = _words(
     r"\b(?:lpg|cooking gas|gas (?:connection|cylinder|stove))\b"
-    r"|गैस (?:कनेक्शन|सिलेंडर|चूल्हा)|एलपीजी"
+    r"|गैस (?:का )?(?:कनेक्शन|सिलेंडर|चूल्हा)|एलपीजी"
     r"|గ్యాస్ (?:కనెక్షన్|సిలిండర్|బండ|పొయ్యి)|ఎల్పీజీ|ఎల్పిజి"
     r"|ಗ್ಯಾಸ್ (?:ಕನೆಕ್ಷನ್|ಸಿಲಿಂಡರ್|ಒಲೆ)|ಎಲ್ಪಿಜಿ"
     r"|(?:கேஸ்|எரிவாயு) (?:இணைப்பு|கனெக்ஷன்|சிலிண்டர்|அடுப்பு)|எல்பிஜி"
     r"|ഗ്യാസ് (?:കണക്ഷൻ|സിലിണ്ടർ|അടുപ്പ്)|എൽപിജി"
+    # "no gas at home"; the "not" is read afterwards, as for a connection. Not gas in the stomach.
+    r"|\bno gas\b(?! (?:pain|problem|trouble|agency|station|left|today|in (?:the|my|our) cylinder))"
+    r"|\bgas (?:at home|in (?:my|our|the) (?:house|home))\b"
+    r"|(?<!पेट में )गैस नहीं(?! बन)|(?<!కడుపులో )గ్యాస్ లేదు|(?:கேஸ்|எரிவாயு) இல்ல|ಗ್ಯಾಸ್ ಇಲ್ಲ|ഗ്യാസ് ഇല്ല"
 )
 # Asking about a gas scheme is not the same as having a connection.
 HAVE = _words(
@@ -830,14 +901,24 @@ _SENTENCE = _words(r"[.;!?।]")
 PREGNANT = _words(
     r"\b(?:pregnant|pregnancy|expecting a baby|gave birth|delivered a baby|new ?born baby)\b"
     r"|गर्भवती|गर्भावस्था|गर्भ से|पेट से हूं|बच्चे को जन्म"
-    r"|గర్భిణి|గర్భవతి|ప్రసవం|కాన్పు"
+    r"|గర్భిణి|గర్భవతి|ప్రసవ|కాన్పు"
     r"|ಗರ್ಭಿಣಿ|ಗರ್ಭವತಿ|ಹೆರಿಗೆ"
-    r"|கர்ப்பிணி|கர்ப்பமா|கர்ப்பம்|பிரசவம்"
-    r"|ഗർഭിണി|ഗർഭവതി|പ്രസവം"
+    r"|கர்ப்பிணி|கர்ப்பமா|கர்ப்பம்|பிரசவ"
+    r"|ഗർഭിണി|ഗർഭവതി|പ്രസവ"
+    r"|\bin the family way\b|(?<=मेरा )(?:पा[ंँ]चवा[ंँ]|छठा|सातवा[ंँ]|आठवा[ंँ]|नौवा[ंँ]) महीना (?:चल|लगा)"
+    r"|എനിക്ക(?:്|ിപ്പോൾ) (?:ഇപ്പോൾ )?(?:അഞ്ചാം|ആറാം|ഏഴാം|എട്ടാം|ഒമ്പതാം) മാസ"
     r"|\bgarbha?[vw]a?th?i\b|\bgarbh?ini\b|\bkarpp?ini\b|\bpet se (?:hoon|hu|hun)\b"
+    # "I am expecting my first baby", and the everyday words for it
+    r"|\bexpecting (?:a |my |our |the )?(?:(?:first|second|third|next|new) )?(?:baby|child)\b"
+    r"|(?:(?<=i am )|(?<=i'm ))(?:expecting(?= *(?:$|[.,;!?]))|(?:going|about) to (?:have a baby|become a (?:mother|mom|mum))\b)"
+    r"|(?:मां|माँ) बनने (?:वाली|जा रही)|मुझे बच्चा होने वाला"
+    r"|(?<!ఆకలి )(?<!ఖాళీ )కడుపుతో (?:ఉన్న|వున్న)|నెల తప్పింది"  # not "on a hungry stomach"
+    # "I am" expecting, not "I have been here a month"
+    r"|(?<!ஒரு )(?<!ரெண்டு )(?<!மூணு )(?<!பல )(?<!\d )மாசமா(?:க)? இருக்(?:கேன்|கிறேன்)"
+    r"|ಬಸುರಿ|അമ്മയാകാൻ (?:പോകു|ഒരുങ്ങ)"
 )
 GIRL_CHILD = _words(
-    r"\b(?:daughters?|girl child|baby girl|little girl)\b"
+    r"\b(?:daughters?|girl child|baby girl|little girls?)\b|சின்ன (?:பொண்ணு|பெண் பிள்ளை)"
     r"|बेटी|बेटि|बच्ची"
     r"|కూతురు|కూతురి|కూతుళ్లు|కూతుళ్ళు|కుమార్తె|ఆడపిల్ల|ఆడబిడ్డ"
     r"|ಮಗಳು|ಮಗಳಿ|ಹೆಣ್ಣು ಮಗು"
@@ -852,10 +933,19 @@ DAUGHTER_WED = _words(
     r"|(?:बेटी|बेटियों) की (?:शादी|विवाह)|(?:शादीशुदा|विवाहित) बेटी"
     r"|కూతు\S* (?:పెళ్ల|పెళ్ళ|వివాహ)|ಮಗಳ\S* (?:ಮದುವೆ|ವಿವಾಹ)|மகள\S* (?:திருமண|கல்யாண)|(?:മകൾ|മകള)\S* (?:വിവാഹ|കല്യാണ)"
 )
+# Nor is one who is at college or has a job.
+DAUGHTER_GROWN = _words(
+    r"\bdaughters?\b[^.,;!?]{0,40}?\b(?:college|university|engineering|degree|polytechnic|mbbs|b\.?(?:sc|tech|com)"
+    r"|intermediate|(?:11|12)th|(?:first|second|third|fourth|final) year|job|working|works|pregnan\w*|family way)\b"
+    r"|(?:बेटी|కూతురు|மகள்|ಮಗಳು|മകൾ)[^.,;!?]{0,40}?(?:कॉलेज|डिग्री|इंजीनियरिंग|नौकरी|కాలేజ|డిగ్రీ|ఇంజినీరింగ్"
+    r"|கல்லூரி|ಕಾಲೇಜ|ಡಿಗ್ರಿ|കോളേജ|ഡിഗ്രി)"
+    r"|(?:बेटी|కూతురు|மகள்|ಮಗಳು|മകൾ)[^.,;!?]{0,40}?"
+    r"(?:गर्भ|डिलीवरी|प्रसव|గర్భ|ప్రసవ|కాన్పు|கர்ப்ப|பிரசவ|மாசமா|ಗರ್ಭ|ಹೆರಿಗೆ|ഗർഭ|പ്രസവ)"
+)
 LOST_EARNER = _words(
     r"\b(?:lost (?:my|our) (?:father|breadwinner|earning member)"
     r"|(?:father|breadwinner|earning member|earner) (?:has |had )?(?:died|passed|expired|is no more))\b"
-    r"|पिता (?:की मृत्यु|गुज़र|का देहांत|नहीं रहे)|कमाने वाले (?:की मृत्यु|गुज़र)"
+    r"|पिता (?:जी )?(?:अब )?(?:की मृत्यु|गुज़र(?!ात)|का देहांत|नहीं रहे)|कमाने वाले (?:की मृत्यु|गुज़र(?!ात))"
     r"|తండ్రి (?:గారు )?చనిపో|నాన్న (?:గారు )?చనిపో|సంపాదించే (?:వ్యక్తి|మనిషి) చనిపో"
     r"|ತಂದೆ (?:ತೀರಿ|ನಿಧನ)|ಅಪ್ಪ ತೀರಿ"
     r"|(?:அப்பா|தந்தை) (?:இறந்|காலமா)"
@@ -1225,6 +1315,19 @@ def _speaker_says(text, pattern):
     return _says(text, pattern) and not _someone_else(_own_clause(text, pattern))
 
 
+def _own_loss(text, pattern):
+    """A death in the speaker's own marriage, not in somebody else's."""
+    return any(not _ANOTHERS.search(text, 0, match.start()) for match in pattern.finditer(text))
+
+
+def _about_them(text, pattern):
+    """Whether it is said of "her" or "them" and not of the speaker."""
+    if _own_statement(text, pattern):
+        return False
+    clause = _own_clause(text, pattern)
+    return bool(clause and _THEM.search(clause) and not _SELF.search(clause))
+
+
 def _listed_after_have(text):
     """Whether a gas connection is one item in a list of things the speaker has."""
     for sentence in _SENTENCE.split(text):
@@ -1250,11 +1353,11 @@ def _personal(text, age):
     elif _says(text, MAN):
         found["gender"] = "man"
 
-    if HUSBAND_DIED.search(text):
+    if _own_loss(text, HUSBAND_DIED):
         found.update(gender="woman", marital="widowed")
-    elif WIFE_DIED.search(text):
+    elif _own_loss(text, WIFE_DIED):
         found.update(gender="man", marital="widowed")
-    elif _says(text, WIDOW):
+    elif _says(text, WIDOW) and not _about_them(text, WIDOW):
         found.update(gender="woman", marital="widowed")
     elif _says(text, WIDOWER):
         found.update(gender="man", marital="widowed")
@@ -1270,6 +1373,8 @@ def _personal(text, age):
         found["disability"] = True
     elif clause and not UNSURE.search(clause) and not _someone_else(clause):  # not "my child is disabled"
         found["disability"] = not NEGATION.search(DISABLED.sub(" ", clause))
+    if DISABLED_SELF.search(text):
+        found["disability"] = True
 
     clause = _clause_about(text, GAS, _STATEMENT)
     if clause and not UNSURE.search(clause):
@@ -1290,11 +1395,13 @@ def _personal(text, age):
             ages.remove(age)
         if NEGATION.search(clause):
             found["girl_child"] = False
-        elif min(ages) < 10 if ages else not DAUGHTER_WED.search(clause):
+        elif min(ages) < 10 if ages else not (DAUGHTER_WED.search(clause) or DAUGHTER_GROWN.search(clause)):
             found["girl_child"] = True
 
     clause = _clause_about(text, LOST_EARNER)
     if clause and not UNSURE.search(clause):
+        found["lost_earner"] = True
+    elif found.get("marital") == "widowed" and ONLY_EARNER.search(text):
         found["lost_earner"] = True
 
     # Not when pregnancy is mentioned: asking for a wife keeps the maternity schemes open.
@@ -1309,8 +1416,8 @@ def _personal(text, age):
 # A person may ask for something instead of saying who they are: "I need a loan", "पेंशन चाहिए".
 # This only changes which schemes the page shows first. rules.py still decides who qualifies.
 _ASKING = _words(
-    r"\b(?:needs?|want|looking for|apply|how (?:do|can|to)|get|help me|about|free|new|any|scheme)\b"
-    r"|\bcan(?:'t|not| not) (?:pay|afford)\b|पैसे नहीं|డబ్బు(?:లు)? లే|பணம் இல்ல|ಹಣ ಇಲ್ಲ|ದುಡ್ಡು ಇಲ್ಲ|പണമില്ല|പണം ഇല്ല"
+    r"\b(?:needs?|want|looking for|apply|how (?:do|can|to)|get|help me|about|free|new|any|(?<!do )anything|scheme)\b"
+    r"|\bcan(?:'t|not| not) (?:pay|afford)\b|\bno(?: ?|-)?(?:one|body) can (?:pay|afford)\b|क्या करें|क्या करूं|मिल सकत|(?:मिलता|मिलती|मिलते) (?:है|हैं) क्या|ಬರುತ್ತಾ(?![\u0c80-\u0cff])|வருமா(?![\u0b80-\u0bff])|पैसे नहीं|డబ్బు(?:లు)? లే|பணம் இல்ல|ಹಣ ಇಲ್ಲ|ದುಡ್ಡು ಇಲ್ಲ|പണമില്ല|പണം ഇല്ല"
     r"|चाहिए|चाहिये|कैसे|मिलेगा|मिलेगी|बनवा|लेना|बारे|आवेदन|मदद|योजना|मुफ्त"
     r"|కావాల|ఎలా|వస్తుందా|కోసం|గురించి|ఇవ్వ|దరఖాస్తు|సహాయం|పథకం|ఉచిత"
     r"|வேண்டும்|வேணும்|எப்படி|பற்றி|கிடைக்க|கிடைக்கு|விண்ணப்ப|உதவி|திட்டம்|இலவச"
@@ -1327,31 +1434,79 @@ _NOT_ASKING = _words(
 NEEDS = tuple((name, by_itself and _words(by_itself), when_asked and _words(when_asked))
               for name, by_itself, when_asked in (
     ("farm", r"crop insurance|फसल बीमा|పంట బీమా|பயிர் காப்பீடு|ಬೆಳೆ ವಿಮೆ|വിള ഇൻഷുറൻസ്", None),
-    ("maternity", r"pregnan|maternity|गर्भवती|प्रसव|గర్భిణ|ప్రసవ|கர்ப்ப|பிரசவ|ಗರ್ಭಿಣ|ಹೆರಿಗೆ|ഗർഭിണ|പ്രസവ", None),
+    ("maternity", r"pregnan|maternity|गर्भवती|प्रसव|గర్భిణ|ప్రసవ|கர்ப்ப|பிரசவ|ಗರ್ಭಿಣ|ಹೆರಿಗೆ|ഗർഭിണ|പ്രസവ"
+                  r"|\bin the family way\b|\bdelivery expenses?\b|डिलीवरी (?:के )?(?:खर्च|पैस)|కాన్పు", None),
     ("pension", r"pension|senior citizen|old[- ]age|पेंशन|पेन्शन|वृद्धावस्था|పెన్షన్|పింఛ|వృద్ధాప్య|பென்ஷன்"
                 r"|ஓய்வூதிய|முதியோர்|ಪಿಂಚಣಿ|ಪೆನ್ಷನ್|ವೃದ್ಧಾಪ್ಯ|പെൻഷൻ|വാർദ്ധക്യ|വാർധക്യ", None),
+    ("bus", None, r"\bbus pass\b|\bfree bus\b|बस पास|मुफ्त बस|ఉచిత బస్|బస్ పాస్|பஸ் பாஸ்|இலவச பஸ்"
+                  r"|ಬಸ್ ಪಾಸ್|ಉಚಿತ ಬಸ್|ബസ് പാസ്|സൗജന്യ ബസ്"),
     ("study", r"scholarship|education loan|स्कॉलरशिप|छात्रवृत्ति|वजीफा|స్కాలర్|ఉపకార వేతన|ஸ்காலர்|கல்வி"
-              r"|ಸ್ಕಾಲರ್|ವಿದ್ಯಾರ್ಥಿ ?ವೇತನ|സ്കോളർ", r"\bfees\b|फीस|ఫీజు|கட்டணம்|ಶುಲ್ಕ|ഫീസ്"),
+              r"|ಸ್ಕಾಲರ್|ವಿದ್ಯಾರ್ಥಿ ?ವೇತನ|സ്കോളർ"
+              # wanting to study is asking, even without asking words
+              r"|\b(?:want|wants|like|wish|hope) to study\b(?! (?:about|how|them\b|it\b"
+              r"|(?:the|these|this|those|your) (?:scheme|form|detail|rule|list|page)))|\bstud(?:y|ies|ying) further\b"
+              r"|\bfurther stud(?:y|ies)\b|\bcontinue (?:my |our )?stud(?:y|ies)\b"
+              r"|आगे (?:की पढाई|पढना|पढाई)|पढाई करना चाह|పై చదువు|ఇంకా చదవాల|చదువుకోవాల|చదవాలని ఉంది"
+              r"|மேற்படிப்பு|(?:மேல|மேலே|தொடர்ந்து) படிக்க|படிக்கணும்|படிக்க ஆசை|ಮುಂದೆ ಓದ|ಓದಬೇಕು|ಓದುವ ಆಸೆ"
+              r"|തുടർന്ന് പഠി|പഠിക്കണം|പഠിക്കാൻ ആഗ്രഹ",
+              r"\bfees\b|फीस|ఫీజు|கட்டணம்|ಶುಲ್ಕ|ഫീസ്"),
     # Saying that someone is ill, or names an operation, is asking even without asking words.
     ("health", r"ayushman|आयुष्मान|ఆయుష్మాన్|ஆயுஷ்மான்|ಆಯುಷ್ಮಾನ್|ആയുഷ്മാൻ"
                r"|\b(?:heart|kidney|liver|brain|eye|knee|hip|cancer|bypass) (?:surgery|operation|treatment)\b"
-               r"|\bdialysis\b|\b(?:is|am|are|i'm|im) (?:very |seriously |so )?(?:sick|ill)\b(?! of\b)"
+               r"|(?<!పురుగు )(?<!పురుగుల )మందుల(?:కు|కే|కి)? ?(?:డబ్బు|ఖర్చు)|\bdialysis\b|\b(?:is|am|are|i'm|im) (?:very |seriously |so )?(?:sick|ill)\b(?! of\b)"
                r"|बीमार|दिल का (?:ऑपरेशन|इलाज)|అనారోగ్య|ఆరోగ్యం బాగ(?:ా)? ?లే|గుండె (?:ఆపరేషన్|జబ్బు)"
                r"|உடம்பு சரியில்ல|இதய (?:அறுவை|ஆபரேஷன்|நோய்)|ಅನಾರೋಗ್ಯ|ಹುಷಾರಿಲ್ಲ|ಹೃದಯ(?:ದ)? (?:ಶಸ್ತ್ರ|ಆಪರೇಷನ್|ಚಿಕಿತ್ಸೆ)"
                r"|അസുഖ|ഹൃദയ (?:ശസ്ത്രക്രിയ|ഓപ്പറേഷൻ|ചികിത്സ)",
-               r"hospital|treatment|operation|surgery|medical|health|arogya|इलाज|अस्पताल|ऑपरेशन|सर्जरी|వైద్య|ఆపరేషన్"
+               r"medicines?\b(?! (?:shop|store))|(?<!कीटनाशक )दवा(?!ई? (?:की )?दुकान)"
+               r"|(?<!పురుగు )(?<!పురుగుల )మందుల(?! (?:షాప్|షాపు|దుకాణం|కొట్టు))"
+               r"|(?<!பூச்சி )மருந்து(?!க்? ?கடை)|ಔಷಧ(?!ಿ? ಅಂಗಡಿ)|മരുന്ന്(?! കട)|hospital|treatment|operation|surgery|medical(?! (?:shop|store))|health|arogya|इलाज|अस्पताल|ऑपरेशन|सर्जरी|వైద్య|ఆపరేషన్"
                r"|చికిత్స|ఆసుపత్రి|ఆస్పత్రి|சிகிச்சை|மருத்துவ|ஆபரேஷன்|ಚಿಕಿತ್ಸೆ|ಆಸ್ಪತ್ರೆ|ಆಪರೇಷನ್"
                r"|ചികിത്സ|ആശുപത്രി|ശസ്ത്രക്രിയ|ഓപ്പറേഷൻ|\b(?:ilaj|ilaaj)\b"),
+    # Cooking on wood, or having no gas, asks for the gas scheme.
+    ("gas", r"\bcook(?:s|ing)?\b[^.,;!?]{0,20}?\b(?:fire ?wood|wood|chulha|dung)\b|\bno gas (?:at home|connection|cylinder|stove)\b"
+            r"|\b(?:don't|dont|do not) have (?:a )?gas\b|(?:लकडी|उपल)[^.,;!?]{0,20}?(?:खाना|रोटी|चूल्ह)|गैस (?:का )?(?:कनेक्शन )?नहीं(?! बन)"
+            r"|కట్టెల (?:పొయ్యి|మీద)|గ్యాస్ (?:కనెక్షన్ )?లేదు|விறகு அடுப்பு|கேஸ் (?:இணைப்பு )?இல்ல|ಸೌದೆ ಒಲೆ"
+            r"|ಗ್ಯಾಸ್ (?:ಕನೆಕ್ಷನ್ )?ಇಲ್ಲ|വിറക് അടുപ്പ്|ഗ്യാസ് (?:കണക്ഷൻ )?ഇല്ല",
+            r"\bgas\b|cylinder|गैस|सिलेंडर|గ్యాస్|సిలిండర్|சிலிண்டர்|எரிவாயு|ಗ್ಯಾಸ್|ಸಿಲಿಂಡರ್|ഗ്യാസ്"),
     ("house", r"आवास|\bawaa?s\b|\bhomeless\b|\bno (?:own )?(?:house|home)\b"  # having none is asking
               r"|\b(?:don'?t|do not) (?:have|own) (?:a |any |my |our )?(?:own )?(?:house|home)\b"
-              r"|घर नहीं|मकान नहीं|बेघर|ఇల్లు లేదు|வீடு இல்ல|ಮನೆ ಇಲ್ಲ(?![\u0cbf-\u0ccd])|വീട് ഇല്ല|വീടില്ല",
-              r"\bhouse\b|\bhome\b|\bhousing\b|घर|मकान|ఇల్లు|ఇళ్ల|ఇంటి|வீடு|வீட்டு|ಮನೆ|വീട"
+              r"|घर नहीं|मकान नहीं|बेघर|ఇల్లు లేదు|வீடு இல்ல|ಮನೆ ಇಲ್ಲ(?![\u0cbf-\u0ccd])|വീട് ഇല്ല|വീടില്ല"
+              # so is a house that has come down; not somebody who fell at home
+              # A person or another thing named in between means something else fell.
+              r"|\b(?:house|home|hut|roof)\b(?:(?!\b(?:i|he|she|they|we|father|mother|son|daughter|wife|husband"
+              r"|brother|sister|child|gas|water|food|phone|and|then)\b)[^.,;!?]){0,25}?"
+              r"\b(?:fell(?! (?:ill|sick)\b)|fallen|collapsed|destroyed|damaged|washed away|burnt down|burned down)\b"
+              r"|\b(?:house|home|hut) (?:is |got |has )?broken\b|\broof\b[^.,;!?]{0,20}?\bleak"
+              r"|\btree fell on (?:my|our|the) (?:house|home|hut)\b|\b(?:house|hut|roof|wall)(?: has| had| also)? came down\b"
+              r"|\brepair(?:ing)? (?:the |our |my )?(?:house|roof|home)\b(?! appliance)"
+              r"|(?:घर|मकान|झोपडी)(?: भी| पूरा| पूरी तरह| आधा| अब| तो| बारिश में| की दीवार| की छत)* (?:गिर|ढह|टूट)"
+              r"|छत(?: भी| पूरी| अब| तो| बारिश में)* (?:गिर|टूट|टपक)|छत से पानी (?:टपक|आ)"
+              r"|(?:ఇల్లు|ఇళ్లు|ఇళ్ళు|గుడిసె|పైకప్పు|ఇంటి(?= గోడ| పైకప్పు))(?: కూడా| పూర్తిగా| మొత్తం| వర్షానికి| వర్షంలో| గోడ)*"
+              r" (?:కూలిపో|కూలింది|పడిపో|దెబ్బతిన|పాడైపో|కారుతో|కారుతుంది)"
+              r"|(?:வீடு|குடிசை|கூரை)(?: கூட| முழுசா| மழையில| மழையால| சுவர்)* (?:இடிஞ்|இடிந்|விழுந்|சேதம|உடைஞ்)"
+              r"|(?:ಮನೆ|ಗುಡಿಸಲು|ಸೂರು|ಛಾವಣಿ)(?: ಕೂಡ| ಪೂರ್ತಿ| ಮಳೆಗೆ| ಮಳೆಯಲ್ಲಿ| ಗೋಡೆ)* (?:ಬಿದ್ದ|ಕುಸಿ|ಹಾಳಾ|ಮುರಿ)"
+              r"|(?:വീട്|കൂര|കുടിൽ)(?: കൂടി| മുഴുവൻ| മഴയിൽ| ചുമര്)* (?:ഇടിഞ്ഞ|തകർന്ന|വീണു|പൊളിഞ്ഞ)",
+              r"\bhouse\b(?! ?wi(?:fe|ves))|\bhome\b(?! ?makers?\b)|\bhousing\b|घर(?!वाल)|मकान|ఇల్లు|ఇళ్ల|ఇంటి|வீடு"
+              r"|வீட்டு(?!க்கார)|ಮನೆ(?!ಯವ)|വീട(?!്ടുകാ)"
               r"|\b(?:ghar|makaan|illu|veedu|mane)\b"),
-    ("gas", None, r"\bgas\b|cylinder|गैस|सिलेंडर|గ్యాస్|సిలిండర్|சிலிண்டர்|எரிவாயு|ಗ್ಯಾಸ್|ಸಿಲಿಂಡರ್|ഗ്യാസ്"),
-    ("food", None, r"\bration\b|राशन|రేషన్|ரேஷன்|ರೇಷನ್|റേഷൻ"),
+    ("food", r"(?:अनाज|राशन)[^.?!]{0,20}?नहीं मिल|\bstruggl\w* (?:even )?(?:for|to (?:get|buy|afford)) (?:food|rice)\b"
+             r"|\bfor (?:food|rice)\b[^.,;!?]{0,20}?\bstruggl|\bno (?:food|rice) (?:at home|to eat)\b", r"\bration\b|राशन|రేషన్|ரேஷன்|ರೇಷನ್|റേഷൻ"),
     ("insurance", r"\binsurance\b|बीमा|బీమా|இன்சூரன்ஸ்|காப்பீடு|ವಿಮೆ|ഇൻഷുറൻസ്|\bbima\b", None),
     ("loan", r"\bloans?\b|लोन|ऋण|कर्ज|रुण|రుణ|లోన్|అప్పు(?!డ)|கடன்|லோன்|ಸಾಲ(?![\u0cbe-\u0ccd])|ಲೋನ್|വായ്പ|ലോൺ|\bkarz",
-             r"business|व्यापार|धंधा|వ్యాపారం|வியாபாரம்|ವ್ಯಾಪಾರ|വ്യാപാരം|ബിസിനസ്"),
+             r"business|व्यापार|धंधा|వ్యాపారం|வியாபாரம்|ವ್ಯಾಪಾರ|വ്യാപാരം|ബിസിനസ്"
+             r"|\b(?:start|open|set ?up|expand|grow)\b[^.,;!?]{0,30}?\b(?:shop|store|unit|stall)\b|दुकान (?:खोल|लगा|शुरू|डाल)"
+             r"|(?:షాప్|దుకాణం|కొట్టు) (?:పెట్ట|తెరవ)|கடை (?:வைக்க|திறக்க|போட)|ಅಂಗಡಿ (?:ಹಾಕ|ಶುರು|ತೆರೆ|ಇಡ)|കട (?:തുടങ്ങ|ഇട)"),
+    ("farm", None, r"\bfor farmers\b|\bseeds?\b|fertili[sz]er|\bbore ?well\b|बोरवेल|खाद(?![्ीा])|बीज(?!ेप)|విత్తన|ఎరువు"
+             r"|போர்வெல்|விதை|உரம்|ಬೋರ್\u200c? ?ವೆಲ್|ಗೊಬ್ಬರ|ಬೀಜ|കുഴൽക്കിണർ|വിത്ത്|വളം"
+             r"|\bpesticide|कीटनाशक|పురుగు(?:ల)? ?మందు|பூச்சி(?:க்)? ?(?:கொல்லி|மருந்து)"),
+    # money every month is a pension, unless something more particular was asked for
+    ("pension", None,
+                r"(?<!pay )(?<!paying )(?<!paid )\bmonthly (?:money|help|assistance)\b|\b(?:money|help) (?:every|each) month\b"
+                r"|(?:महीने[- ]महीने|हर महीने)[^.?]{0,20}?(?:पैस[ाे]|रुपय[ेा]|मदद)(?! (?:दे|भर|चुका|लग|खर्च))"
+                r"|(?:ప్రతి నెల|నెలనెలా)[^.?]{0,20}?(?:డబ్బు|సాయం|సహాయం)"
+                r"|(?:மாசா ?மாசம்|மாதா ?மாதம்|ஒவ்வொரு மாதமும்)[^.?]{0,20}?(?:பணம்|உதவி)"
+                r"|(?:ತಿಂಗಳಿಗೆ|ಪ್ರತಿ ತಿಂಗಳು)[^.?]{0,20}?(?:ದುಡ್ಡು|ಹಣ|ಸಹಾಯ)"
+                r"|(?:മാസം തോറും|എല്ലാ മാസവും|മാസാമാസം)[^.?]{0,20}?(?:പണം|സഹായം)"),
     ("bus", None, r"\bbus\b|बस(?![\u0900-\u097f])|బస్సు|பஸ்|பேருந்து|ಬಸ್|ബസ്"),
 ))
 
@@ -1402,7 +1557,8 @@ def understand(sentence, states, pending=None):
         found["occupation"] = "artisan"
     elif VENDOR.search(rest):
         found["occupation"] = "vendor"
-    elif _speaker_says(rest, OTHER_WORK) or _speaker_says(rest, HOMEMAKER):
+    elif (_speaker_says(rest, OTHER_WORK) or _speaker_says(rest, HOMEMAKER)
+          or JOB_GONE.search(rest)):
         found["occupation"] = "other"
     elif not_farmer or labourer:
         found["occupation"] = "other"

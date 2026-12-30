@@ -565,5 +565,145 @@ class SayingYouStudy(unittest.TestCase):
                 self.assertNotEqual(understand(sentence, STATES).get("occupation"), "student")
 
 
+class EverydayTroubles(unittest.TestCase):
+    """The indirect ways people say what has happened to them."""
+
+    def test_what_is_read(self):
+        for field, value, sentences in (
+            ("pregnant", True, ("I am expecting my first baby", "I'm expecting", "I am going to have a baby",
+                                "मैं माँ बनने वाली हूँ", "నేను కడుపుతో ఉన్నాను", "நான் மாசமா இருக்கேன்",
+                                "ನಾನು ಬಸುರಿ", "ഞാൻ അമ്മയാകാൻ പോകുന്നു")),
+            ("lpg", False, ("we cook on firewood, no gas at home", "there is no gas in our house",
+                            "हमारे घर में गैस नहीं है", "మా ఇంట్లో గ్యాస్ లేదు", "எங்க வீட்டுல கேஸ் இல்ல",
+                            "ನಮ್ಮ ಮನೆಯಲ್ಲಿ ಗ್ಯಾಸ್ ಇಲ್ಲ", "വീട്ടിൽ ഗ്യാസ് ഇല്ല")),
+            ("occupation", "other", ("I lost my job", "I have just lost my job", "I don't have any work",
+                                     "मेरी नौकरी चली गई", "मेरे पास काम नहीं है", "నా ఉద్యోగం పోయింది",
+                                     "எனக்கு வேலை இல்லை", "ನನಗೆ ಕೆಲಸ ಇಲ್ಲ", "എനിക്ക് ജോലി ഇല്ല")),
+            ("disability", True, ("one of my legs does not work", "my right hand is paralysed", "I cannot see at all",
+                                  "I lost my leg in an accident", "मेरा एक पैर काम नहीं करता",
+                                  "నా కాలు పని చేయదు", "என் ஒரு கால் வேலை செய்யாது",
+                                  "ನನ್ನ ಕಾಲು ಕೆಲಸ ಮಾಡಲ್ಲ", "എന്റെ ഒരു കാൽ പ്രവർത്തിക്കുന്നില്ല")),
+            ("marital", "widowed", ("मेरे पति अब नहीं रहे", "मेरे पति को गुज़रे दो साल हो गए", "my husband is not alive",
+                                    "my late husband was a driver", "என் வீட்டுக்காரர் இப்போ இல்ல")),
+        ):
+            for sentence in sentences:
+                with self.subTest(sentence=sentence):
+                    self.assertEqual(understand(sentence, STATES).get(field), value)
+
+    def test_what_is_asked_for(self):
+        for wanted, sentences in (
+            ("house", ("our house fell down in the rain", "my roof collapsed", "a tree fell on our house",
+                       "बारिश में हमारा घर गिर गया", "వర్షంలో మా ఇల్లు కూలిపోయింది",
+                       "மழையில எங்க வீடு இடிஞ்சு விழுந்துடுச்சு", "ಮಳೆಗೆ ನಮ್ಮ ಮನೆ ಕುಸಿದಿದೆ",
+                       "മഴയിൽ ഞങ്ങളുടെ വീട് തകർന്നു")),
+            ("gas", ("we cook on firewood, no gas at home", "we cook with wood")),
+            ("study", ("I finished 10th and want to study further", "मैं आगे पढ़ना चाहती हूँ",
+                       "నాకు ఇంకా చదవాలని ఉంది", "நான் மேல படிக்கணும்")),
+            ("loan", ("I want money to start a tailoring shop", "दुकान खोलने के लिए पैसे चाहिए")),
+        ):
+            for sentence in sentences:
+                with self.subTest(sentence=sentence):
+                    self.assertEqual(need(sentence), wanted)
+
+    def test_look_alikes(self):
+        for field, sentences in (
+            ("pregnant", ("I am expecting some help", "my wife is expecting a baby", "ఆకలి కడుపుతో ఉన్నాము",
+                          "நான் இங்க ஒரு மாசமா இருக்கேன்", "மாசமா இருக்கு, கரண்ட் இல்ல")),
+            ("lpg", ("I have gas trouble", "पेट में गैस बनती है", "there is no gas left in the cylinder")),
+            ("occupation", ("my son lost his job", "I don't have a job card", "my husband has no work")),
+            ("disability", ("I cannot see the schemes", "I cannot hear you", "I cannot hear.", "my father cannot walk",
+                            "my leg is paining after work", "polio drops for my baby", "our centre has polio drops",
+                            "the hand pump in our village does not work", "हाथ पंप काम नहीं कर रहा",
+                            "என் கை பம்ப் வேலை செய்யல", "ನನ್ನ ಕೈ ಪಂಪ್ ಕೆಲಸ ಮಾಡಲ್ಲ",
+                            "എന്റെ കൈ പമ്പ് പ്രവർത്തിക്കുന്നില്ല")),
+            ("marital", ("my husband is not at home", "पति घर पर नहीं रहते", "मेरे पति गुजरात में काम करते हैं")),
+        ):
+            for sentence in sentences:
+                with self.subTest(sentence=sentence):
+                    self.assertNotIn(field, understand(sentence, STATES))
+        for sentence in ("I fell down at home", "I don't want to study further", "मैं घर पर गिर गया",
+                         "at home my father fell down", "घर जाते समय मैं गिर गया", "मैं छत पर से गिर गया",
+                         "ನಾನು ಮನೆ ಹತ್ತಿರ ಬಿದ್ದೆ", "வீடு பக்கம் விழுந்துட்டேன்", "I would like to study the schemes"):
+            with self.subTest(sentence=sentence):
+                self.assertNotIn(need(sentence), ("house", "study"))
+
+    def test_the_way_people_really_talk(self):
+        for field, value, sentences in (
+            ("marital", "widowed", ("My mister expired before Deepavali", "मेरे आदमी को गुज़रे साल भर हो गया")),
+            ("lost_earner", True, ("My mister expired, only he was earning", "मेरे आदमी गुज़र गए, कमाने वाले वही थे",
+                                   "என் வீட்டுக்காரர் தவறிட்டாரு, அவர் சம்பாத்தியத்துல தான் குடும்பம் ஓடிச்சு")),
+            ("girl_child", True, ("I am left with two little girls", "ரெண்டு சின்ன பொண்ணுங்க இருக்காங்க")),
+            ("pregnant", True, ("I am in the family way", "मेरा आठवाँ महीना चल रहा है", "എനിക്കിപ്പോൾ ആറാം മാസമാണ്")),
+            ("occupation", "other", ("I am sitting at home since three months", "I am not able to go for coolie work now",
+                                     "I do food delivery on my own bike",
+                                     "இனிமே வேலைக்கு போக முடியல", "ഇനി പണിക്ക് പോകാൻ വയ്യ")),
+            ("occupation", "student", ("I cleared 12th and got BSc Nursing seat",)),
+            ("occupation", "vendor", ("ரோட்டோரமா பூ வித்து தான் பொழப்பு ஓடுது",)),
+            ("occupation", "farmer", ("ನಾವು ಕಬ್ಬು ಬೆಳೀತೀವಿ",)),
+            ("disability", True, ("After the stroke my left side is not working", "ನನ್ನ ಬಲಗೈ ಹೋಯ್ತು")),
+            ("lpg", False, ("घर में गैस का कनेक्शन नहीं है",)),
+        ):
+            for sentence in sentences:
+                with self.subTest(sentence=sentence):
+                    self.assertEqual(understand(sentence, STATES).get(field), value)
+        for wanted, sentences in (
+            ("maternity", ("For delivery expenses any government help is there?", "కాన్పు ఖర్చులకి ఏదైనా పథకం ఉందా?")),
+            ("house", ("Half of our roof came down in the rain", "Anything is there to repair the house?",
+                       "వానలకి ఇంటి గోడ కూలిపోయింది")),
+            ("food", ("even for rice we are struggling", "दो महीने से अनाज नहीं मिल रहा")),
+            ("farm", ("For seeds and all, anything is there for farmers?", "విత్తనాలకి ఏమైనా వస్తుందా?",
+                      "ಬೋರ್‌ವೆಲ್ ಹಾಕಿಸೋಕೆ ಸಹಾಯ ಸಿಗುತ್ತಾ?")),
+            ("pension", ("is there any monthly money I can get?", "महीने-महीने कुछ पैसा मिल सकता है क्या?",
+                         "மாசாமாசம் ஏதாவது உதவி கிடைக்குமா?", "ತಿಂಗಳಿಗೆ ಏನಾದರೂ ದುಡ್ಡು ಬರುತ್ತಾ?")),
+            ("gas", ("घर में गैस का कनेक्शन नहीं है, कनेक्शन कैसे मिलेगा?",)),
+            ("bus", ("I go to the hospital twice a week, is there a free bus pass?",)),
+            ("health", ("మందులకే డబ్బులు సరిపోవట్లేదు", "എനിക്ക് മരുന്ന് വാങ്ങാൻ സഹായം കിട്ടുമോ?")),
+        ):
+            for sentence in sentences:
+                with self.subTest(sentence=sentence):
+                    self.assertEqual(need(sentence), wanted)
+
+    def test_other_people_stay_other_people(self):
+        for field, sentences in (
+            ("marital", ("I am asking for the aunty next door. Her husband passed away, how can she apply for widow pension?",
+                         "her husband died last year", "my friend's husband is no more", "उनके पति गुज़र गए",
+                         "आंटी के पति नहीं रहे")),
+            ("age", ("మా పక్కింటి అవ్వకి ఎనభై ఏళ్ళు, ఆమెకి పెన్షన్ ఎలా పెట్టించాలి?", "the aunty next door is 80 years old")),
+            ("occupation", ("മോൾ കോളേജിൽ പഠിക്കുന്നു", "my husband cannot go to work")),
+            ("girl_child", ("my daughter is in second year engineering", "my daughter has a job in Pune")),
+            ("lost_earner", ("only he was earning but now he has lost his job",)),
+        ):
+            for sentence in sentences:
+                with self.subTest(sentence=sentence):
+                    self.assertNotIn(field, understand(sentence, STATES))
+        for sentence in ("I am a house wife, what can I get?", "என் வீட்டுக்காரர் பத்தி எப்படி கேக்கறது"):
+            with self.subTest(sentence=sentence):
+                self.assertNotEqual(need(sentence), "house")
+        self.assertTrue(unlisted_work("నేను మగ్గం నేస్తాను"))  # weaving is named work the choices leave out
+        self.assertIsNone(need("என் வருமானம் மாதம் ஐயாயிரம் ரூபாய்"))  # "income", not "will it come?"
+
+    def test_words_that_only_sound_alike(self):
+        for wanted, sentences in (
+            (None, ("I left my home and came down here for work", "I repair home appliances for a living",
+                    "పురుగు మందుల ఖర్చు ఎక్కువైంది", "मैं खादी बुनता हूँ, कोई योजना है?")),
+            ("loan", ("I pay monthly money to the lender, can I get a loan?", "हर महीने पैसे देने पड़ते हैं, लोन कैसे मिलेगा",
+                      "మందుల షాప్ పెట్టడానికి లోన్ కావాలి", "I want to open a medicine shop, I need a loan")),
+            ("farm", ("பூச்சி மருந்து வாங்க உதவி வேண்டும்", "कीटनाशक दवा के लिए मदद चाहिए")),
+        ):
+            for sentence in sentences:
+                with self.subTest(sentence=sentence):
+                    self.assertEqual(need(sentence), wanted)
+        self.assertNotEqual(need("I fell at home and now I can't do anything"), "house")
+        for key, sentence in (
+            ("occupation", "I am sitting at home and studying for my exams"),
+            ("occupation", "my mister is not able to go for work"),
+            ("occupation", "I cannot do anything now, the office people are not listening"),
+            ("girl_child", "my daughter is in the family way"),
+            ("girl_child", "என் மகள் மாசமா இருக்கா"),
+        ):
+            with self.subTest(sentence=sentence):
+                self.assertNotIn(key, understand(sentence, STATES))
+
+
 if __name__ == "__main__":
     unittest.main()
