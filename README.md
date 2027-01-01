@@ -146,7 +146,10 @@ reads it. The full page is [frontend/privacy.html](frontend/privacy.html).
   Urimai, Gruha Lakshmi, Yuva Nidhi and Kerala's health cover.
 - Sources were read between 26 and 30 December 2026, and every card shows its date. Apply buttons were checked
   on 27 December 2026, and those of the Tamil Nadu, Karnataka and Kerala cards on 29 December 2026. Helpline
-  numbers, status pages and where to get papers were read on 1 January 2027.
+  numbers, status pages, where to get papers and the two scholarships below were read on 1 January 2027.
+- The NMMSS and class 12 (CSSS) scholarships closed for 2026-27 on 31 December 2026, with no extension on the
+  National Scholarship Portal the next day, so they have no Apply button. Put `apply` back in
+  `backend/catalog.json` when the portal reopens (it opened in early June in 2026).
 - 22 schemes have no call button, because no official page gave a number that fits them.
 - "Where to get it" covers 18 kinds of paper, and only where an official page said so. Some rest on one
   district's page: the ration card in Karnataka (Dharwad), Andhra Pradesh (Anakapalli) and Kerala (Kozhikode),
