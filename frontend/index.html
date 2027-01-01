@@ -117,6 +117,7 @@
             </button>
           </div>
           <p id="mic-status" class="mic-status" role="status"></p>
+          <div class="who" data-who hidden></div>
 
           <form class="ask-bar" data-ask>
             <label class="visually-hidden" for="hero-query" data-i18n="type_label">Type your question</label>
@@ -151,6 +152,7 @@
           <button type="button" id="speak-toggle" class="tool" aria-pressed="true"></button>
           <button type="button" id="reset" class="link-button" data-i18n="start_over">Start over</button>
         </div>
+        <div class="who" data-who hidden></div>
         <div id="profile" class="profile" hidden></div>
         <div id="thread" class="thread"></div>
         <div class="dock">
@@ -181,6 +183,7 @@
     <p data-i18n="footer_states">State schemes are listed only for Telangana, Andhra Pradesh, Tamil Nadu, Karnataka and Kerala so far.</p>
     <p data-i18n="voice_credit">Recorded voice by elevenlabs.io</p>
     <p><a class="report" href="https://docs.google.com/forms/d/e/1FAIpQLScSpnhZgSYeJJljYZ8Ea0pK8HrYp1gvIdwk3ivho2-1Thko7Q/viewform" target="_blank" rel="noopener noreferrer" data-i18n="report_wrong" data-report>Report wrong information</a></p>
+    <p><a class="report" href="schemes/" data-schemes data-i18n="all_schemes">All schemes</a></p>
     <p><a class="report" href="privacy.html" hreflang="en" data-i18n="privacy">Privacy</a></p>
   </footer>
 
@@ -211,6 +214,7 @@
 
   <script src="js/i18n.js" charset="utf-8"></script>
   <script src="js/config.js" charset="utf-8"></script>
+  <script src="js/ui.js" charset="utf-8"></script>
   <script src="js/account.js" charset="utf-8"></script>
   <script src="js/api.js" charset="utf-8"></script>
   <script src="js/voice.js" charset="utf-8"></script>

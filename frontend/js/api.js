@@ -1,6 +1,7 @@
 /* Talks to the backend (backend/web.py):
 
-     catalog()                                 -> fills SS.schemes, SS.states, SS.documents, SS.CHECKED_ON
+     catalog()                                 -> fills SS.schemes, SS.states, SS.documents, SS.places,
+                                                  SS.getting, SS.conditions, SS.CHECKED_ON
      ask({ text, profile, pending, skipped })  -> { profile, results, question }
      match({ profile, skipped })               -> { profile, results, question } */
 (function () {
@@ -41,12 +42,15 @@
     heard() {},
     // Loaded once, and tried again after a failure.
     catalog() {
-      catalog ??= request('api/schemes').then(
+      catalog ??= request('/api/schemes').then(
         data => {
           Object.assign(SS, {
             schemes: data.schemes,
             states: data.states,
             documents: data.documents,
+            places: data.places,
+            getting: data.getting,
+            conditions: data.conditions,
             CHECKED_ON: data.checked_on
           });
         },
@@ -57,7 +61,7 @@
       );
       return catalog;
     },
-    ask: body => request('api/ask', body),
-    match: body => request('api/match', body)
+    ask: body => request('/api/ask', body),
+    match: body => request('/api/match', body)
   };
 })();

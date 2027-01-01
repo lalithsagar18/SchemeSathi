@@ -2,6 +2,8 @@
 
 import json
 import re
+import shutil
+import sys
 import unittest
 from pathlib import Path
 
@@ -9,7 +11,8 @@ from tests.test_web import call
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND = ROOT / "frontend"
-PAGES = {page.name: page.read_text(encoding="utf-8") for page in FRONTEND.glob("*.html")}
+sys.path.insert(0, str(ROOT / "tools"))
+PAGES = {page.relative_to(FRONTEND).as_posix(): page.read_text(encoding="utf-8") for page in FRONTEND.rglob("*.html")}
 HTML = PAGES["index.html"]
 
 
@@ -70,6 +73,28 @@ class SecurityHeader(unittest.TestCase):
                 self.assertEqual(call("GET", "/" + name.removeprefix("./"))[0], 200)
         for name in re.findall(r'<(?:script|link)\b[^>]*?(?:src|href)="([^"]+\.(?:js|css))"', HTML):
             self.assertIn(name, files)
+
+    @unittest.skipUnless(shutil.which("node"), "Node reads the page's texts")
+    def test_the_scheme_pages_are_up_to_date(self):
+        from build_pages import build
+        written = build()
+        for name, text in written.items():
+            with self.subTest(name=name):
+                self.assertTrue((FRONTEND / name).read_text(encoding="utf-8") == text,
+                                f"{name} is out of date: run python tools/build_pages.py")
+        on_disk = {page.relative_to(FRONTEND).as_posix() for page in (FRONTEND / "schemes").glob("*.html")}
+        self.assertEqual(on_disk, {name for name in written if name.startswith("schemes/")})
+
+    def test_each_scheme_has_its_own_address(self):
+        schemes = json.loads((ROOT / "backend" / "catalog.json").read_text(encoding="utf-8"))["schemes"]
+        for path in ("/schemes/", "/schemes", "/schemes/index.html"):
+            with self.subTest(path=path):
+                self.assertEqual(call("GET", path)[0], 200)
+        for scheme in schemes:
+            with self.subTest(scheme=scheme["id"]):
+                status, headers, data = call("GET", f"/schemes/{scheme['id']}.html")
+                self.assertEqual((status, headers["Content-Type"]), (200, "text/html; charset=utf-8"))
+                self.assertIn(f'data-scheme="{scheme["id"]}"'.encode(), data)
 
     def test_an_unknown_address_gets_the_site_s_own_page(self):
         status, headers, data = call("GET", "/schemes/old-link")

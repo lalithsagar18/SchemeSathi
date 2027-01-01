@@ -1,7 +1,7 @@
 """The web app: a small JSON API, plus the frontend's files when run on your own computer.
 
     GET  /api/health    is the server up, and how does it read sentences
-    GET  /api/schemes   schemes, documents and states, in all six languages
+    GET  /api/schemes   schemes, documents and states, in all six languages, and each scheme's conditions
     POST /api/ask       {text, profile, pending, skipped} -> {profile, results, question, need?, unlisted?}
     POST /api/match     {profile, skipped}                -> {profile, results, question}
 
@@ -183,11 +183,18 @@ def _health(_):
     }
 
 
+@lru_cache(maxsize=None)
+def _conditions():
+    """{scheme id: what it asks for}, as the rules put it to someone who has said nothing. The scheme
+    pages show these as "Who can get this", without a second request."""
+    return {r["id"]: r["checks"] for r in evaluate(catalog.load()["schemes"], {})["results"]}
+
+
 def _schemes(_):
     data = catalog.load()
     # The page needs each state's name. The town lists are only for reading sentences.
     states = [{key: value for key, value in state.items() if key != "cities"} for state in data["states"]]
-    return {**data, "states": states}
+    return {**data, "states": states, "conditions": _conditions()}
 
 
 ROUTES = {
@@ -216,6 +223,8 @@ def _file(method, path):
         raise ApiError(405, "Use GET")
     try:
         target = (FRONTEND / (path.lstrip("/") or "index.html")).resolve()
+        if target.is_dir():  # "/schemes/" is its index page, as on the live site
+            target = target / "index.html"
         found = target.is_relative_to(FRONTEND) and target.is_file() and target.suffix in TYPES
     except (OSError, ValueError):
         found = False

@@ -31,10 +31,16 @@ The GIF is from an earlier version, recorded with a stand-in microphone that "he
 - Adds up the yearly cash in a "benefit passbook", counting only the largest pension. Yearly money still
   waiting on an answer or a check is listed under the total, not added to it.
 - Lists the papers to carry, and shows an Apply button where the government has an online or printable form.
+- Says where to get many of those papers, by state, with a link to the office's or portal's page.
+- Shows a number to call and a "Check your status" link where an official page gives one.
 - Shows when each scheme's official source was last read (or says it was not), links it, and has a
   "Report wrong info" link.
 - Reads aloud in all six languages.
 - Opens without internet with your last results, and follows your device's dark theme.
+- Has a page for every scheme, with search and a filter by state and kind, at
+  [/schemes/](https://scheme-sathi-ashen-tau.vercel.app/schemes/). Anyone can read and share them without signing in.
+- Lets one signed-in person check for a family member too, keeping each one's answers apart.
+- Can be added to the phone's home screen (on iPhone it shows the steps).
 - Asks you to sign in, with a name and PIN or with Google, before the finder starts, and keeps your
   answers for next time.
 
@@ -70,11 +76,12 @@ Fixed rules in `backend/rules.py` decide who qualifies. No AI model decides that
 | `api/` | The entry point Vercel uses |
 | `tests/` | Unit tests, and `match_profiles.py` |
 | `eval/` | Draft test people and sentences, and the scripts that score them |
-| `tools/` | `record_voice.py`, which records the spoken lines |
+| `tools/` | `build_pages.py`, which writes the scheme pages and sitemap, `record_voice.py`, which records the spoken lines, and fact-check helpers |
 
 ## Run it
 
-You need Python 3.12 or newer. There is nothing to install and no build step.
+You need Python 3.12 or newer. There is nothing to install and the site needs no build step (the scheme pages in
+`frontend/schemes/` are written ahead and committed).
 
 ```powershell
 python run.py
@@ -138,13 +145,21 @@ reads it. The full page is [frontend/privacy.html](frontend/privacy.html).
   the scholarships and student schemes, ADIP, Vayoshri, PM Matru Vandana, the self-help group, Magalir
   Urimai, Gruha Lakshmi, Yuva Nidhi and Kerala's health cover.
 - Sources were read between 26 and 30 December 2026, and every card shows its date. Apply buttons were checked
-  on 27 December 2026, and those of the Tamil Nadu, Karnataka and Kerala cards on 29 December 2026.
+  on 27 December 2026, and those of the Tamil Nadu, Karnataka and Kerala cards on 29 December 2026. Helpline
+  numbers, status pages and where to get papers were read on 1 January 2027.
+- 22 schemes have no call button, because no official page gave a number that fits them.
+- "Where to get it" covers 18 kinds of paper, and only where an official page said so. Some rest on one
+  district's page: the ration card in Karnataka (Dharwad), Andhra Pradesh (Anakapalli) and Kerala (Kozhikode),
+  Andhra Pradesh's caste, birth and death certificates (Kakinada) and Telangana's farmer ID (Wanaparthy).
+  Karnataka's food department site was down, so whether it takes new ration card applications now is not
+  confirmed.
 - The Kisan Credit Card's 7% interest subsidy is shown up to ₹3 lakh, as in RBI's circular of 13 January 2026.
   A rise to ₹5 lakh was announced in 2025; change the card when RBI issues it.
 - The free bus and free gas sources in Andhra Pradesh had expired security certificates on 29 December 2026,
   and their cards say so. Remove `certExpired` in `backend/catalog.json` once they are renewed.
 - No person has checked the scheme facts yet. `docs/fact-check.csv` lists every amount and rule beside its
-  official source for that (`python tools/fact_check.py` rewrites it).
+  official source for that, and `docs/fact-check-papers.csv` every "where to get it" beside the page it was
+  read on (`python tools/fact_check.py` rewrites both).
 - One internet address can ask 120 times a minute. People on one mobile network can share an address. On the
   live site a Vercel firewall rule enforces this across all running copies. That rule is set in the Vercel
   dashboard, not in this repository, and a very fast burst can get well past 120 before it takes effect.
@@ -202,6 +217,12 @@ reads it. The full page is [frontend/privacy.html](frontend/privacy.html).
   Tamil Nadu's free bus and no full list for Pudhumai Penn or Magalir Urimai.
 - Kerala's Karunya health scheme registers no new families. The 180-days-without-a-job rule of Karnataka's
   Yuva Nidhi is on the Kannada version of its official page, not the English one.
+- Numbers left out: Rythu Bharosa (an office landline on a page nothing links to), Telangana's ₹500 cylinder
+  (the consumer line's page does not mention the scheme), Yuva Nidhi (its page gives two different numbers),
+  Pudhumai Penn's 14417 (not seen on its portal), PM Awas Urban (an office landline only) and the Kisan Credit
+  Card (only the JanSamarth portal's support line).
+- Status links left out where the page would not open (PM Matru Vandana, the scholarship payment page), is the
+  same page as Apply (PM-JAY, crop insurance), or is not a status check (the ration card's state report pages).
 
 </details>
 
@@ -213,11 +234,15 @@ Nothing updates by itself. Amounts and rules change only when someone edits the 
    official portals.
 2. Edit `backend/catalog.json`: the rules, amounts and text in all six languages, papers, steps, apply link
    and `sourceUrl`. Set `lastChecked` to the day you read the source, or `null` if you did not; the card then
-   says "Not individually checked".
+   says "Not individually checked". A `helpline` needs `helplineSource`, the official page it was read on;
+   `statusUrl` is the official page where a person can look up their own application. Where a paper is got is
+   under `places` and `getting`; each `getting` entry names the official page it was read on.
 3. A kind of rule that does not exist yet also goes into `backend/rules.py`.
 4. Run `python -m unittest`. It fails on a missing language, source or unofficial link.
-5. If a question or a scheme name changed, record it again (see below).
-6. Push to `main`. Vercel publishes it, and phones pick it up the next time they are online.
+5. Run `python tools/build_pages.py` (needs Node) to rewrite the scheme pages and the sitemap. A test fails until
+   you do.
+6. If a question or a scheme name changed, record it again (see below).
+7. Push to `main`. Vercel publishes it, and phones pick it up the next time they are online.
 
 A new scheme goes in only after its amounts and rules have been read on an official page.
 
@@ -253,7 +278,7 @@ To run these again (needs Node for `npm`): `npm run eval` writes [eval/REPORT.md
 | Request | Body | Answer |
 |---|---|---|
 | `GET /api/health` | | `{ ok, understanding: "rules" or "claude", schemes, checked_on }` |
-| `GET /api/schemes` | | Schemes, documents and states in six languages |
+| `GET /api/schemes` | | Schemes, documents and states in six languages, and each scheme's conditions |
 | `POST /api/ask` | `{ text, profile, pending, skipped }` | `{ profile, results, question, understood_by, understood, need? }` |
 | `POST /api/match` | `{ profile, skipped }` | `{ profile, results, question }` |
 
@@ -264,7 +289,7 @@ answers first, in plain text.
 ### Offline, dark theme and the report link
 
 - `frontend/sw.js` asks the network first and keeps a copy for when there is none. A new file the page needs
-  goes into its `FILES` list (a test checks this).
+  goes into its `FILES` list (a test checks this). A scheme's own page is also kept once it has been opened.
 - The dark colours are one block in `frontend/css/styles.css`, under `prefers-color-scheme: dark`.
 - "Report wrong info" opens a Google Form that needs no account, with the scheme's name filled in; the
   reports are in the form's Responses tab. The link is `SS.REPORT_LINK` in `frontend/js/config.js`, where

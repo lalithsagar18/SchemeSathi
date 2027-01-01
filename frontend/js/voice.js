@@ -61,7 +61,7 @@
 
   function clipList(code) {
     if (!lists.has(code)) {
-      lists.set(code, fetch(`audio/${code}/index.json`)
+      lists.set(code, fetch(`/audio/${code}/index.json`)
         .then(response => (response.ok ? response.json() : []))
         .then(names => new Set(names))
         .catch(() => { lists.delete(code); return new Set(); }));
@@ -71,7 +71,7 @@
 
   async function recordings(lines, code) {
     const have = await clipList(code);
-    return lines.map(clipName).filter(name => have.has(name)).map(name => `audio/${code}/${name}.mp3`);
+    return lines.map(clipName).filter(name => have.has(name)).map(name => `/audio/${code}/${name}.mp3`);
   }
 
   function playFiles(files, token, onDone) {
@@ -107,7 +107,7 @@
     setTimeout(() => { if (token === turn && !started) onSilent(); }, 2500);
   }
 
-  const SILENCE = 'audio/silence.mp3';
+  const SILENCE = '/audio/silence.mp3';
 
   function stop() {
     turn++;

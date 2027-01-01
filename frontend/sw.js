@@ -16,11 +16,14 @@ const FILES = [
   'css/styles.css',
   'js/i18n.js',
   'js/config.js',
+  'js/ui.js',
   'js/account.js',
   'js/api.js',
   'js/voice.js',
   'js/app.js',
+  'js/pages.js',
   'js/lost.js',
+  'schemes/index.html',
   'privacy.html',
   '404.html',
   'favicon.svg',
@@ -31,6 +34,8 @@ const FILES = [
 ];
 const KEPT = new Set(FILES.map(file => new URL(file, self.location).pathname));
 const FONTS = new URL('fonts/', self.location).pathname;
+// A scheme's own page is kept once it has been opened.
+const SCHEME_PAGES = new URL('schemes/', self.location).pathname;
 // The browser may keep the scheme list for a few minutes by itself. It is checked with the server
 // all the same: that is how the page learns that a connection which looks alive is not.
 const SCHEMES = new URL('api/schemes', self.location).pathname;
@@ -45,12 +50,14 @@ self.addEventListener('activate', event => {
     .then(() => self.clients.claim()));
 });
 
-async function networkFirst(request, path) {
+async function networkFirst(request, address) {
+  // "/schemes/" and "/schemes/index.html" are one page.
+  const path = address === SCHEME_PAGES ? SCHEME_PAGES + 'index.html' : address;
   const cache = await caches.open(CACHE);
   try {
     const response = await fetch(request, path === SCHEMES ? { cache: 'no-cache' } : undefined);
     // Kept by path alone, so that "?lang=te" opens the same page without internet.
-    if (response.status === 200 && !response.redirected && (KEPT.has(path) || path.startsWith(FONTS))) {
+    if (response.status === 200 && !response.redirected && (KEPT.has(path) || path.startsWith(FONTS) || path.startsWith(SCHEME_PAGES))) {
       await cache.put(path, response.clone()).catch(() => {}); // a full disk must not break the page
     }
     return response;

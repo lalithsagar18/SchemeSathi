@@ -1846,6 +1846,513 @@
       ]
     }
   ],
+  "places": {
+    "meeseva": {
+      "name": {
+        "en": "MeeSeva centre",
+        "hi": "MeeSeva केंद्र",
+        "te": "MeeSeva కేంద్రం",
+        "ta": "MeeSeva மையம்",
+        "ml": "MeeSeva കേന്ദ്രം",
+        "kn": "MeeSeva ಕೇಂದ್ರ"
+      },
+      "url": "https://meeseva.telangana.gov.in/meeseva/home.htm"
+    },
+    "ap-secretariat": {
+      "name": {
+        "en": "Swarna Grama or Ward office (village or ward secretariat)",
+        "hi": "स्वर्ण ग्राम या वार्ड दफ़्तर (ग्राम या वार्ड सचिवालय)",
+        "te": "స్వర్ణ గ్రామ లేదా వార్డు కార్యాలయం (గ్రామ లేదా వార్డు సచివాలయం)",
+        "ta": "ஸ்வர்ண கிராம அல்லது வார்டு அலுவலகம் (கிராம அல்லது வார்டு செயலகம்)",
+        "ml": "സ്വർണ ഗ്രാമ അല്ലെങ്കിൽ വാർഡ് ഓഫീസ് (ഗ്രാമ അല്ലെങ്കിൽ വാർഡ് സെക്രട്ടേറിയറ്റ്)",
+        "kn": "ಸ್ವರ್ಣ ಗ್ರಾಮ ಅಥವಾ ವಾರ್ಡ್ ಕಚೇರಿ (ಗ್ರಾಮ ಅಥವಾ ವಾರ್ಡ್ ಸಚಿವಾಲಯ)"
+      }
+    },
+    "esevai": {
+      "name": {
+        "en": "e-Sevai centre or website",
+        "hi": "e-Sevai केंद्र या वेबसाइट",
+        "te": "e-Sevai కేంద్రం లేదా వెబ్‌సైట్",
+        "ta": "e-Sevai மையம் அல்லது இணையதளம்",
+        "ml": "e-Sevai കേന്ദ്രം അല്ലെങ്കിൽ വെബ്സൈറ്റ്",
+        "kn": "e-Sevai ಕೇಂದ್ರ ಅಥವಾ ವೆಬ್‌ಸೈಟ್"
+      },
+      "url": "https://www.tnesevai.tn.gov.in/"
+    },
+    "nadakacheri": {
+      "name": {
+        "en": "Nadakacheri (Atalji Janasnehi Kendra)",
+        "hi": "Nadakacheri केंद्र",
+        "te": "Nadakacheri కేంద్రం",
+        "ta": "Nadakacheri மையம்",
+        "ml": "Nadakacheri കേന്ദ്രം",
+        "kn": "ನಾಡಕಚೇರಿ (ಅಟಲ್‌ಜೀ ಜನಸ್ನೇಹಿ ಕೇಂದ್ರ)"
+      },
+      "url": "https://nadakacheri.karnataka.gov.in/AJSK/Home/Services"
+    },
+    "akshaya": {
+      "name": {
+        "en": "Akshaya centre, Village office or eDistrict website",
+        "hi": "अक्षया केंद्र, विलेज ऑफ़िस या eDistrict वेबसाइट",
+        "te": "అక్షయ కేంద్రం, విలేజ్ ఆఫీస్ లేదా eDistrict వెబ్‌సైట్",
+        "ta": "அக்ஷயா மையம், கிராம அலுவலகம் அல்லது eDistrict இணையதளம்",
+        "ml": "അക്ഷയ കേന്ദ്രം, വില്ലേജ് ഓഫീസ് അല്ലെങ്കിൽ eDistrict വെബ്സൈറ്റ്",
+        "kn": "ಅಕ್ಷಯ ಕೇಂದ್ರ, ವಿಲೇಜ್ ಆಫೀಸ್ ಅಥವಾ eDistrict ವೆಬ್‌ಸೈಟ್"
+      },
+      "url": "https://edistrict.kerala.gov.in/services.html"
+    },
+    "aadhaar-centre": {
+      "name": {
+        "en": "Aadhaar enrolment centre or Aadhaar Seva Kendra",
+        "hi": "आधार नामांकन केंद्र या आधार सेवा केंद्र",
+        "te": "ఆధార్ నమోదు కేంద్రం లేదా ఆధార్ సేవా కేంద్రం",
+        "ta": "ஆதார் பதிவு மையம் அல்லது ஆதார் சேவா கேந்திரா",
+        "ml": "ആധാർ എൻറോൾമെന്റ് കേന്ദ്രം അല്ലെങ്കിൽ ആധാർ സേവാ കേന്ദ്രം",
+        "kn": "ಆಧಾರ್ ನೋಂದಣಿ ಕೇಂದ್ರ ಅಥವಾ ಆಧಾರ್ ಸೇವಾ ಕೇಂದ್ರ"
+      },
+      "url": "https://uidai.gov.in/en/enrolment-and-update"
+    },
+    "udid": {
+      "name": {
+        "en": "UDID website (a medical authority named by your state issues it)",
+        "hi": "UDID वेबसाइट (आपके राज्य की तय मेडिकल अथॉरिटी जारी करती है)",
+        "te": "UDID వెబ్‌సైట్ (మీ రాష్ట్రం నియమించిన వైద్య అధికారి జారీ చేస్తారు)",
+        "ta": "UDID இணையதளம் (உங்க மாநிலம் அறிவித்த மருத்துவ அதிகாரி வழங்குவார்)",
+        "ml": "UDID വെബ്സൈറ്റ് (നിങ്ങളുടെ സംസ്ഥാനം നിശ്ചയിച്ച മെഡിക്കൽ അതോറിറ്റി നൽകും)",
+        "kn": "UDID ವೆಬ್‌ಸೈಟ್ (ನಿಮ್ಮ ರಾಜ್ಯ ನೇಮಿಸಿದ ವೈದ್ಯಕೀಯ ಪ್ರಾಧಿಕಾರ ನೀಡುತ್ತದೆ)"
+      },
+      "url": "https://swavlambancard.gov.in/"
+    },
+    "e-pan": {
+      "name": {
+        "en": "Income Tax e-Filing website: instant e-PAN for adults with a mobile linked to Aadhaar",
+        "hi": "इनकम टैक्स e-Filing वेबसाइट: आधार से जुड़े मोबाइल वाले बालिग़ों को तुरंत e-PAN",
+        "te": "ఆదాయపు పన్ను e-Filing వెబ్‌సైట్: ఆధార్‌కు లింక్ అయిన మొబైల్ ఉన్న పెద్దలకు వెంటనే e-PAN",
+        "ta": "வருமான வரி e-Filing இணையதளம்: ஆதாருடன் இணைந்த மொபைல் உள்ள பெரியவர்களுக்கு உடனடி e-PAN",
+        "ml": "ആദായനികുതി e-Filing വെബ്സൈറ്റ്: ആധാറുമായി ലിങ്ക് ചെയ്ത മൊബൈലുള്ള മുതിർന്നവർക്ക് ഉടൻ e-PAN",
+        "kn": "ಆದಾಯ ತೆರಿಗೆ e-Filing ವೆಬ್‌ಸೈಟ್: ಆಧಾರ್‌ಗೆ ಲಿಂಕ್ ಆದ ಮೊಬೈಲ್ ಇರುವ ವಯಸ್ಕರಿಗೆ ತಕ್ಷಣ e-PAN"
+      },
+      "url": "https://www.incometax.gov.in/iec/foportal/help/how-to-generate-instant-e-pan"
+    },
+    "jan-dhan": {
+      "name": {
+        "en": "Any bank branch or Bank Mitra (Jan Dhan account)",
+        "hi": "कोई भी बैंक शाखा या बैंक मित्र (जन धन खाता)",
+        "te": "ఏదైనా బ్యాంక్ శాఖ లేదా బ్యాంక్ మిత్ర (జన్ ధన్ ఖాతా)",
+        "ta": "எந்த பேங்க் கிளையும் அல்லது பேங்க் மித்ரா (ஜன் தன் கணக்கு)",
+        "ml": "ഏതെങ്കിലും ബാങ്ക് ശാഖ അല്ലെങ്കിൽ ബാങ്ക് മിത്ര (ജൻ ധൻ അക്കൗണ്ട്)",
+        "kn": "ಯಾವುದೇ ಬ್ಯಾಂಕ್ ಶಾಖೆ ಅಥವಾ ಬ್ಯಾಂಕ್ ಮಿತ್ರ (ಜನ್ ಧನ್ ಖಾತೆ)"
+      },
+      "url": "https://pmjdy.gov.in/scheme"
+    },
+    "voter": {
+      "name": {
+        "en": "Your Booth Level Officer, or the Voters' Service Portal (Form 6)",
+        "hi": "आपका बूथ लेवल ऑफ़िसर, या Voters' Service Portal (फ़ॉर्म 6)",
+        "te": "మీ బూత్ లెవల్ ఆఫీసర్, లేదా Voters' Service Portal (ఫారం 6)",
+        "ta": "உங்க பூத் லெவல் அலுவலர், அல்லது Voters' Service Portal (படிவம் 6)",
+        "ml": "നിങ്ങളുടെ ബൂത്ത് ലെവൽ ഓഫീസർ, അല്ലെങ്കിൽ Voters' Service Portal (ഫോം 6)",
+        "kn": "ನಿಮ್ಮ ಬೂತ್ ಲೆವೆಲ್ ಆಫೀಸರ್, ಅಥವಾ Voters' Service Portal (ಫಾರ್ಮ್ 6)"
+      },
+      "url": "https://ecisveep.nic.in/voters/general-voters/"
+    },
+    "gram-panchayat": {
+      "name": {
+        "en": "Gram Panchayat",
+        "hi": "ग्राम पंचायत",
+        "te": "గ్రామ పంచాయతీ",
+        "ta": "கிராம பஞ்சாயத்து",
+        "ml": "ഗ്രാമ പഞ്ചായത്ത്",
+        "kn": "ಗ್ರಾಮ ಪಂಚಾಯಿತಿ"
+      },
+      "url": "https://vbgramg.dord.gov.in/vbgramg/about-vbgramg.aspx"
+    },
+    "udyam": {
+      "name": {
+        "en": "Udyam Registration website",
+        "hi": "Udyam रजिस्ट्रेशन वेबसाइट",
+        "te": "Udyam రిజిస్ట్రేషన్ వెబ్‌సైట్",
+        "ta": "Udyam பதிவு இணையதளம்",
+        "ml": "Udyam രജിസ്ട്രേഷൻ വെബ്സൈറ്റ്",
+        "kn": "Udyam ನೋಂದಣಿ ವೆಬ್‌ಸೈಟ್"
+      },
+      "url": "https://udyamregistration.gov.in/"
+    },
+    "karnataka-one": {
+      "name": {
+        "en": "Karnataka One centre (take all your family members)",
+        "hi": "Karnataka One केंद्र (परिवार के सब लोगों को साथ ले जाइए)",
+        "te": "Karnataka One కేంద్రం (కుటుంబ సభ్యులందరినీ తీసుకెళ్లండి)",
+        "ta": "Karnataka One மையம் (குடும்பத்தில் எல்லாரையும் அழைத்துப் போங்க)",
+        "ml": "Karnataka One കേന്ദ്രം (കുടുംബാംഗങ്ങളെ എല്ലാവരെയും കൊണ്ടുപോകൂ)",
+        "kn": "Karnataka One ಕೇಂದ್ರ (ಕುಟುಂಬದ ಎಲ್ಲರನ್ನೂ ಕರೆದುಕೊಂಡು ಹೋಗಿ)"
+      },
+      "url": "https://dharwad.nic.in/en/service/food-and-civil-supplies/"
+    },
+    "kl-supplies": {
+      "name": {
+        "en": "Kerala Civil Supplies website",
+        "hi": "केरल सिविल सप्लाइज़ वेबसाइट",
+        "te": "కేరళ సివిల్ సప్లైస్ వెబ్‌సైట్",
+        "ta": "கேரள சிவில் சப்ளைஸ் இணையதளம்",
+        "ml": "കേരള സിവിൽ സപ്ലൈസ് വെബ്സൈറ്റ്",
+        "kn": "ಕೇರಳ ಸಿವಿಲ್ ಸಪ್ಲೈಸ್ ವೆಬ್‌ಸೈಟ್"
+      },
+      "url": "https://civilsupplieskerala.gov.in/"
+    },
+    "ap-local-body": {
+      "name": {
+        "en": "Panchayat or Municipality office (after one year: Swarna Grama office)",
+        "hi": "पंचायत या नगरपालिका दफ़्तर (एक साल से ज़्यादा हो गया हो तो स्वर्ण ग्राम दफ़्तर)",
+        "te": "పంచాయతీ లేదా మున్సిపల్ కార్యాలయం (ఏడాది దాటితే స్వర్ణ గ్రామ కార్యాలయం)",
+        "ta": "பஞ்சாயத்து அல்லது நகராட்சி அலுவலகம் (ஒரு வருடம் தாண்டினால் ஸ்வர்ண கிராம அலுவலகம்)",
+        "ml": "പഞ്ചായത്ത് അല്ലെങ്കിൽ മുനിസിപ്പാലിറ്റി ഓഫീസ് (ഒരു വർഷം കഴിഞ്ഞാൽ സ്വർണ ഗ്രാമ ഓഫീസ്)",
+        "kn": "ಪಂಚಾಯಿತಿ ಅಥವಾ ನಗರಸಭೆ ಕಚೇರಿ (ಒಂದು ವರ್ಷ ದಾಟಿದರೆ ಸ್ವರ್ಣ ಗ್ರಾಮ ಕಚೇರಿ)"
+      }
+    },
+    "ka-registrar": {
+      "name": {
+        "en": "Gram Panchayat, Nadakacheri, town health office or government hospital",
+        "hi": "ग्राम पंचायत, Nadakacheri, नगर स्वास्थ्य दफ़्तर या सरकारी अस्पताल",
+        "te": "గ్రామ పంచాయతీ, Nadakacheri, పట్టణ ఆరోగ్య కార్యాలయం లేదా ప్రభుత్వ ఆసుపత్రి",
+        "ta": "கிராம பஞ்சாயத்து, Nadakacheri, நகர சுகாதார அலுவலகம் அல்லது அரசு மருத்துவமனை",
+        "ml": "ഗ്രാമ പഞ്ചായത്ത്, Nadakacheri, നഗര ആരോഗ്യ ഓഫീസ് അല്ലെങ്കിൽ സർക്കാർ ആശുപത്രി",
+        "kn": "ಗ್ರಾಮ ಪಂಚಾಯಿತಿ, ನಾಡಕಚೇರಿ, ಪಟ್ಟಣ ಆರೋಗ್ಯ ಕಚೇರಿ ಅಥವಾ ಸರ್ಕಾರಿ ಆಸ್ಪತ್ರೆ"
+      },
+      "url": "https://ejanma.karnataka.gov.in/"
+    },
+    "kl-registrar": {
+      "name": {
+        "en": "Panchayat, Municipality or Corporation office, or Akshaya centre",
+        "hi": "पंचायत, नगरपालिका या निगम दफ़्तर, या अक्षया केंद्र",
+        "te": "పంచాయతీ, మున్సిపాలిటీ లేదా కార్పొరేషన్ కార్యాలయం, లేదా అక్షయ కేంద్రం",
+        "ta": "பஞ்சாயத்து, நகராட்சி அல்லது மாநகராட்சி அலுவலகம், அல்லது அக்ஷயா மையம்",
+        "ml": "പഞ്ചായത്ത്, മുനിസിപ്പാലിറ്റി അല്ലെങ്കിൽ കോർപ്പറേഷൻ ഓഫീസ്, അല്ലെങ്കിൽ അക്ഷയ കേന്ദ്രം",
+        "kn": "ಪಂಚಾಯಿತಿ, ನಗರಸಭೆ ಅಥವಾ ಕಾರ್ಪೊರೇಷನ್ ಕಚೇರಿ, ಅಥವಾ ಅಕ್ಷಯ ಕೇಂದ್ರ"
+      },
+      "url": "https://lsgd.kerala.gov.in/en/civil-registrations/birth-and-death-registration/"
+    },
+    "bhubharati": {
+      "name": {
+        "en": "Bhu Bharati website (see your 1B with Aadhaar)",
+        "hi": "भू भारती वेबसाइट (आधार से अपना 1B देखें)",
+        "te": "భూ భారతి వెబ్‌సైట్ (ఆధార్‌తో మీ 1B చూడండి)",
+        "ta": "பூ பாரதி இணையதளம் (ஆதார் மூலம் உங்க 1B பாருங்க)",
+        "ml": "ഭൂ ഭാരതി വെബ്സൈറ്റ് (ആധാർ ഉപയോഗിച്ച് നിങ്ങളുടെ 1B കാണാം)",
+        "kn": "ಭೂ ಭಾರತಿ ವೆಬ್‌ಸೈಟ್ (ಆಧಾರ್‌ನಿಂದ ನಿಮ್ಮ 1B ನೋಡಿ)"
+      },
+      "url": "https://bhubharati.telangana.gov.in/"
+    },
+    "tn-land": {
+      "name": {
+        "en": "Tamil Nadu land records website (patta, chitta)",
+        "hi": "तमिलनाडु भूमि रिकॉर्ड वेबसाइट (पट्टा, चिट्टा)",
+        "te": "తమిళనాడు భూ రికార్డుల వెబ్‌సైట్ (పట్టా, చిట్టా)",
+        "ta": "தமிழ்நாடு நிலப் பதிவு இணையதளம் (பட்டா, சிட்டா)",
+        "ml": "തമിഴ്നാട് ഭൂരേഖ വെബ്സൈറ്റ് (പട്ട, ചിട്ട)",
+        "kn": "ತಮಿಳುನಾಡು ಭೂ ದಾಖಲೆಗಳ ವೆಬ್‌ಸೈಟ್ (ಪಟ್ಟಾ, ಚಿಟ್ಟಾ)"
+      },
+      "url": "https://eservices.tn.gov.in/"
+    },
+    "ka-land": {
+      "name": {
+        "en": "Karnataka land records website (RTC)",
+        "hi": "कर्नाटक भूमि रिकॉर्ड वेबसाइट (RTC)",
+        "te": "కర్ణాటక భూ రికార్డుల వెబ్‌సైట్ (RTC)",
+        "ta": "கர்நாடக நிலப் பதிவு இணையதளம் (RTC)",
+        "ml": "കർണാടക ഭൂരേഖ വെബ്സൈറ്റ് (RTC)",
+        "kn": "ಕರ್ನಾಟಕ ಭೂ ದಾಖಲೆಗಳ ವೆಬ್‌ಸೈಟ್ (RTC)"
+      },
+      "url": "https://landrecords.karnataka.gov.in/"
+    },
+    "ts-farmer": {
+      "name": {
+        "en": "Agriculture Extension Officer, MeeSeva or Common Service Centre",
+        "hi": "कृषि विस्तार अधिकारी (AEO), MeeSeva या कॉमन सर्विस सेंटर",
+        "te": "వ్యవసాయ విస్తరణ అధికారి (AEO), MeeSeva లేదా కామన్ సర్వీస్ సెంటర్",
+        "ta": "வேளாண் விரிவாக்க அலுவலர் (AEO), MeeSeva அல்லது பொது சேவை மையம்",
+        "ml": "കൃഷി എക്സ്റ്റൻഷൻ ഓഫീസർ (AEO), MeeSeva അല്ലെങ്കിൽ കോമൺ സർവീസ് സെന്റർ",
+        "kn": "ಕೃಷಿ ವಿಸ್ತರಣಾ ಅಧಿಕಾರಿ (AEO), MeeSeva ಅಥವಾ ಕಾಮನ್ ಸರ್ವಿಸ್ ಸೆಂಟರ್"
+      }
+    },
+    "tn-registry": {
+      "name": {
+        "en": "Tamil Nadu Farmer Registry website",
+        "hi": "तमिलनाडु फ़ार्मर रजिस्ट्री वेबसाइट",
+        "te": "తమిళనాడు ఫార్మర్ రిజిస్ట్రీ వెబ్‌సైట్",
+        "ta": "தமிழ்நாடு உழவர் பதிவேடு இணையதளம்",
+        "ml": "തമിഴ്നാട് ഫാർമർ രജിസ്ട്രി വെബ്സൈറ്റ്",
+        "kn": "ತಮಿಳುನಾಡು ರೈತ ನೋಂದಣಿ ವೆಬ್‌ಸೈಟ್"
+      },
+      "url": "https://www.tnagrisnet.tn.gov.in/people_app/agristack/index/en/20/2020"
+    },
+    "fruits": {
+      "name": {
+        "en": "Raitha Samparka Kendra or FRUITS website",
+        "hi": "रैता संपर्क केंद्र या FRUITS वेबसाइट",
+        "te": "రైత సంపర్క కేంద్రం లేదా FRUITS వెబ్‌సైట్",
+        "ta": "ரைத சம்பர்க்க கேந்திரா அல்லது FRUITS இணையதளம்",
+        "ml": "റൈത സമ്പർക്ക കേന്ദ്രം അല്ലെങ്കിൽ FRUITS വെബ്സൈറ്റ്",
+        "kn": "ರೈತ ಸಂಪರ್ಕ ಕೇಂದ್ರ ಅಥವಾ FRUITS ವೆಬ್‌ಸೈಟ್"
+      },
+      "url": "https://fruits.karnataka.gov.in/"
+    },
+    "kl-registry": {
+      "name": {
+        "en": "Kerala Farmer Registry website",
+        "hi": "केरल फ़ार्मर रजिस्ट्री वेबसाइट",
+        "te": "కేరళ ఫార్మర్ రిజిస్ట్రీ వెబ్‌సైట్",
+        "ta": "கேரள உழவர் பதிவேடு இணையதளம்",
+        "ml": "കേരള ഫാർമർ രജിസ്ട്രി വെബ്സൈറ്റ്",
+        "kn": "ಕೇರಳ ರೈತ ನೋಂದಣಿ ವೆಬ್‌ಸೈಟ್"
+      },
+      "url": "https://klfr.agristack.gov.in/farmer-registry-kl/"
+    },
+    "csc": {
+      "name": {
+        "en": "Common Service Centre (CSC), for the farmer registry",
+        "hi": "कॉमन सर्विस सेंटर (CSC), फ़ार्मर रजिस्ट्री के लिए",
+        "te": "కామన్ సర్వీస్ సెంటర్ (CSC), రైతు రిజిస్ట్రీ కోసం",
+        "ta": "பொது சேவை மையம் (CSC), உழவர் பதிவேட்டுக்கு",
+        "ml": "കോമൺ സർവീസ് സെന്റർ (CSC), ഫാർമർ രജിസ്ട്രിക്കായി",
+        "kn": "ಕಾಮನ್ ಸರ್ವಿಸ್ ಸೆಂಟರ್ (CSC), ರೈತ ನೋಂದಣಿಗಾಗಿ"
+      }
+    }
+  },
+  "getting": {
+    "aadhaar": {
+      "IN": {
+        "at": "aadhaar-centre",
+        "source": "https://uidai.gov.in/en/enrolment-and-update"
+      }
+    },
+    "bank": {
+      "IN": {
+        "at": "jan-dhan",
+        "source": "https://pmjdy.gov.in/scheme"
+      }
+    },
+    "ration": {
+      "TS": {
+        "at": "meeseva",
+        "source": "https://suryapet.telangana.gov.in/scheme/food-security-card/"
+      },
+      "AP": {
+        "at": "ap-secretariat",
+        "source": "https://anakapalli.ap.gov.in/gsws/"
+      },
+      "TN": {
+        "at": "esevai",
+        "source": "https://www.tnesevai.tn.gov.in/citizen/Pages/ServiceList.aspx"
+      },
+      "KA": {
+        "at": "karnataka-one",
+        "source": "https://dharwad.nic.in/en/service/food-and-civil-supplies/"
+      },
+      "KL": {
+        "at": "kl-supplies",
+        "source": "https://kozhikode.nic.in/en/service/ration-card/"
+      }
+    },
+    "income_cert": {
+      "TS": {
+        "at": "meeseva",
+        "source": "https://siddipet.telangana.gov.in/service/revenue-services/"
+      },
+      "AP": {
+        "at": "ap-secretariat",
+        "source": "https://konaseema.ap.gov.in/service/birth-certificate/"
+      },
+      "TN": {
+        "at": "esevai",
+        "source": "https://tiruppur.nic.in/service/tn-e-sevai-portal-3/"
+      },
+      "KA": {
+        "at": "nadakacheri",
+        "source": "https://nadakacheri.karnataka.gov.in/AJSK/Home/Services"
+      },
+      "KL": {
+        "at": "akshaya",
+        "source": "https://trivandrum.nic.in/en/service/apply-for-various-certificates-and-payment-services/"
+      }
+    },
+    "caste_cert": {
+      "TS": {
+        "at": "meeseva",
+        "source": "https://siddipet.telangana.gov.in/service/revenue-services/"
+      },
+      "AP": {
+        "at": "ap-secretariat",
+        "source": "https://kakinada.ap.gov.in/service/caste-certificate-18/"
+      },
+      "TN": {
+        "at": "esevai",
+        "source": "https://tiruppur.nic.in/service/tn-e-sevai-portal-3/"
+      },
+      "KA": {
+        "at": "nadakacheri",
+        "source": "https://nadakacheri.karnataka.gov.in/AJSK/Home/Services"
+      },
+      "KL": {
+        "at": "akshaya",
+        "source": "https://edistrict.kerala.gov.in/services.html"
+      }
+    },
+    "residence_cert": {
+      "TS": {
+        "at": "meeseva",
+        "source": "https://siddipet.telangana.gov.in/service/revenue-services/"
+      },
+      "AP": {
+        "at": "ap-secretariat",
+        "source": "https://konaseema.ap.gov.in/service/birth-certificate/"
+      },
+      "TN": {
+        "at": "esevai",
+        "source": "https://www.tnesevai.tn.gov.in/citizen/Pages/ServiceList.aspx"
+      },
+      "KA": {
+        "at": "nadakacheri",
+        "source": "https://belagavi.nic.in/en/service/residence-certificate/"
+      }
+    },
+    "birth_cert": {
+      "TS": {
+        "at": "meeseva",
+        "source": "https://medchal-malkajgiri.telangana.gov.in/service/apply-for-deathbirthlegal-hirecasteresidence-certificates/"
+      },
+      "AP": {
+        "at": "ap-local-body",
+        "source": "https://kakinada.ap.gov.in/service/birth-certificate/"
+      },
+      "TN": {
+        "at": "esevai",
+        "source": "https://www.tnesevai.tn.gov.in/citizen/Pages/ServiceList.aspx"
+      },
+      "KA": {
+        "at": "ka-registrar",
+        "source": "https://ejanma.karnataka.gov.in/"
+      },
+      "KL": {
+        "at": "kl-registrar",
+        "source": "https://lsgd.kerala.gov.in/en/civil-registrations/birth-and-death-registration/"
+      }
+    },
+    "death_cert": {
+      "TS": {
+        "at": "meeseva",
+        "source": "https://medchal-malkajgiri.telangana.gov.in/service/apply-for-deathbirthlegal-hirecasteresidence-certificates/"
+      },
+      "AP": {
+        "at": "ap-local-body",
+        "source": "https://kakinada.ap.gov.in/service/death-certificate/"
+      },
+      "TN": {
+        "at": "esevai",
+        "source": "https://www.tnesevai.tn.gov.in/citizen/Pages/ServiceList.aspx"
+      },
+      "KA": {
+        "at": "ka-registrar",
+        "source": "https://ejanma.karnataka.gov.in/"
+      },
+      "KL": {
+        "at": "kl-registrar",
+        "source": "https://lsgd.kerala.gov.in/en/civil-registrations/birth-and-death-registration/"
+      }
+    },
+    "land": {
+      "TS": {
+        "at": "bhubharati",
+        "source": "https://bhubharati.telangana.gov.in/homePage?lang=en"
+      },
+      "AP": {
+        "at": "ap-secretariat",
+        "source": "https://konaseema.ap.gov.in/service/birth-certificate/"
+      },
+      "TN": {
+        "at": "tn-land",
+        "source": "https://eservices.tn.gov.in/login/CitizenServices.html"
+      },
+      "KA": {
+        "at": "ka-land",
+        "source": "https://landrecords.karnataka.gov.in/"
+      },
+      "KL": {
+        "at": "akshaya",
+        "source": "https://edistrict.kerala.gov.in/services.html"
+      }
+    },
+    "farmer_id": {
+      "TS": {
+        "at": "ts-farmer",
+        "source": "https://wanaparthy.telangana.gov.in/agriculture/"
+      },
+      "TN": {
+        "at": "tn-registry",
+        "source": "https://www.tnagrisnet.tn.gov.in/people_app/agristack/index/en/20/2020"
+      },
+      "KA": {
+        "at": "fruits",
+        "source": "https://fruits.karnataka.gov.in/FAQ.aspx"
+      },
+      "KL": {
+        "at": "kl-registry",
+        "source": "https://klfr.agristack.gov.in/farmer-registry-kl/"
+      },
+      "IN": {
+        "at": "csc",
+        "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2345904&reg=48&lang=2"
+      }
+    },
+    "disability_cert": {
+      "IN": {
+        "at": "udid",
+        "source": "https://swavlambancard.gov.in/"
+      }
+    },
+    "disability_cert_any": {
+      "IN": {
+        "at": "udid",
+        "source": "https://swavlambancard.gov.in/"
+      }
+    },
+    "udid": {
+      "IN": {
+        "at": "udid",
+        "source": "https://swavlambancard.gov.in/"
+      }
+    },
+    "pan": {
+      "IN": {
+        "at": "e-pan",
+        "source": "https://www.incometax.gov.in/iec/foportal/help/how-to-generate-instant-e-pan"
+      }
+    },
+    "voter_card": {
+      "IN": {
+        "at": "voter",
+        "source": "https://ecisveep.nic.in/voters/general-voters/"
+      }
+    },
+    "job_card": {
+      "IN": {
+        "at": "gram-panchayat",
+        "source": "https://vbgramg.dord.gov.in/vbgramg/about-vbgramg.aspx"
+      }
+    },
+    "business": {
+      "IN": {
+        "at": "udyam",
+        "source": "https://udyamregistration.gov.in/"
+      }
+    },
+    "not_remarried": {
+      "KL": {
+        "at": "akshaya",
+        "source": "https://edistrict.kerala.gov.in/services.html"
+      }
+    }
+  },
   "schemes": [
     {
       "id": "pm-kisan",
@@ -1955,6 +2462,8 @@
         "url": "https://pmkisan.gov.in/RegistrationFormupdated.aspx"
       },
       "helpline": "155261",
+      "helplineSource": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=1906870",
+      "statusUrl": "https://pmkisan.gov.in/BeneficiaryStatus_New.aspx",
       "sourceUrl": "https://pmkisan.gov.in/Documents/RevisedPM-KISANOperationalGuidelines(English).pdf",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -2213,6 +2722,7 @@
       },
       "url": null,
       "helpline": "1800-180-1551",
+      "helplineSource": "https://www.manage.gov.in/kcc/kcc.asp",
       "sourceUrl": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2318911&reg=3&lang=1",
       "lastChecked": "2026-12-29",
       "official": false,
@@ -2346,6 +2856,7 @@
         "url": "https://pmfby.gov.in/farmerRegistrationForm"
       },
       "helpline": "14447",
+      "helplineSource": "https://pmfby.gov.in/",
       "sourceUrl": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/aug/doc_9735_20260829_18493301.pdf",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -2611,7 +3122,8 @@
       "apply": {
         "url": "https://maandhan.in/maandhan/login"
       },
-      "helpline": null,
+      "helpline": "1800-267-6888",
+      "helplineSource": "https://maandhan.in/",
       "sourceUrl": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2309204",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -2741,6 +3253,7 @@
       },
       "url": "https://pmsvanidhi.mohua.gov.in",
       "helpline": null,
+      "statusUrl": "https://pmsvanidhi.mohua.gov.in/Home/Search",
       "sourceUrl": "https://www.mohua.gov.in/static/uploads/2026/01/a3a17370145e0870a79df74bfbab766f.pdf",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -2882,7 +3395,8 @@
         ]
       },
       "url": "https://pmvishwakarma.gov.in",
-      "helpline": null,
+      "helpline": "1800-267-7777",
+      "helplineSource": "https://pmvishwakarma.gov.in/Home/ContactUs",
       "sourceUrl": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/sep/doc2025916638501.pdf",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -3020,7 +3534,8 @@
       "apply": {
         "url": "https://www.jansamarth.in/business-loan-pradhan-mantri-mudra-yojana-scheme"
       },
-      "helpline": null,
+      "helpline": "1800-180-1111",
+      "helplineSource": "https://www.mudra.org.in/Default/DownloadFile/Toll_Free_NOs_under_PMMY.pdf",
       "sourceUrl": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2069170",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -3146,6 +3661,7 @@
         "url": "https://beneficiary.nha.gov.in"
       },
       "helpline": "14555",
+      "helplineSource": "https://beneficiary.nha.gov.in/",
       "sourceUrl": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2053881",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -3277,6 +3793,7 @@
         ]
       },
       "helpline": null,
+      "statusUrl": "https://nsap.dord.gov.in/applicationTrack1.do?methodName=showStatus",
       "sourceUrl": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/nov/doc2025117686801.pdf",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -3415,6 +3932,7 @@
       },
       "url": "https://pfrda.org.in/web/pfrda/schemes/atal-pension-yojana-apy",
       "helpline": "1800110069",
+      "helplineSource": "https://pfrda.org.in/web/pfrda/schemes/atal-pension-yojana-apy",
       "sourceUrl": "https://pfrda.org.in/web/pfrda/schemes/atal-pension-yojana-apy",
       "lastChecked": "2026-12-30",
       "official": true,
@@ -3550,7 +4068,8 @@
           "kn": "https://jansuraksha.gov.in/Files/PMSBY/Kannada/ApplicationForm.pdf"
         }
       },
-      "helpline": null,
+      "helpline": "1800-180-1111",
+      "helplineSource": "https://jansuraksha.gov.in/",
       "sourceUrl": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2259251",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -3685,7 +4204,8 @@
           "kn": "https://jansuraksha.gov.in/Files/PMJJBY/Kannada/ApplicationForm.pdf"
         }
       },
-      "helpline": null,
+      "helpline": "1800-180-1111",
+      "helplineSource": "https://jansuraksha.gov.in/",
       "sourceUrl": "https://jansuraksha.gov.in/Files/PMJJBY/English/Rules.pdf",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -3807,6 +4327,7 @@
       },
       "url": "https://rajivaarogyasri.telangana.gov.in/ASRI2.0/",
       "helpline": "104",
+      "helplineSource": "https://rajivaarogyasri.telangana.gov.in/ASRI2.0/",
       "sourceUrl": "https://rajivaarogyasri.telangana.gov.in/ASRI2.0/portal/aarogyasri-scheme.html",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -3948,6 +4469,7 @@
         "url": "https://www.cheyutha.telangana.gov.in/SSPTG/userinterface/portal/loginpage.aspx"
       },
       "helpline": null,
+      "statusUrl": "https://www.cheyutha.telangana.gov.in/SSPTG/UserInterface/Portal/GeneralSearch.aspx",
       "sourceUrl": "https://tslsa.telangana.gov.in/pdf/poverty-alleviation-govt-schemes.pdf",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -4068,7 +4590,8 @@
         ]
       },
       "url": "https://www.tgsrtc.telangana.gov.in/",
-      "helpline": null,
+      "helpline": "040-69440000",
+      "helplineSource": "https://www.tgsrtc.telangana.gov.in/contact-us",
       "sourceUrl": "https://mulugu.telangana.gov.in/schemes/",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -4317,7 +4840,9 @@
       "apply": {
         "url": "https://meeseva.telangana.gov.in/meeseva/"
       },
-      "helpline": null,
+      "helpline": "1967",
+      "helplineSource": "https://epds.telangana.gov.in/FoodSecurityAct/",
+      "statusUrl": "https://epds.telangana.gov.in/FoodSecurityAct/?wicket:bookmarkablePage=:nic.fsc.foodsecurity.FscApplicationSearch",
       "sourceUrl": "https://suryapet.telangana.gov.in/district-civil-supplies-office/",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -4442,6 +4967,8 @@
       },
       "url": "https://indirammaindlu.telangana.gov.in/",
       "helpline": "1800-599-5991",
+      "helplineSource": "https://indirammaindlu.telangana.gov.in/",
+      "statusUrl": "https://indirammaindlu.telangana.gov.in/",
       "sourceUrl": "https://suryapet.telangana.gov.in/housing/",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -4574,7 +5101,9 @@
       "apply": {
         "url": "https://telanganaepass.cgg.gov.in/"
       },
-      "helpline": null,
+      "helpline": "040-23120311",
+      "helplineSource": "https://telanganaepass.cgg.gov.in/",
+      "statusUrl": "https://tgepass.cgg.gov.in/HomeServicePostmatricKnowApplication",
       "sourceUrl": "https://telanganaepass.cgg.gov.in/",
       "lastChecked": "2026-12-30",
       "official": true,
@@ -4696,6 +5225,7 @@
       },
       "url": "https://drntrvaidyaseva.ap.gov.in/",
       "helpline": "104",
+      "helplineSource": "https://drntrvaidyaseva.ap.gov.in/faq",
       "sourceUrl": "https://drntrvaidyaseva.ap.gov.in/faq",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -4828,7 +5358,8 @@
         ]
       },
       "url": "https://sspensions.ap.gov.in/SSP",
-      "helpline": null,
+      "helpline": "0866-2410017",
+      "helplineSource": "https://sspensions.ap.gov.in/SSP/Home/ContactUs",
       "sourceUrl": "https://sspensions.ap.gov.in/SSP/Documents/GO%20MS%2043%2013.06.2024.pdf",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -4949,7 +5480,8 @@
         ]
       },
       "url": "https://www.apsrtc.ap.gov.in/",
-      "helpline": null,
+      "helpline": "149",
+      "helplineSource": "https://www.apsrtc.ap.gov.in/",
       "certExpired": true,
       "sourceUrl": "https://www.apsrtc.ap.gov.in/coverage.php",
       "lastChecked": "2026-12-29",
@@ -5322,7 +5854,8 @@
         ]
       },
       "url": "https://wcd.gov.in/",
-      "helpline": null,
+      "helpline": "1515",
+      "helplineSource": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2182173",
       "sourceUrl": "https://wcd.gov.in/images/uploaded/1710098119_HDEXdpWMb1.pdf",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -5832,6 +6365,7 @@
         "url": "https://www.pmuy.gov.in/ujjwala2.html"
       },
       "helpline": "1800-233-3555",
+      "helplineSource": "https://www.pmuy.gov.in/faq.html",
       "sourceUrl": "https://www.pmuy.gov.in/faq.html",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -5951,6 +6485,7 @@
       },
       "url": "https://dfpd.gov.in/",
       "helpline": "1967",
+      "helplineSource": "https://dfpd.gov.in/",
       "sourceUrl": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2179504&reg=48&lang=2",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -6070,7 +6605,8 @@
       "apply": {
         "url": "https://scholarships.gov.in"
       },
-      "helpline": null,
+      "helpline": "0120-6619540",
+      "helplineSource": "https://scholarships.gov.in/nsphelpdesk",
       "sourceUrl": "https://scholarships.gov.in/public/schemeGuidelines/NMMSSGuidelines.pdf",
       "lastChecked": "2026-12-30",
       "official": true,
@@ -6195,7 +6731,8 @@
         ]
       },
       "url": "https://scholarships.gov.in",
-      "helpline": null,
+      "helpline": "0120-6619540",
+      "helplineSource": "https://scholarships.gov.in/nsphelpdesk",
       "sourceUrl": "https://scholarships.gov.in/public/schemeGuidelines/Manipur_state_scheme/manipur_3032_G.pdf",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -6320,7 +6857,8 @@
         ]
       },
       "url": "https://scholarships.gov.in",
-      "helpline": null,
+      "helpline": "0120-6619540",
+      "helplineSource": "https://scholarships.gov.in/nsphelpdesk",
       "sourceUrl": "https://scholarships.gov.in/public/schemeGuidelines/POST_MATRIC_OBC_GUIDELINES.pdf",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -6446,7 +6984,8 @@
       "apply": {
         "url": "https://scholarships.gov.in"
       },
-      "helpline": null,
+      "helpline": "0120-6619540",
+      "helplineSource": "https://scholarships.gov.in/nsphelpdesk",
       "sourceUrl": "https://scholarships.gov.in/public/schemeGuidelines/CSSS_GUIDLINES_07022024_updated.pdf",
       "lastChecked": "2026-12-30",
       "official": true,
@@ -6569,7 +7108,9 @@
         ]
       },
       "url": "https://pmayg.dord.gov.in",
-      "helpline": null,
+      "helpline": "1800-11-6446",
+      "helplineSource": "https://pmayg.dord.gov.in/",
+      "statusUrl": "https://awaassoft.pmayg.dord.gov.in/netiay/Benificiary.aspx",
       "sourceUrl": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2024/nov/doc20241119437801.pdf",
       "lastChecked": "2026-12-30",
       "official": true,
@@ -6830,6 +7371,7 @@
         ]
       },
       "helpline": null,
+      "statusUrl": "https://nsap.dord.gov.in/applicationTrack1.do?methodName=showStatus",
       "sourceUrl": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/oct/doc_10326_20261031_09462801.pdf",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -6972,6 +7514,7 @@
         ]
       },
       "helpline": null,
+      "statusUrl": "https://nsap.dord.gov.in/applicationTrack1.do?methodName=showStatus",
       "sourceUrl": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/oct/doc_10326_20261031_09462801.pdf",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -7107,6 +7650,7 @@
       },
       "url": "https://nsap.dord.gov.in",
       "helpline": null,
+      "statusUrl": "https://nsap.dord.gov.in/applicationTrack1.do?methodName=showStatus",
       "sourceUrl": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/oct/doc_10326_20261031_09462801.pdf",
       "lastChecked": "2026-12-30",
       "official": true,
@@ -7229,7 +7773,8 @@
         ]
       },
       "url": "https://adip.depwd.gov.in/",
-      "helpline": null,
+      "helpline": "1800-180-5129",
+      "helplineSource": "https://adip.depwd.gov.in/",
       "sourceUrl": "https://cdnbbsr.s3waas.gov.in/s3e58aea67b01fa747687f038dfde066f6/uploads/2024/09/202409271355861874.pdf",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -7352,6 +7897,7 @@
       },
       "url": "https://adip.depwd.gov.in/",
       "helpline": "14567",
+      "helplineSource": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/oct/doc_10272_20261027_10553801.pdf",
       "sourceUrl": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/oct/doc_10272_20261027_10553801.pdf",
       "lastChecked": "2026-12-30",
       "official": true,
@@ -7857,6 +8403,7 @@
         "url": "https://www.tnpds.gov.in/"
       },
       "helpline": "1967",
+      "helplineSource": "https://chennai.nic.in/service/public-distribution-system-services/",
       "sourceUrl": "https://tncsc.tn.gov.in/en/PDS.html",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -8105,7 +8652,8 @@
       "apply": {
         "url": "https://sevasindhugs.karnataka.gov.in/"
       },
-      "helpline": null,
+      "helpline": "1902",
+      "helplineSource": "https://sevasindhu.karnataka.gov.in/sevasindhu/English",
       "sourceUrl": "https://wcd.karnataka.gov.in/26/gruhalakshmi-scheme/en",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -8227,6 +8775,7 @@
       },
       "url": "https://bengaluruurban.nic.in/en/scheme/shakti-scheme/",
       "helpline": "1902",
+      "helplineSource": "https://bengaluruurban.nic.in/en/scheme/shakti-scheme/",
       "sourceUrl": "https://bengaluruurban.nic.in/en/scheme/shakti-scheme/",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -8340,7 +8889,8 @@
         ]
       },
       "url": "https://bimsbidar.karnataka.gov.in/info-2/Ayushman+Bharat+Arogya+Karnataka+Scheme+(AB-ARK)/en",
-      "helpline": null,
+      "helpline": "1800-425-8330",
+      "helplineSource": "https://sast.karnataka.gov.in/sast/",
       "sourceUrl": "https://bimsbidar.karnataka.gov.in/info-2/Ayushman+Bharat+Arogya+Karnataka+Scheme+(AB-ARK)/en",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -8610,6 +9160,7 @@
         "url": "https://welfarepension.lsgkerala.gov.in/"
       },
       "helpline": null,
+      "statusUrl": "https://welfarepension.lsgkerala.gov.in/DBTPensionersSearch_en.aspx",
       "sourceUrl": "https://welfarepension.lsgkerala.gov.in/FAQsEng.aspx?pentypeid=2",
       "lastChecked": "2026-12-29",
       "official": true,
@@ -8732,6 +9283,7 @@
       },
       "url": "https://sha.kerala.gov.in/",
       "helpline": "1056",
+      "helplineSource": "https://sha.kerala.gov.in/?page_id=200&lang=en",
       "sourceUrl": "https://sha.kerala.gov.in/?page_id=742&lang=en",
       "lastChecked": "2026-12-29",
       "official": true,

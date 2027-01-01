@@ -50,8 +50,12 @@ class Api(unittest.TestCase):
         status, headers, data = call("GET", "/api/schemes")
         self.assertEqual(status, 200)
         self.assertEqual(len(data["schemes"]), 55)
-        self.assertEqual(set(data), {"checked_on", "documents", "states", "schemes"})
+        self.assertEqual(set(data), {"checked_on", "documents", "states", "places", "getting", "schemes", "conditions"})
         self.assertFalse([state["id"] for state in data["states"] if "cities" in state])
+        # "Who can get this" on the scheme pages: the rules' conditions, with nothing known about anyone.
+        self.assertEqual(set(data["conditions"]), {scheme["id"] for scheme in data["schemes"]})
+        _, _, nobody = call("POST", "/api/match", {"profile": {}, "skipped": []})
+        self.assertEqual(data["conditions"], {result["id"]: result["checks"] for result in nobody["results"]})
         self.assertEqual(headers["Cache-Control"], "public, max-age=300")
 
     def test_ask_then_match(self):

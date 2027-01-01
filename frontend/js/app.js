@@ -6,7 +6,7 @@
   const $$ = selector => [...document.querySelectorAll(selector)];
   const narrowScreen = window.matchMedia('(max-width: 899px)');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const ISSUES = 'https://github.com/lalithsagar18/SchemeSathi/issues/new';
+  const { h, show, icon, askOfficer, reportHref, reportTarget } = SS.ui; // shared with the scheme pages
 
   const FIELDS = ['occupation', 'state', 'land_owned', 'land_acres', 'age', 'pays_tax', 'bpl', 'gender', 'marital', 'disability', 'lpg', 'pregnant', 'girl_child', 'lost_earner'];
   // Questions answered by tapping one word. The rest are yes or no.
@@ -52,6 +52,8 @@
   const OWN_LIFE = ['farmer', 'vendor', 'artisan', 'business', 'student', 'widow', 'age_60', 'age_70', 'pension_ts', 'pension_ap', 'pension_tn', 'pension_kl'];
   // A card that rests on one of these, which they have not spoken of, comes last.
   const UNSPOKEN = ['pregnant', 'disability', 'girl_child', 'lost_earner', 'confirm_yuva'];
+  // Who the answers can be about: the person signed in, or one of their family. Relations only, never names.
+  const WHO = ['me', 'mother', 'father', 'spouse', 'son', 'daughter', 'other'];
   // Yearly cash that one of these quick answers can settle.
   const QUICK_ANSWERS = ['land_owned', 'land_acres', 'pays_tax', 'bpl'];
 
@@ -87,73 +89,25 @@
     readToken: 0,
     noVoice: null,
     unreachable: false,  // the last request could not reach the server
+    who: 'me',           // whose answers are on screen; "Start over" keeps this
+    others: {},          // the other people's answers, by relation
+    installHelp: false,  // the steps for an iPhone, which has no install button of its own
     ...blank()
   };
 
   const t = (key, vars) => SS.t(app.lang, key, vars);
   const pick = text => text[app.lang] || text.en;
   const schemeById = id => SS.schemes.find(s => s.id === id);
+  // The scheme pages open in the language being used here.
+  const langQuery = () => (app.lang === 'en' ? '' : `?lang=${app.lang}`);
+  const schemesLink = () => 'schemes/' + langQuery();
   const stateById = id => SS.states.find(s => s.id === id);
   const eligibleResults = () => (app.results || []).filter(r => r.status === 'eligible');
   const scrollBehavior = () => (reducedMotion.matches ? 'auto' : 'smooth');
 
-  function h(tag, attrs, ...children) {
-    const el = document.createElement(tag);
-    for (const [key, value] of Object.entries(attrs || {})) {
-      if (value === null || value === undefined || value === false || key === 'value') continue;
-      if (key.startsWith('on')) el.addEventListener(key.slice(2), value);
-      else if (key === 'class') el.className = value;
-      else if (key === 'checked') el.checked = true;
-      else el.setAttribute(key, value === true ? '' : value);
-    }
-    el.append(...children.flat().filter(c => c !== null && c !== undefined && c !== false && c !== ''));
-    if (attrs && 'value' in attrs) el.value = attrs.value;
-    return el;
-  }
-
-  const show = (box, ...nodes) => box.replaceChildren(...nodes.flat().filter(Boolean));
-
-  const ICONS = {
-    pass: '<path d="M20 6 9 17l-5-5"/>',
-    unknown: '<path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4"/><path d="M12 18h.01"/>',
-    fail: '<path d="M18 6 6 18M6 6l12 12"/>',
-    close: '<path d="M18 6 6 18M6 6l12 12"/>',
-    speaker: '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
-    muted: '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 5 6M21 9l-5 6"/>',
-    stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
-    print: '<path d="M7 9V3h10v6M7 17H4V9h16v8h-3M7 14h10v7H7z"/>',
-    share: '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',
-    cash: '<path d="M6 4h12M6 9h12M9 4c4 0 6 2.2 6 5s-2 5-6 5H6l8 7"/>',
-    crop: '<path d="M12 22V9M12 9c0-3 2-6 0-7-2 1 0 4 0 7ZM12 14c0-3 2-5 6-5 0 3-2 5-6 5Zm0 0c0-3-2-5-6-5 0 3 2 5 6 5Zm0 6c0-3 2-5 6-5 0 3-2 5-6 5Zm0 0c0-3-2-5-6-5 0 3 2 5 6 5Z"/>',
-    loan: '<path d="M3 6h18v12H3zM3 10h18M7 15h4"/>',
-    pension: '<circle cx="10" cy="4.5" r="2"/><path d="M10 8.5 8 15l3.5 2.5L12 22M9 15l-3 7M10.5 10l4 3M17 22V13a2 2 0 0 0-4 0"/>',
-    health: '<path d="M12 21s-8.5-5.2-8.5-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.8C20.500 15.800 12 21 12 21Z"/><path d="M12 10v6M9 13h6"/>',
-    accident: '<path d="M12 3l8 3v5.5c0 5-3.4 8.2-8 9.500-4.600-1.300-8-4.500-8-9.500V6z"/><path d="m8.5 12 2.5 2.5 4.500-5"/>',
-    vendor: '<path d="M3 9l1.800-5h14.400L21 9M3 9h18a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 12.500V21h14v-8.500M10 21v-5h4v5"/>',
-    bus: '<path d="M5 17V6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v11M5 11h14M5 17h14M8 17v3M16 17v3M8.500 14h.01M15.500 14h.01"/>',
-    gas: '<path d="M9 6V3h6v3M7 9a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2ZM7 11h10M7 17h10"/>',
-    food: '<path d="M3 11h18a9 9 0 0 1-9 9 9 9 0 0 1-9-9ZM8 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4M9 20h6"/>',
-    house: '<path d="m3 11 9-8 9 8M5 9.500V21h14V9.500M10 21v-6h4v6"/>',
-    study: '<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2.500 9 2.500 12 0v-5M22 9v6"/>',
-    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9S14.6 18.4 12 21c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3Z"/>',
-    list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
-    person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
-    craft: '<path d="M14.700 6.300a1 1 0 0 0 0 1.400l1.600 1.600a1 1 0 0 0 1.400 0l3.800-3.800a6 6 0 0 1-7.900 7.900l-6.900 6.900a2.100 2.100 0 0 1-3-3l6.900-6.900a6 6 0 0 1 7.900-7.900z"/>'
-  };
-  ICONS.income = ICONS.cash;  // money for the home, not for the farm
-
-  function icon(name) {
-    const span = h('span', { class: 'icon', 'aria-hidden': 'true' });
-    span.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[name] + '</svg>';
-    return span;
-  }
-
   const stamp = status => h('span', { class: 'stamp stamp-' + status }, t('stamp_' + status));
 
-  function money(amount) {
-    if (amount >= 100000 && amount % 100000 === 0) return t('lakh', { n: amount / 100000 });
-    return '₹' + amount.toLocaleString('en-IN');
-  }
+  const money = amount => SS.ui.money(app.lang, amount);
 
   function valueLabel(field, value) {
     if (CHOICES[field]) return t(CHOICES[field].prefix + value);
@@ -569,6 +523,7 @@
     document.title = 'SchemeSathi: ' + t('doc_title');
     $$('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
     $$('[data-query]').forEach(input => { input.placeholder = t('type_placeholder'); });
+    $$('[data-schemes]').forEach(link => { link.href = schemesLink(); });
     $$('[data-mic]').forEach(button => button.setAttribute('aria-label', t('mic_start')));
     $('#listen-mic').setAttribute('aria-label', t('mic_stop'));
     nameCopyButton(t('copy_link'));
@@ -590,14 +545,36 @@
     toggle.title = t('speak_toggle');
   }
 
-  // Three facts under the opening screen. The count waits for the catalog.
+  // "Add to home screen": the browser's own prompt where it offers one; on iPhones, the steps.
+  let installPrompt = null;
+  const installed = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const installable = () => !installed() && (Boolean(installPrompt) || IOS);
+
+  async function install() {
+    if (!installPrompt) {
+      app.installHelp = true;
+      renderTrust();
+      return;
+    }
+    const prompt = installPrompt;
+    installPrompt = null; // it can be shown only once
+    prompt.prompt();
+    await prompt.userChoice?.catch(() => {});
+    renderTrust();
+  }
+
+  // Facts under the opening screen. The count waits for the catalog.
   function renderTrust() {
     const facts = [
-      SS.schemes && ['list', t('trust_schemes', { n: SS.schemes.length })],
-      ['globe', t('trust_langs')],
-      ['accident', t('trust_private')]
+      // The count opens the list of them all.
+      SS.schemes && ['list', h('a', { href: schemesLink() }, t('trust_schemes', { n: SS.schemes.length }))],
+      ['globe', h('span', {}, t('trust_langs'))],
+      ['accident', h('span', {}, t('trust_private'))],
+      installable() && ['phone', app.installHelp
+        ? h('span', { role: 'status' }, t('install_ios'))
+        : h('button', { type: 'button', class: 'link-button', onclick: install }, t('install'))]
     ].filter(Boolean);
-    show($('#trust'), facts.map(([name, fact]) => h('li', {}, icon(name), h('span', {}, fact))));
+    show($('#trust'), facts.map(([name, fact]) => h('li', {}, icon(name), fact)));
   }
 
   function renderPersonas() {
@@ -742,12 +719,18 @@
       h('div', { class: 'sathi-body' }, h('p', { class: 'lead' }, t('welcome_back', { name: message.name }))));
   }
 
+  function switchedBubble(message) {
+    return h('div', { class: 'bubble sathi' },
+      h('span', { class: 'avatar', 'aria-hidden': 'true' }),
+      h('div', { class: 'sathi-body' }, h('p', { class: 'lead' }, t('who_saved', { who: t('who_' + message.person) }))));
+  }
+
   function renderThread() {
     const thread = $('#thread');
     const lastYou = app.thread.findLastIndex(m => m.who === 'you');
     const nodes = app.thread.map((message, index) => {
       const newest = index === app.thread.length - 1 && !app.busy;
-      const bubbles = { you: yourBubble, welcome: welcomeBubble };
+      const bubbles = { you: yourBubble, welcome: welcomeBubble, switched: switchedBubble };
       const node = (bubbles[message.who] || (m => sathiBubble(m, newest)))(message);
       if (index < lastYou) node.classList.add('past');
       if (!message.seen) node.classList.add('new');
@@ -906,14 +889,7 @@
     return scheme.stub.map(pick);
   }
 
-  // Rythu Bharosa on land that is not in the person's name: not ruled out, the officer decides.
-  const askOfficer = check => check.id === 'land_or_officer' && check.state === 'unknown' && !check.field;
-
-  // A rule in words. The words and the numbers in them come from the rule data, so a card
-  // cannot say one thing while rules.py decides another.
-  const ruleText = check => (askOfficer(check) ? t('ask_officer')
-    : t('rule_' + (check.words || check.id),
-      { min: check.min, max: check.max, acres: check.acres, wife: check.wife, single: check.single }));
+  const ruleText = check => SS.ui.ruleText(app.lang, check);
   const rulesIn = (result, state) => result.checks.filter(c => c.state === state).map(ruleText);
 
   // "You farm, you live in Telangana, and farm land is in your name"
@@ -923,15 +899,7 @@
     return Intl.ListFormat ? new Intl.ListFormat(SS.LANGS[app.lang].html).format(all) : all.join(', ');
   }
 
-  // Where to apply: the government's online form, or its printable form in this
-  // language (else English). Schemes applied for only in person have neither,
-  // and neither does a form that is not used in this person's state.
-  function applyTarget({ apply }) {
-    if (!apply || apply.not_in?.includes(app.profile.state)) return null;
-    if (!apply.forms) return { href: apply.url, text: t('apply_now'), note: 'apply_note' };
-    const own = apply.forms[app.lang];
-    return { href: own || apply.forms.en, text: t('apply_form') + (own ? '' : ' (English)'), note: 'apply_form_note' };
-  }
+  const applyTarget = scheme => SS.ui.applyTarget(app.lang, scheme, app.profile.state);
 
   // Straight to the official page. Nothing about the person is added to the link.
   const applyLink = (target, scheme, extra) => h('a', {
@@ -1116,6 +1084,10 @@
     return [...counts].sort((a, b) => b[1] - a[1]);
   }
 
+  // One scheme's own page, to send to someone who needs only that one.
+  const schemeShare = scheme => 'https://wa.me/?text=' + encodeURIComponent(
+    [pick(scheme.name), pick(scheme.line), `${APP_URL}/schemes/${scheme.id}.html${langQuery()}`].join('\n'));
+
   // Scheme names and papers only: nothing about the person is put in the link.
   function shareLink() {
     const lines = [
@@ -1165,7 +1137,8 @@
             $(`[data-paper="${id}"]`).focus();
           }
         }),
-        h('span', {}, pick(SS.documents[id]), h('small', {}, n === 1 ? t('for_one') : t('for_n', { n }))))))),
+        h('span', {}, pick(SS.documents[id]), h('small', {}, n === 1 ? t('for_one') : t('for_n', { n })))),
+        SS.ui.whereToGet(app.lang, id, app.profile.state)))),
       h('div', { class: 'actions' },
         h('button', { type: 'button', class: 'primary', onclick: () => window.print() }, icon('print'), t('print_list')),
         h('a', { class: 'secondary', href: shareLink(), target: '_blank', rel: 'noopener' }, icon('share'), t('share_whatsapp'))));
@@ -1192,21 +1165,11 @@
           target && h('p', { class: 'print-link' }, `${target.text}: ${target.href}`));
       }),
       h('h2', {}, t('papers_title')),
-      h('ul', {}, neededPapers().map(([id]) => h('li', {}, `${app.ready.has(id) ? '☑' : '☐'} ${pick(SS.documents[id])}`))));
+      h('ul', {}, neededPapers().map(([id]) => h('li', {}, `${app.ready.has(id) ? '☑' : '☐'} ${pick(SS.documents[id])}`,
+        SS.ui.whereToGet(app.lang, id, app.profile.state)))));
   }
 
   /* ---------- scheme details ---------- */
-
-  // Where a wrong fact is reported: the link set in config.js, else a new GitHub issue. It
-  // names the scheme and nothing else: nothing the person said ever goes into it.
-  function reportHref(scheme) {
-    const about = scheme ? `${scheme.name.en} (${scheme.id})` : '';
-    if (SS.REPORT_LINK) return SS.REPORT_LINK.replaceAll('{scheme}', encodeURIComponent(about));
-    return ISSUES + '?title=' + encodeURIComponent(scheme ? `Wrong information: ${about}` : 'Wrong information');
-  }
-
-  // An email link opens the mail app, so it needs no new tab.
-  const reportTarget = () => (SS.REPORT_LINK.startsWith('mailto:') ? null : '_blank');
 
   const reportLink = (scheme, words = 'report_wrong') => h('a', {
     class: 'report',
@@ -1227,12 +1190,7 @@
     'aria-label': `${t(scheme.official ? 'official_source' : 'd_source')}: ${pick(scheme.name)}`
   }, t(scheme.official ? 'official_source' : 'd_source'));
 
-  // "2026-12-27" in the data, written the way this language writes it.
-  function dateLabel(checked) {
-    const [year, month, day] = checked.split('-').map(Number);
-    return new Intl.DateTimeFormat(SS.LANGS[app.lang].html, { day: 'numeric', month: 'short', year: 'numeric' })
-      .format(new Date(year, month - 1, day));
-  }
+  const dateLabel = checked => SS.ui.dateLabel(app.lang, checked);
 
   function renderDetail() {
     const scheme = schemeById(app.openId);
@@ -1282,14 +1240,17 @@
                 showProgress();
               }
             }),
-            h('span', {}, pick(SS.documents[id])))))),
+            h('span', {}, pick(SS.documents[id]))),
+            SS.ui.whereToGet(app.lang, id, app.profile.state || SS.ui.stateOf(scheme))))),
           progress),
         h('section', {},
           h('h3', { id: 'detail-steps', tabindex: '-1' }, t('d_steps')),
           h('ol', { class: 'steps' }, pick(scheme.steps).map(step => h('li', {}, step)))),
         h('div', { class: 'actions' },
           scheme.url && h('a', { class: 'primary', href: scheme.url, target: '_blank', rel: 'noopener' }, t('d_official')),
-          scheme.helpline && h('a', { class: 'secondary', href: 'tel:' + scheme.helpline }, t('d_helpline', { n: scheme.helpline }))),
+          scheme.helpline && h('a', { class: 'secondary', href: 'tel:' + scheme.helpline }, t('d_helpline', { n: scheme.helpline })),
+          scheme.statusUrl && h('a', { class: 'secondary', href: scheme.statusUrl, target: '_blank', rel: 'noopener noreferrer' }, t('d_status')),
+          h('a', { class: 'secondary', href: schemeShare(scheme), target: '_blank', rel: 'noopener' }, icon('share'), t('share_whatsapp'))),
         h('p', { class: 'checked' },
           scheme.lastChecked ? t('d_checked', { date: dateLabel(scheme.lastChecked) }) : t('d_not_checked'), ' ',
           sourceLink(scheme),
@@ -1347,6 +1308,7 @@
       return;
     }
     if (!offline() || app.thread.length > 0) return; // there is internet, or they have already begun
+    useSaved(last);
     Object.assign(app, {
       profile: last.profile,
       skipped: last.skipped || [],
@@ -1367,10 +1329,19 @@
   let sheet = {};
 
   // What is kept: the answers and the results they gave, never the words a person said.
-  const snapshot = () => ({
-    profile: app.profile, skipped: app.skipped, ready: [...app.ready], lang: app.lang,
+  const personSnapshot = () => ({
+    profile: app.profile, skipped: app.skipped, ready: [...app.ready],
     results: app.results, question: app.question
   });
+  const snapshot = () => ({ ...personSnapshot(), lang: app.lang, who: app.who, others: app.others });
+  const hasAnswers = saved => Boolean(saved)
+    && (Object.keys(saved.profile || {}).length > 0 || (saved.skipped || []).length > 0);
+
+  // Whose answers were on screen when they were saved, and everyone else's.
+  function useSaved(saved) {
+    app.who = WHO.includes(saved.who) ? saved.who : 'me';
+    app.others = saved.others || {};
+  }
 
   function keep() {
     // An empty screen (after "Start over") must not wipe what was saved.
@@ -1390,17 +1361,50 @@
     button.classList.toggle('signed-in', Boolean(who));
     $('#account-name').textContent = who ? who.name : t('sign_in');
     button.setAttribute('aria-label', who ? t('account_title_in', { name: who.name }) : t('sign_in'));
+    renderWho();
   }
 
-  // Puts saved answers back on screen and checks them against today's rules.
-  async function restore(saved, welcome = true) {
+  // One person signs in and may check for the family: each one's answers are kept apart.
+  function renderWho() {
+    const shown = !SS.account.available || Boolean(SS.account.current());
+    $$('[data-who]').forEach((box, index) => {
+      box.hidden = !shown;
+      const id = `who-${index}`;
+      const select = h('select', { id, value: app.who, onchange: event => switchWho(event.target.value) },
+        WHO.map(who => h('option', { value: who }, t('who_' + who))));
+      show(box, shown && [
+        h('label', { for: id }, t('who_label')),
+        select,
+        app.who !== 'me' && h('p', { class: 'who-note' }, t('who_note', { who: t('who_' + app.who) }))
+      ]);
+    });
+  }
+
+  // Puts the person on screen aside and brings up another's answers, or a fresh start for them.
+  async function switchWho(who) {
+    if (who === app.who || !WHO.includes(who)) return;
+    const current = personSnapshot();
+    if (hasAnswers(current)) app.others[app.who] = current;
+    else delete app.others[app.who];
+    const saved = app.others[who];
+    delete app.others[who];
+    app.who = who;
+    const back = who === 'me' && SS.account.current();
+    if (hasAnswers(saved)) await restore(saved, back ? { who: 'welcome', name: back.name } : { who: 'switched', person: who }, true);
+    else await reset(); // "Start over" keeps who and the others
+    renderWho();
+    $$('[data-who] select').find(select => select.offsetParent)?.focus({ preventScroll: true });
+  }
+
+  // Puts saved answers back on screen and checks them against today's rules. `said` opens the
+  // conversation: by default a welcome. `seen` keeps the petals from falling again.
+  async function restore(saved, said = { who: 'welcome', name: SS.account.current()?.name }, seen = false) {
     stopReading();
     cancelListening();
     app.request++;
     const lang = Object.hasOwn(SS.LANGS, saved.lang) ? saved.lang : app.lang;
-    Object.assign(app, blank(), { noVoice: null, lang, skipped: saved.skipped || [], ready: new Set(saved.ready || []) });
+    Object.assign(app, blank(), { noVoice: null, lang, skipped: saved.skipped || [], ready: new Set(saved.ready || []), celebrated: seen });
     const profile = saved.profile;
-    const said = welcome ? { who: 'welcome', name: SS.account.current().name } : null;
     await turn(said, () => SS.api.match({ profile, skipped: app.skipped }).catch(error => {
       // Without internet, show the results that were saved with the answers.
       if (!error.unreachable || !saved.results) throw error;
@@ -1421,6 +1425,7 @@
   async function signedIn(saved) {
     const next = afterSignIn;
     afterSignIn = null;
+    if (saved) useSaved(saved);
     renderAccountButton();
     if (saved && Object.keys(saved.profile || {}).length > 0) {
       $('#account').close();
@@ -1504,6 +1509,7 @@
     if (back.credential) {
       try {
         ({ saved } = await SS.account.signInWithGoogle(back.credential, back.nonce, before));
+        if (saved) useSaved(saved);
       } catch (failure) {
         error = ERRORS[failure.message] || 'err_storage';
       }
@@ -1514,7 +1520,7 @@
       return;
     }
     // Nothing from an earlier visit: put the screen back as they left it, and say how it went.
-    if (Object.keys(before.profile || {}).length > 0) await restore(before, false);
+    if (Object.keys(before.profile || {}).length > 0) await restore(before, null);
     const button = back.from === 'mic' ? '#hero-mic' : '#hero-query';
     // Asked for because they tapped the sun or typed a question: leave them there to carry on.
     // The microphone is not started for them, and what they typed was never kept.
@@ -1533,6 +1539,7 @@
   // Signing out clears the screen too, for a phone that is shared.
   async function signOut() {
     SS.account.signOut();
+    Object.assign(app, { who: 'me', others: {} }); // a shared phone: nobody's answers stay on screen
     $('#account').close();
     renderAccountButton();
     await reset();
@@ -1751,6 +1758,16 @@
     });
 
     window.addEventListener('beforeprint', fillPrintSheet);
+    // The browser says the site can be installed: offer it with our own button instead.
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      installPrompt = event;
+      renderTrust();
+    });
+    window.addEventListener('appinstalled', () => {
+      installPrompt = null;
+      renderTrust();
+    });
     SS.api.heard = reached => {
       app.unreachable = !reached;
       renderOffline();

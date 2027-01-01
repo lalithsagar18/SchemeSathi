@@ -11,7 +11,8 @@ from backend.rules import RULES
 
 LANGUAGES = ("en", "hi", "te", "kn", "ta", "ml")
 # Official portals that are not on a .gov.in or .nic.in address.
-OFFICIAL_HOSTS = {"www.jansamarth.in", "www.udyamimitra.in", "maandhan.in", "pfrda.org.in"}
+# mudra.org.in is the Government of India's MUDRA agency.
+OFFICIAL_HOSTS = {"www.jansamarth.in", "www.udyamimitra.in", "www.mudra.org.in", "maandhan.in", "pfrda.org.in"}
 
 
 def is_text(value):
@@ -45,6 +46,24 @@ def problems(data):
     for key, names in [*documents.items(), *((s["id"], s) for s in data.get("states") or [])]:
         found += [f"{key}: no {lang} name" for lang in LANGUAGES if not is_text(names.get(lang))]
 
+    # Where each paper is got: a named place, on an official page that was read.
+    states = {state["id"] for state in data.get("states") or []}
+    places = data.get("places") or {}
+    for key, place in places.items():
+        found += [f"{key}: no {lang} place name" for lang in LANGUAGES if not is_text((place.get("name") or {}).get(lang))]
+        if place.get("url") and not is_official(place["url"]):
+            found.append(f"{key}: not an official address: {place['url']}")
+    for doc, entries in (data.get("getting") or {}).items():
+        if doc not in documents:
+            found.append(f"getting: unknown paper {doc}")
+        for code, entry in entries.items():
+            if code != "IN" and code not in states:
+                found.append(f"getting {doc}: unknown state {code}")
+            if entry.get("at") not in places:
+                found.append(f"getting {doc} {code}: unknown place {entry.get('at')}")
+            if not is_official(entry.get("source")):
+                found.append(f"getting {doc} {code}: no official page")
+
     for scheme in data.get("schemes") or []:
         where = scheme.get("id", "a scheme with no id")
         for lang in LANGUAGES:
@@ -73,9 +92,11 @@ def problems(data):
         forms = (apply or {}).get("forms") or {}
         if apply is not None and not (apply.get("url") or forms.get("en")):
             found.append(f"{where}: apply needs a url, or forms with an English one")
-        links = [scheme.get("sourceUrl"), scheme.get("url"), (apply or {}).get("url"), *forms.values()]
+        if scheme.get("helpline") and not is_link(scheme.get("helplineSource")):
+            found.append(f"{where}: no page the number was read on")
+        links = [scheme.get("sourceUrl"), scheme.get("url"), scheme.get("helplineSource"), scheme.get("statusUrl"),
+                 (apply or {}).get("url"), *forms.values()]
         found += [f"{where}: not an official address: {link}" for link in links if link and not is_official(link)]
-        states = {state["id"] for state in data.get("states") or []}
         found += [f"{where}: apply names an unknown state {code}" for code in (apply or {}).get("not_in", [])
                   if code not in states]
         found += [f"{where}: unknown paper {doc}" for doc in scheme.get("docs") or [] if doc not in documents]
@@ -106,11 +127,16 @@ class Catalog(unittest.TestCase):
             "no kn payment note": lambda d: d["schemes"][0].update(payment_note={lang: "x" for lang in LANGUAGES if lang != "kn"}),
             "no priority": lambda d: d["schemes"][0].pop("priority"),
             "neither a website nor a helpline": lambda d: d["schemes"][0].update(url=None, helpline=None),
+            "no page the number was read on": lambda d: d["schemes"][0].pop("helplineSource"),
             "unknown paper": lambda d: d["schemes"][0]["docs"].append("passport"),
             "unknown rule": lambda d: d["schemes"][0]["rules"].append("rich"),
             "not an official address": lambda d: d["schemes"][0].update(sourceUrl="https://blog.example.com/gov.in"),
             "apply needs a url": lambda d: d["schemes"][0].update(apply={"forms": {"hi": "https://x.gov.in"}}),
             "unknown state": lambda d: d["schemes"][0]["apply"].update(not_in=["ZZ"]),
+            "unknown place": lambda d: d["getting"]["aadhaar"]["IN"].update(at="nowhere"),
+            "no official page": lambda d: d["getting"]["aadhaar"]["IN"].update(source="https://blog.example.com/"),
+            "no ta place name": lambda d: d["places"]["meeseva"]["name"].pop("ta"),
+            "getting: unknown paper": lambda d: d["getting"].update(passport={}),
         }
         for expected, break_it in breakages.items():
             with self.subTest(expected):
